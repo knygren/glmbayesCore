@@ -191,7 +191,11 @@ extern "C" {
    * The envelope evaluation follows getOption("glmbayesCore.group_eval"):
    * "batch" (default; poisson and quasipoisson on the CPU, all chains at
    * once), "legacy" (EnvelopeEval per chain) or "compare" (legacy kept;
-   * result field eval_compare). */
+   * result field eval_compare). The standardization follows
+   * getOption("glmbayesCore.group_std"): "direct" (default), "legacy"
+   * (glmb_Standardize_Model) or "compare" (legacy kept; result field
+   * std_compare); options(glmbayesCore.group_std_timing = TRUE) fills
+   * std_timing with the time per step of the direct standardization. */
   static inline SEXP glmbayesCore_rNormalGLMGroupChains(
       SEXP y, SEXP x, SEXP offset, SEXP wt, SEXP dispersion, SEXP mu,
       SEXP P, SEXP f2, SEXP f3, SEXP family, SEXP link, SEXP Gridtype,

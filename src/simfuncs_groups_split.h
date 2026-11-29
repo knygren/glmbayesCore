@@ -8,7 +8,8 @@
  *
  * @section Phases
  *   1. group_mode:     shift the prior mean into the offset, optim (BFGS)
- *                      or vmmin_mode, glmb_Standardize_Model.
+ *                      or vmmin_mode, glmb_Standardize_Model (or
+ *                      group_standardize).
  *   2. group_envelope: EnvelopeGridSetup, EnvelopeEval, EnvelopeFinalize
  *                      (EnvelopeBuild split around the evaluation).
  *   3. group_simulate: rNormalGLM_std (or _parallel), undo the
@@ -26,6 +27,8 @@
  *     group_simulate_chains, sim_compare_update)
  *   - envelope_eval_batch.cpp (group_eval_method, eval_batch_pack,
  *     poisson_eval_batch)
+ *   - group_standardize.cpp (group_std_method, group_standardize,
+ *     std_compare_update)
  *
  * @section UsedBy
  *   - rNormalGLMGroups.cpp
@@ -219,7 +222,7 @@ struct ModeTiming {
     double hessian_kernel = 0.0;
     double fit_list = 0.0;        // b2a, A1 and the optim-shaped fit list
     double compare = 0.0;         // MODE_COMPARE's extra vmmin runs
-    double standardize = 0.0;     // glmb_Standardize_Model and unpacking
+    double standardize = 0.0;     // standardization (StdMethod) and unpacking
     double calls = 0.0;
     double kernel_calls = 0.0;
     double newton = 0.0;          // newton_mode (MODE_NEWTON, MODE_NEWTON_F4)
@@ -227,6 +230,79 @@ struct ModeTiming {
     double newton_iters = 0.0;
     double newton_backtracks = 0.0;
 };
+
+/// Standardization in group_mode, from getOption("glmbayesCore.group_std").
+enum StdMethod {
+    STD_LEGACY = 0,    // glmb_Standardize_Model and its result list
+    STD_DIRECT = 1,    // group_standardize
+    STD_COMPARE = 2    // legacy results kept; direct compared
+};
+
+/// StdMethod from getOption("glmbayesCore.group_std"): "legacy", "direct"
+/// (or unset) or "compare". Uses the R API.
+int group_std_method();
+
+/// glmb_Standardize_Model's outputs, in its order.
+struct StdOut {
+    Rcpp::NumericVector bstar2;
+    Rcpp::NumericMatrix A;
+    Rcpp::NumericMatrix x2;
+    Rcpp::NumericMatrix mu2;
+    Rcpp::NumericMatrix P2;
+    Rcpp::NumericMatrix L2Inv;
+    Rcpp::NumericMatrix L3Inv;
+};
+
+/// Seconds in the steps of group_standardize (accumulated), for
+/// getOption("glmbayesCore.group_std_timing"): alloc (the returned R
+/// matrices), eig_a1 (eig_sym of A1 and the conditioning check), inv (the
+/// two inv_sympd calls), halving (the positive-definiteness loop; its
+/// eig_sym calls counted in halving_iters), eig_eps (eig_sym of epsilon),
+/// x_prod (the two nobs x l1 products), other_prod (the remaining small
+/// products), total (the whole call) and calls.
+struct StdTiming {
+    double calls = 0.0;
+    double total = 0.0;
+    double alloc = 0.0;
+    double eig_a1 = 0.0;
+    double inv = 0.0;
+    double halving = 0.0;
+    double halving_iters = 0.0;
+    double eig_eps = 0.0;
+    double x_prod = 0.0;
+    double other_prod = 0.0;
+};
+
+/// isTRUE(getOption("glmbayesCore.group_std_timing")). Uses the R API.
+bool group_std_timing();
+
+/// glmb_Standardize_Model(y, x, P, bstar, A1) with the same arithmetic in
+/// the same order (so the same values and Hessian warnings), allocating only
+/// the returned matrices: no R function calls and no result list. `tm`,
+/// when not null, receives the time per step.
+StdOut group_standardize(const Rcpp::NumericMatrix& x,
+                         const Rcpp::NumericMatrix& P,
+                         const Rcpp::NumericMatrix& bstar,
+                         const Rcpp::NumericMatrix& A1,
+                         StdTiming* tm = nullptr);
+
+/// Diagnostics accumulated with STD_COMPARE: calls, exact_mismatch (calls
+/// with any element differing), flagged (max_std above 1e-12 for a call),
+/// max_std (|direct - legacy| / (1 + |legacy|) over all seven outputs), and
+/// seconds in each path.
+struct StdCompare {
+    double calls = 0.0;
+    double exact_mismatch = 0.0;
+    double flagged = 0.0;
+    double max_std = 0.0;
+    double t_legacy = 0.0;
+    double t_direct = 0.0;
+};
+
+/// Fold one STD_COMPARE call into `sc`.
+void std_compare_update(StdCompare& sc, const StdOut& legacy,
+                        const StdOut& direct, double t_legacy,
+                        double t_direct);
 
 /// vmmin (R's C BFGS, as used by optim) from par = 0 (or `par0`, l1 values)
 /// with optim's default settings, then the Hessian chosen by `hess_method`
@@ -386,7 +462,9 @@ void newton_compare_update(
 /// same point as vmmin (warm when a warm start is given and `warm_method`
 /// is not WARM_COLD); a failed warm run is redone cold, then vmmin is used.
 /// `ncmp` receives the NewtonCompare diagnostics and `nwork` is Newton's
-/// reusable workspace (a local one when nullptr).
+/// reusable workspace (a local one when nullptr). `std_method` is a
+/// StdMethod; `stc` receives the StdCompare diagnostics and `sti` the
+/// group_standardize step timing (direct runs only).
 GroupStd group_mode(
     Rcpp::NumericVector y,
     Rcpp::NumericMatrix x,
@@ -409,7 +487,10 @@ GroupStd group_mode(
     int hess_method = HESS_NUMERIC,
     HessCompare* hc = nullptr,
     NewtonCompare* ncmp = nullptr,
-    std::vector<double>* nwork = nullptr
+    std::vector<double>* nwork = nullptr,
+    int std_method = STD_LEGACY,
+    StdCompare* stc = nullptr,
+    StdTiming* sti = nullptr
 );
 
 /// Seconds spent in the three envelope parts (accumulated).
@@ -629,6 +710,13 @@ struct EvalCompare {
 /// "compare" keeps EnvelopeEval and fills eval_compare (EvalCompare fields;
 /// all zero otherwise). Other families and the OpenCL path always use
 /// EnvelopeEval.
+/// getOption("glmbayesCore.group_std") picks the standardization
+/// (group_std_method): "direct" (default) runs group_standardize, "legacy"
+/// glmb_Standardize_Model, and "compare" keeps glmb_Standardize_Model and
+/// fills std_compare (StdCompare fields; all zero otherwise). `check`
+/// always uses glmb_Standardize_Model. With
+/// options(glmbayesCore.group_std_timing = TRUE), std_timing holds the
+/// StdTiming fields of the group_standardize runs (all zero otherwise).
 Rcpp::List rNormalGLMGroupChains(
     Rcpp::NumericVector y,
     Rcpp::NumericMatrix x,

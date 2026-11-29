@@ -94,7 +94,8 @@ GroupStd group_mode(NumericVector y, NumericMatrix x, NumericVector offset,
                     ModeCompare* cmp, ModeTiming* mt, const double* warm_start,
                     int warm_method, WarmCompare* wc, int hess_method,
                     HessCompare* hc, NewtonCompare* ncmp,
-                    std::vector<double>* nwork) {
+                    std::vector<double>* nwork, int std_method,
+                    StdCompare* stc, StdTiming* sti) {
   auto t_part = std::chrono::steady_clock::now();
 
   GroupStd g;
@@ -278,16 +279,34 @@ GroupStd group_mode(NumericVector y, NumericMatrix x, NumericVector offset,
   }
 
   t_part = std::chrono::steady_clock::now();
-  List sm = glmbayes::sim::glmb_Standardize_Model(y, x, P, g.b2a, g.A1);
-  g.bstar2 = Rcpp::as<NumericVector>(sm[0]);
-  g.A = Rcpp::as<NumericMatrix>(sm[1]);
-  g.x2 = Rcpp::as<NumericMatrix>(sm[2]);
-  g.mu2 = Rcpp::as<NumericMatrix>(sm[3]);
-  g.P2 = Rcpp::as<NumericMatrix>(sm[4]);
-  g.L2Inv = Rcpp::as<NumericMatrix>(sm[5]);
-  g.L3Inv = Rcpp::as<NumericMatrix>(sm[6]);
+  StdOut so;
+  if (std_method == STD_DIRECT) {
+    so = group_standardize(x, P, g.b2a, g.A1, sti);
+  } else {
+    List sm = glmbayes::sim::glmb_Standardize_Model(y, x, P, g.b2a, g.A1);
+    so.bstar2 = Rcpp::as<NumericVector>(sm[0]);
+    so.A = Rcpp::as<NumericMatrix>(sm[1]);
+    so.x2 = Rcpp::as<NumericMatrix>(sm[2]);
+    so.mu2 = Rcpp::as<NumericMatrix>(sm[3]);
+    so.P2 = Rcpp::as<NumericMatrix>(sm[4]);
+    so.L2Inv = Rcpp::as<NumericMatrix>(sm[5]);
+    so.L3Inv = Rcpp::as<NumericMatrix>(sm[6]);
+  }
+  const double t_std = seconds_since(t_part);
+  if (std_method == STD_COMPARE && stc != nullptr) {
+    const auto t0 = std::chrono::steady_clock::now();
+    const StdOut sd = group_standardize(x, P, g.b2a, g.A1, sti);
+    std_compare_update(*stc, so, sd, t_std, seconds_since(t0));
+  }
+  g.bstar2 = so.bstar2;
+  g.A = so.A;
+  g.x2 = so.x2;
+  g.mu2 = so.mu2;
+  g.P2 = so.P2;
+  g.L2Inv = so.L2Inv;
+  g.L3Inv = so.L3Inv;
   if (mt) {
-    mt->standardize += seconds_since(t_part);
+    mt->standardize += t_std;
     mt->calls += 1.0;
   }
   return g;
@@ -409,6 +428,10 @@ List rNormalGLMGroupChains(NumericVector y, NumericMatrix x,
   // rNormalGLM uses optim, so its mode only matches when optim is kept.
   const bool do_check =
       check && (mode_method == MODE_OPTIM || mode_method == MODE_COMPARE);
+  const int std_method = do_check ? STD_LEGACY : group_std_method();
+  StdCompare stc;
+  StdTiming sti;
+  StdTiming* sti_p = group_std_timing() ? &sti : nullptr;
 
   // 1. Mode and grid setup for every chain.
   std::vector<GroupStd> st;
@@ -431,7 +454,8 @@ List rNormalGLMGroupChains(NumericVector y, NumericMatrix x,
     st.push_back(group_mode(y, x, offset, wt, mu_c, P, dispersion, f2, f3,
                             family, verbose && (c == 0), link, mode_method,
                             &cmp, &mtm, start_c, warm_method, &wcm,
-                            hess_method, &hcm, &ncm, &nwork));
+                            hess_method, &hcm, &ncm, &nwork, std_method,
+                            &stc, sti_p));
     t_mode += seconds_since(t0);
     t0 = std::chrono::steady_clock::now();
     grids.push_back(glmbayes::env::EnvelopeGridSetup(
@@ -700,7 +724,25 @@ List rNormalGLMGroupChains(NumericVector y, NumericMatrix x,
           Rcpp::Named("max_qf") = ecm.max_qf,
           Rcpp::Named("max_grad") = ecm.max_grad,
           Rcpp::Named("t_legacy") = ecm.t_legacy,
-          Rcpp::Named("t_batch") = ecm.t_batch));
+          Rcpp::Named("t_batch") = ecm.t_batch),
+      Rcpp::Named("std_compare") = NumericVector::create(
+          Rcpp::Named("calls") = stc.calls,
+          Rcpp::Named("exact_mismatch") = stc.exact_mismatch,
+          Rcpp::Named("flagged") = stc.flagged,
+          Rcpp::Named("max_std") = stc.max_std,
+          Rcpp::Named("t_legacy") = stc.t_legacy,
+          Rcpp::Named("t_direct") = stc.t_direct),
+      Rcpp::Named("std_timing") = NumericVector::create(
+          Rcpp::Named("calls") = sti.calls,
+          Rcpp::Named("total") = sti.total,
+          Rcpp::Named("alloc") = sti.alloc,
+          Rcpp::Named("eig_a1") = sti.eig_a1,
+          Rcpp::Named("inv") = sti.inv,
+          Rcpp::Named("halving") = sti.halving,
+          Rcpp::Named("halving_iters") = sti.halving_iters,
+          Rcpp::Named("eig_eps") = sti.eig_eps,
+          Rcpp::Named("x_prod") = sti.x_prod,
+          Rcpp::Named("other_prod") = sti.other_prod));
 }
 
 }  // namespace group

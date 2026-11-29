@@ -672,23 +672,82 @@ two_block_rate_from_pfamily_list <- function(x,
     warn_slow = warn_slow
   )
 }
-## Likelihood precision (IRLS/Fisher weights) at the random-effects posterior
-## mode, for the local-Gaussian heuristic extension of two_block_rate() to
-## non-Gaussian families.
+## Likelihood precision at the random-effects posterior mode, for the
+## local-Gaussian extension of two_block_rate() to non-Gaussian families.
 ##
-## The per-observation weight is the (expected) negative second derivative of
-## that observation's log-likelihood with respect to its own linear predictor:
+## The per-observation weight is the negative second derivative of that
+## observation's log-likelihood with respect to its own linear predictor,
+## evaluated at eta_i = offset_i + Z_i b_mode[j(i), ].  The Fisher form is
 ##
-##   w_i = wt_i * mu'(eta_i)^2 / (V(mu_i) * dispersion)
+##   w_i = wt_i * mu'(eta_i)^2 / (V(mu_i) * dispersion),
 ##
-## evaluated at eta_i = offset_i + Z_i b_mode[j(i), ].  For canonical links
-## (gaussian-identity, poisson-log, binomial-logit) this is the exact observed
-## Hessian; otherwise it is the expected (Fisher) information.  The weights
-## are computed generically from the stats family object (mu.eta, variance),
-## which reproduces the family-specific glmbfamfunc()$f7 curvature weights on
-## the branches where f7 is correct and avoids its copy-pasted logistic
-## weights in the probit / cloglog / Gamma-log branches.  The matrix-level
-## precision with respect to b_j is the assembly B_j^lik = Z_j' W_j Z_j.
+## computed from the stats family object.  For canonical links
+## (gaussian-identity, poisson-log, binomial-logit) it is the observed
+## Hessian.  For binomial probit / cloglog and Gamma-log the observed weight
+## differs from it by a term in (y - mu); given y, these pairs use the
+## observed weights of .two_block_observed_eta_weights(), the same as
+## eta_weight in group_mode_hessian.cpp and the lmebayesCore copy of this
+## function.  Option glmbayesCore.mode_weights: "observed" (default),
+## "fisher" (the earlier weights for every pair) or "compare" (observed,
+## with the Fisher weights kept in weights_fisher).  Without y the Fisher
+## weights are used.  The matrix-level precision with respect to b_j is
+## B_j^lik = Z_j' W_j Z_j.
+
+#' Weights option for \code{two_block_mode_weights}
+#' @return \code{"observed"}, \code{"fisher"} or \code{"compare"}.
+#' @noRd
+.two_block_mode_weights_method <- function() {
+  m <- getOption("glmbayesCore.mode_weights", "observed")
+  if (!is.character(m) || length(m) != 1L ||
+      !m %in% c("observed", "fisher", "compare")) {
+    stop("option glmbayesCore.mode_weights must be \"observed\", \"fisher\" ",
+         "or \"compare\".", call. = FALSE)
+  }
+  m
+}
+
+#' Pairs whose observed and Fisher weights differ
+#' @return \code{TRUE} for binomial probit / cloglog and Gamma-log.
+#' @noRd
+.two_block_observed_differs <- function(family, link) {
+  (family %in% c("binomial", "quasibinomial") &&
+     link %in% c("probit", "cloglog")) ||
+    (identical(family, "Gamma") && identical(link, "log"))
+}
+
+#' Observed weights in eta, per unit prior weight and dispersion
+#'
+#' Second derivative in \code{eta} of the negative log-likelihood of one
+#' observation, for the pairs of \code{.two_block_observed_differs}; the same
+#' formulas as \code{eta_weight} in \code{group_mode_hessian.cpp}. Negative
+#' values are rounding and are set to 0.
+#' @param eta,y Linear predictors and responses (proportions for binomial).
+#' @param family,link Family and link names.
+#' @return Numeric vector like \code{eta}.
+#' @noRd
+.two_block_observed_eta_weights <- function(eta, y, family, link) {
+  if (family %in% c("binomial", "quasibinomial") && identical(link, "probit")) {
+    lphi <- stats::dnorm(eta, log = TRUE)
+    lam1 <- exp(lphi - stats::pnorm(eta, log.p = TRUE))
+    lam0 <- exp(lphi - stats::pnorm(eta, lower.tail = FALSE, log.p = TRUE))
+    w <- y * lam1 * (eta + lam1) + (1 - y) * lam0 * (lam0 - eta)
+  } else if (family %in% c("binomial", "quasibinomial") &&
+             identical(link, "cloglog")) {
+    u <- exp(eta)
+    em <- expm1(u)
+    g <- ifelse(is.finite(em), u / em, 0)
+    gpart <- ifelse(u < 1e-4,
+                    (1 - 0.5 * u) * (0.5 * u + u * u / 12),
+                    g * (u + g - 1))
+    w <- y * gpart + (1 - y) * u
+  } else if (identical(family, "Gamma") && identical(link, "log")) {
+    w <- y * exp(-eta)
+  } else {
+    stop("no observed weights for family \"", family, "\" with link \"",
+         link, "\".", call. = FALSE)
+  }
+  pmax(w, 0)
+}
 
 #' @noRd
 two_block_mode_weights <- function(x,
@@ -698,7 +757,8 @@ two_block_mode_weights <- function(x,
                                    wt = 1,
                                    offset = 0,
                                    dispersion = NULL,
-                                   group_levels = levels(group)) {
+                                   group_levels = levels(group),
+                                   y = NULL) {
   cl <- match.call()
 
   x <- as.matrix(x)
@@ -786,6 +846,21 @@ two_block_mode_weights <- function(x,
   }
   mu <- family$linkinv(eta)
   w <- wt * family$mu.eta(eta)^2 / (family$variance(mu) * dispersion)
+  w_fisher <- NULL
+  curvature <- "fisher"
+  method <- .two_block_mode_weights_method()
+  if (!identical(method, "fisher") && !is.null(y) &&
+      .two_block_observed_differs(family$family, family$link)) {
+    y <- as.numeric(y)
+    if (length(y) != l2) {
+      stop("length(y) must equal nrow(x).", call. = FALSE)
+    }
+    if (identical(method, "compare")) w_fisher <- w
+    w <- wt * .two_block_observed_eta_weights(
+      eta, y, family$family, family$link
+    ) / dispersion
+    curvature <- "observed"
+  }
   if (any(!is.finite(w))) {
     stop(
       "non-finite curvature weights at b_mode (fitted means on the ",
@@ -811,6 +886,8 @@ two_block_mode_weights <- function(x,
   structure(
     list(
       weights = w,
+      weights_fisher = w_fisher,
+      curvature = curvature,
       eta = eta,
       mu = mu,
       B_lik = B_lik,
@@ -831,8 +908,9 @@ two_block_mode_weights <- function(x,
 print.two_block_mode_weights <- function(x, ...) {
   w <- x$weights
   cat("Likelihood precision weights at posterior mode\n")
-  cat(sprintf("  family: %s(link = %s),  dispersion = %g\n",
-              x$family, x$link, x$dispersion))
+  cat(sprintf("  family: %s(link = %s),  dispersion = %g,  curvature: %s\n",
+              x$family, x$link, x$dispersion,
+              if (is.null(x$curvature)) "fisher" else x$curvature))
   cat(sprintf("  n_obs = %d,  groups J = %d,  p_re = %d\n",
               length(w), length(x$group_levels), ncol(x$b_mode)))
   cat(sprintf("  weights: min = %.4g, median = %.4g, max = %.4g\n",

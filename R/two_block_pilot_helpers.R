@@ -126,7 +126,8 @@
     family,
     tv_tol,
     dispersion = NULL,
-    weights = NULL
+    weights = NULL,
+    y = NULL
 ) {
   n_grp        <- length(group_levels)
   re_col_names <- re_names
@@ -161,7 +162,8 @@
         b_mode       = b_i,
         family       = family,
         dispersion   = dispersion,
-        group_levels = group_levels
+        group_levels = group_levels,
+        y            = y
       )$weights
     }
     rate_i <- two_block_rate_from_pfamily_list(
