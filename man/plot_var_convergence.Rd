@@ -268,6 +268,26 @@ larger).  The subtitle reports the window and why it stopped,
 and a dotted vertical line marks the earliest window start.
 }
 
+\subsection{Alternative sweep counts}{
+
+For a non-Gaussian fit run with the ridge sweep count, the main-stage
+history also carries two alternative counts, drawn as vertical lines and
+reported in the subtitle next to the certified count (the last sweep).
+The dashed line (\code{adm}) is the count for a start known to lie in the
+admissible set, \eqn{D = \sqrt{p/(1-\rho)}} (Corollary 4.1(3) of
+\file{Gibbs_Convergence_LogConcave_Hierarchical_v2_Main.md} in
+lmebayesCore's \file{inst} directory).  The
+dot-dash line (\code{ctr}) uses the centre of that set, the posterior
+mean \eqn{\bar\gamma}: the cross term vanishes there, so the expected
+squared distance from the start to a draw is at most
+\eqn{\|\gamma^{(0)} - \bar\gamma\|^2_{P_0} + p/(1-\rho)} (Definition 2.14,
+Corollary 4.6), giving
+\eqn{D = \sqrt{\|\gamma^{(0)} - \bar\gamma\|^2_{P_0} + p/(1-\rho)}}, no
+larger than the additive form of Theorem 3.1(2).  The mean is estimated
+from the draws, so this is a diagnostic, not a certified count.  A count beyond the run is reported
+but not drawn.
+}
+
 \subsection{Reading it alongside the mean chart}{
 
 Location and spread converge at different speeds, and the two plotting

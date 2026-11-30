@@ -173,6 +173,25 @@
 #' larger).  The subtitle reports the window and why it stopped,
 #' and a dotted vertical line marks the earliest window start.
 #'
+#' ## Alternative sweep counts
+#'
+#' For a non-Gaussian fit run with the ridge sweep count, the main-stage
+#' history also carries two alternative counts, drawn as vertical lines and
+#' reported in the subtitle next to the certified count (the last sweep).
+#' The dashed line (\code{adm}) is the count for a start known to lie in the
+#' admissible set, \eqn{D = \sqrt{p/(1-\rho)}} (Corollary 4.1(3) of
+#' \file{Gibbs_Convergence_LogConcave_Hierarchical_v2_Main.md} in
+#' lmebayesCore's \file{inst} directory).  The
+#' dot-dash line (\code{ctr}) uses the centre of that set, the posterior
+#' mean \eqn{\bar\gamma}: the cross term vanishes there, so the expected
+#' squared distance from the start to a draw is at most
+#' \eqn{\|\gamma^{(0)} - \bar\gamma\|^2_{P_0} + p/(1-\rho)} (Definition 2.14,
+#' Corollary 4.6), giving
+#' \eqn{D = \sqrt{\|\gamma^{(0)} - \bar\gamma\|^2_{P_0} + p/(1-\rho)}}, no
+#' larger than the additive form of Theorem 3.1(2).  The mean is estimated
+#' from the draws, so this is a diagnostic, not a certified count.  A count beyond the run is reported
+#' but not drawn.
+#'
 #' ## Reading it alongside the mean chart
 #'
 #' Location and spread converge at different speeds, and the two plotting
@@ -373,10 +392,15 @@ plot_var_convergence.default <- function(
     band_list[i] <- list(band_i)
     sub_list[[i]] <- sub_i
   }
+  alt <- .convergence_alt_vlines(hist)
+  if (!is.null(alt)) {
+    sub_list <- lapply(sub_list, function(s) paste0(s, "\n", alt$sub))
+  }
 
   .convergence_render_groups(
     groups, stage_label, ylab, sub_list, engine, band_list,
-    ref_line = 1, floor_at_ref = TRUE, vline = vline_list
+    ref_line = 1, floor_at_ref = TRUE, vline = vline_list,
+    vline_alt = alt$vline
   )
 
   invisible(hist)
@@ -447,6 +471,13 @@ plot_var_convergence.default <- function(
 #' \code{\link{plot_var_convergence}}, the empirical reference cannot detect a
 #' run that never converged, because the reference is drawn from the same
 #' unconverged distribution.
+#'
+#' ## Alternative sweep counts
+#'
+#' As in \code{\link{plot_var_convergence}}: for a non-Gaussian fit run with
+#' the ridge sweep count, a dashed line (\code{adm}) marks the count for a
+#' start in the admissible set and a dot-dash line (\code{ctr}) the count
+#' from the distance between the start and the estimated posterior mean.
 #'
 #' ## Reading it alongside the variance chart
 #'
@@ -637,10 +668,15 @@ plot_mean_convergence.default <- function(
     band_list[i] <- list(band_i)
     sub_list[[i]] <- sub_i
   }
+  alt <- .convergence_alt_vlines(hist)
+  if (!is.null(alt)) {
+    sub_list <- lapply(sub_list, function(s) paste0(s, "\n", alt$sub))
+  }
 
   .convergence_render_groups(
     groups, stage_label, ylab, sub_list, engine, band_list,
-    ref_line = 0, floor_at_ref = FALSE, vline = vline_list
+    ref_line = 0, floor_at_ref = FALSE, vline = vline_list,
+    vline_alt = alt$vline
   )
 
   invisible(hist)
@@ -946,6 +982,52 @@ plot_mean_convergence.default <- function(
 .convergence_window_start <- function(wins) {
   if (is.null(wins)) return(NULL)
   min(vapply(wins, function(x) min(x$sweeps), integer(1L)))
+}
+
+#' Alternative sweep counts drawn as vertical lines
+#'
+#' Reads \code{hist$sweep_alt} (set by the ridge path of
+#' lmebayesCore's \code{rGLMM_reg}): the count for a start in the admissible set
+#' (Corollary 4.1(3)) and the count from the distance between the start and
+#' the estimated posterior mean (Corollary 4.6 with the centre of that set). Counts outside the run
+#' are reported in the caption but not drawn.
+#' @param hist \code{two_block_sweep_history} object.
+#' @return \code{NULL} when \code{hist$sweep_alt} is absent, else
+#'   \code{list(vline, sub)}: \code{vline} a named numeric
+#'   (\code{admissible}, \code{center}) of the counts inside the run, and
+#'   \code{sub} one caption line.
+#' @noRd
+.convergence_alt_vlines <- function(hist) {
+  sa <- hist$sweep_alt
+  if (is.null(sa)) return(NULL)
+  n_sw <- hist$n_sweeps
+  if (is.null(n_sw)) n_sw <- max(hist$table$sweep, na.rm = TRUE)
+  m <- c(admissible = sa$m_admissible, center = sa$m_center)
+  inside <- is.finite(m) & m >= 1 & m <= n_sw
+  note <- ifelse(inside, "", " (beyond run)")
+  sub <- sprintf(
+    paste0("vertical: dashed adm = admissible start m = %d%s (D = %.3g); ",
+           "certified m = %s (D = %.3g)\n",
+           "dot-dash ctr = centre distance m = %d%s ",
+           "(||start - mean||_P0 = %.3g, D = %.3g; mean from the draws)"),
+    as.integer(m[1L]), note[1L], sa$D_admissible,
+    format(sa$m_certified), sa$D_certified,
+    as.integer(m[2L]), note[2L], sa$dist_center, sa$D_center
+  )
+  list(vline = m[inside], sub = sub)
+}
+
+#' Line type, colour and label of each alternative vertical line
+#' @noRd
+.convergence_alt_style <- function(nms) {
+  sty <- data.frame(
+    name  = c("admissible", "center"),
+    lty   = c("dashed", "dotdash"),
+    col   = c("steelblue", "firebrick"),
+    label = c("adm", "ctr"),
+    stringsAsFactors = FALSE
+  )
+  sty[match(nms, sty$name), , drop = FALSE]
 }
 
 #' Flatten \code{lmerb_posterior_mean()$fixef} into a \code{"re_component |
@@ -1389,7 +1471,8 @@ plot_mean_convergence.default <- function(
 #'   entry per group.
 #' @noRd
 .convergence_render_groups <- function(groups, stage_label, ylab, sub, engine, band,
-                                        ref_line, floor_at_ref, vline = NULL) {
+                                        ref_line, floor_at_ref, vline = NULL,
+                                        vline_alt = NULL) {
   per_group <- function(x, i) if (is.list(x)) x[[i]] else x
   ## By position: the single unsplit group is named "", and [[""]] is NULL.
   for (i in seq_along(groups)) {
@@ -1398,24 +1481,30 @@ plot_mean_convergence.default <- function(
     cat(sprintf("\n=== %s sweep history (%s; %s) ===\n\n", stage_label_g, ylab, engine))
     .convergence_render(
       groups[[i]], stage_label_g, ylab, per_group(sub, i), engine,
-      per_group(band, i), ref_line, floor_at_ref, per_group(vline, i)
+      per_group(band, i), ref_line, floor_at_ref, per_group(vline, i),
+      vline_alt
     )
   }
   invisible(NULL)
 }
 
 #' Render one combined convergence chart (base or ggplot)
+#' @param vline_alt Named numeric from \code{.convergence_alt_vlines}, or
+#'   \code{NULL}.
 #' @noRd
 .convergence_render <- function(series, stage_label, ylab, sub, engine, band = NULL,
-                                 ref_line = 1, floor_at_ref = TRUE, vline = NULL) {
+                                 ref_line = 1, floor_at_ref = TRUE, vline = NULL,
+                                 vline_alt = NULL) {
   if (!length(series)) {
     warning("No convergence series to plot for stage ", stage_label, call. = FALSE)
     return(invisible(NULL))
   }
   if (identical(engine, "base")) {
-    .convergence_plot_base(series, stage_label, ylab, sub, band, ref_line, floor_at_ref, vline)
+    .convergence_plot_base(series, stage_label, ylab, sub, band, ref_line, floor_at_ref,
+                           vline, vline_alt)
   } else {
-    .convergence_plot_ggplot(series, stage_label, ylab, sub, band, ref_line, vline)
+    .convergence_plot_ggplot(series, stage_label, ylab, sub, band, ref_line, vline,
+                             vline_alt)
   }
 }
 
@@ -1484,7 +1573,8 @@ plot_mean_convergence.default <- function(
 #'   padded, symmetric-ish range around the data/band/\code{ref_line}.
 #' @noRd
 .convergence_plot_base <- function(series, stage_label, ylab, sub, band = NULL,
-                                    ref_line = 1, floor_at_ref = TRUE, vline = NULL) {
+                                    ref_line = 1, floor_at_ref = TRUE, vline = NULL,
+                                    vline_alt = NULL) {
   sweeps <- sort(unique(as.integer(unlist(lapply(series, names)))))
   if (!length(sweeps)) {
     warning("No sweep rows to plot for stage ", stage_label, call. = FALSE)
@@ -1552,11 +1642,12 @@ plot_mean_convergence.default <- function(
   graphics::plot(
     sweeps, y_first,
     type = "n",
-    xlab = "Inner sweep",
+    xlab = "",
     ylab = ylab,
     ylim = ylim,
     main = paste0(stage_label, ": ", ylab, " vs sweep")
   )
+  graphics::title(xlab = "Inner sweep", line = 2.1)
   graphics::grid()
   graphics::abline(h = ref_line, lty = 2, col = "gray40")
   if (!is.null(band)) {
@@ -1565,10 +1656,25 @@ plot_mean_convergence.default <- function(
   if (!is.null(vline)) {
     graphics::abline(v = vline, lty = 3, col = "gray50")
   }
+  if (length(vline_alt)) {
+    sty <- .convergence_alt_style(names(vline_alt))
+    graphics::abline(v = vline_alt, lty = sty$lty, col = sty$col, lwd = 1.5)
+  }
   for (i in seq_len(n_series)) {
     v <- series[[i]]
     x <- as.integer(names(v))
     graphics::lines(x, v, type = "b", pch = shapes[i], col = cols[i])
+  }
+  if (length(vline_alt)) {
+    usr <- graphics::par("usr")
+    y_lab <- usr[4] - diff(usr[3:4]) * (0.04 + 0.07 * (seq_along(vline_alt) - 1L))
+    x_lab <- vline_alt + 0.4 * graphics::strwidth("x", cex = 0.75)
+    w <- graphics::strwidth(sty$label, cex = 0.75)
+    h <- graphics::strheight(sty$label, cex = 0.75)
+    graphics::rect(x_lab - 0.1 * w, y_lab - 0.7 * h, x_lab + 1.1 * w, y_lab + 0.7 * h,
+                   col = "white", border = NA)
+    graphics::text(x_lab, y_lab, sty$label, adj = c(0, 0.5), cex = 0.75,
+                   col = sty$col)
   }
   for (i in seq_along(sub_lines)) {
     graphics::mtext(sub_lines[i], side = 1, line = 2.2 + 1.3 * i, cex = 0.8)
@@ -1601,7 +1707,7 @@ plot_mean_convergence.default <- function(
 #'   variance-ratio chart, \code{0} for the mean-deviation chart).
 #' @noRd
 .convergence_plot_ggplot <- function(series, stage_label, ylab, sub, band = NULL, ref_line = 1,
-                                      vline = NULL) {
+                                      vline = NULL, vline_alt = NULL) {
   coef_levels <- names(series)
   shapes <- .convergence_shapes(length(coef_levels))
 
@@ -1643,6 +1749,17 @@ plot_mean_convergence.default <- function(
   }
   if (!is.null(vline)) {
     p <- p + ggplot2::geom_vline(xintercept = vline, linetype = "dotted", colour = "gray50")
+  }
+  if (length(vline_alt)) {
+    sty <- .convergence_alt_style(names(vline_alt))
+    for (j in seq_along(vline_alt)) {
+      p <- p +
+        ggplot2::geom_vline(xintercept = vline_alt[[j]], linetype = sty$lty[j],
+                            colour = sty$col[j]) +
+        ggplot2::annotate("text", x = vline_alt[[j]], y = Inf, label = sty$label[j],
+                          vjust = 1.2 + 1.4 * (j - 1L), hjust = -0.1, size = 3,
+                          colour = sty$col[j])
+    }
   }
   print(p)
   invisible(series)

@@ -142,6 +142,14 @@ run that never converged, because the reference is drawn from the same
 unconverged distribution.
 }
 
+\subsection{Alternative sweep counts}{
+
+As in \code{\link{plot_var_convergence}}: for a non-Gaussian fit run with
+the ridge sweep count, a dashed line (\code{adm}) marks the count for a
+start in the admissible set and a dot-dash line (\code{ctr}) the count
+from the distance between the start and the estimated posterior mean.
+}
+
 \subsection{Reading it alongside the variance chart}{
 
 This chart is the location-side counterpart of
