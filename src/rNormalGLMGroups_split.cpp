@@ -396,6 +396,7 @@ List rNormalGLMGroupChains(NumericVector y, NumericMatrix x,
                            int n_envopt, bool use_opencl, bool check,
                            bool verbose, int mode_method, int setup_method,
                            SEXP start, int warm_method, int hess_method) {
+  const auto t_call0 = std::chrono::steady_clock::now();
   const int l1 = x.ncol();
   const int l2 = x.nrow();
   const int nc = mu.ncol();
@@ -432,6 +433,8 @@ List rNormalGLMGroupChains(NumericVector y, NumericMatrix x,
   StdCompare stc;
   StdTiming sti;
   StdTiming* sti_p = group_std_timing() ? &sti : nullptr;
+  const double t_pre = seconds_since(t_call0);
+  double t_pack = 0.0;
 
   // 1. Mode and grid setup for every chain.
   std::vector<GroupStd> st;
@@ -541,9 +544,13 @@ List rNormalGLMGroupChains(NumericVector y, NumericMatrix x,
   NumericMatrix coef_mode(nc, l1);
   NumericMatrix mode_hessian(l1 * l1, nc);
   NumericVector iters(nc);
-  for (int c = 0; c < nc; ++c) {
-    const NumericMatrix& A1 = st[c].A1;
-    for (int k = 0; k < l1 * l1; ++k) mode_hessian(k, c) = A1[k];
+  {
+    const auto t0 = std::chrono::steady_clock::now();
+    for (int c = 0; c < nc; ++c) {
+      const NumericMatrix& A1 = st[c].A1;
+      for (int k = 0; k < l1 * l1; ++k) mode_hessian(k, c) = A1[k];
+    }
+    t_pack += seconds_since(t0);
   }
   std::vector<List> envs(nc);
   for (int c = 0; c < nc; ++c) {
@@ -573,19 +580,25 @@ List rNormalGLMGroupChains(NumericVector y, NumericMatrix x,
   };
   std::vector<GroupDrawIn> din;
   if (sim_method != SIM_SERIAL) {
+    const auto t0 = std::chrono::steady_clock::now();
     din.reserve(nc);
     for (int c = 0; c < nc; ++c) din.push_back(group_draw_in(st[c], envs[c]));
+    t_pack += seconds_since(t0);
   }
 
   if (sim_method == SIM_PARALLEL) {
-    const auto t0 = std::chrono::steady_clock::now();
+    auto t0 = std::chrono::steady_clock::now();
     group_simulate_chains(din, f2v, coef.begin(), iters.begin());
     t_sim += seconds_since(t0);
+    t0 = std::chrono::steady_clock::now();
     for (int c = 0; c < nc; ++c) {
       for (int j = 0; j < l1; ++j) {
         coef_mode(c, j) = st[c].b2a[j] + st[c].mu[j];
       }
-      if (do_check) run_check(c);
+    }
+    t_pack += seconds_since(t0);
+    if (do_check) {
+      for (int c = 0; c < nc; ++c) run_check(c);
     }
   } else {
     for (int c = 0; c < nc; ++c) {
@@ -627,6 +640,8 @@ List rNormalGLMGroupChains(NumericVector y, NumericMatrix x,
           Rcpp::Named("mode") = t_mode, Rcpp::Named("setup") = t_setup,
           Rcpp::Named("eval") = t_eval, Rcpp::Named("finalize") = t_fin,
           Rcpp::Named("simulate") = t_sim),
+      Rcpp::Named("timing_other") = NumericVector::create(
+          Rcpp::Named("pre") = t_pre, Rcpp::Named("pack") = t_pack),
       Rcpp::Named("setup_timing") = NumericVector::create(
           Rcpp::Named("arith") = gst.arith,
           Rcpp::Named("core_count") = gst.core_count,

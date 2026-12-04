@@ -691,6 +691,8 @@ struct EvalCompare {
 /// envelope differs.
 /// Returns coefficients and coef.mode (n_chains x l1), iters (n_chains), and
 /// timing: seconds in mode, setup, eval, finalize, simulate (check excluded),
+/// timing_other: seconds outside those parts, pre (input checks up to the
+/// mode loop) and pack (mode_hessian copy, draw-input packing, coef.mode),
 /// setup_timing: setup split into the GridSetupTiming fields,
 /// mode_timing: mode split into the ModeTiming fields,
 /// setup_compare: calls compared with setup_method SETUP_COMPARE (any
