@@ -56,6 +56,12 @@ across groups, per component.}
 \code{groups}, or \code{NULL}.}
 \item{any_non_normal}{\code{TRUE} when any Block~2 component uses a
 non-\code{dNormal} prior.}
+\item{ridge_weights, weighting}{For an \code{rglmerb} fit summarized with
+importance weights (see \code{summary.rglmerb()} in
+\pkg{lmebayesCore}): the weighting mode (\code{"psis"}, \code{"raw"}
+or \code{"none"}) and a list describing the weights (\code{mode},
+\code{type}, \code{applied}, \code{rwt}, \code{n}, \code{ess},
+\code{k_hat}, \code{tv}). Both \code{NULL} for an \code{rlmerb} fit.}
 
 \code{print.summary.rlmerb} returns its argument invisibly and is called
 for the side effect of printing.

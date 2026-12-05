@@ -81,6 +81,12 @@
 #'     \code{groups}, or \code{NULL}.}
 #'   \item{any_non_normal}{\code{TRUE} when any Block~2 component uses a
 #'     non-\code{dNormal} prior.}
+#'   \item{ridge_weights, weighting}{For an \code{rglmerb} fit summarized with
+#'     importance weights (see \code{summary.rglmerb()} in
+#'     \pkg{lmebayesCore}): the weighting mode (\code{"psis"}, \code{"raw"}
+#'     or \code{"none"}) and a list describing the weights (\code{mode},
+#'     \code{type}, \code{applied}, \code{rwt}, \code{n}, \code{ess},
+#'     \code{k_hat}, \code{tv}). Both \code{NULL} for an \code{rlmerb} fit.}
 #'
 #'   \code{print.summary.rlmerb} returns its argument invisibly and is called
 #'   for the side effect of printing.
@@ -91,6 +97,15 @@
 #' @export
 #' @method summary rlmerb
 summary.rlmerb <- function(object, groups = NULL, ...) {
+  .lmebayes_summary_rlmerb_build(object, groups = groups)
+}
+
+## Builds the summary.rlmerb object. `w` holds normalized importance weights,
+## one per stored draw (NULL for plain draws); `weighting` describes them for
+## printing (see .lmebayes_weighting_line()).
+#' @noRd
+.lmebayes_summary_rlmerb_build <- function(object, groups = NULL, w = NULL,
+                                           weighting = NULL) {
 
   if (!inherits(object, c("rlmerb", "rglmerb"))) {
     stop("'object' must be an rlmerb or rglmerb fit.", call. = FALSE)
@@ -112,10 +127,13 @@ summary.rlmerb <- function(object, groups = NULL, ...) {
 
   popef_parts <- stats::setNames(
     lapply(re_names, function(k) {
-      .lmebayes_popef_component_summary(object, k, n_draws = n_draws)
+      .lmebayes_popef_component_summary(object, k, n_draws = n_draws, w = w)
     }),
     re_names
   )
+  if (!is.null(w) && length(w) != n_draws) {
+    stop("'w' must have one weight per stored draw.", call. = FALSE)
+  }
 
   res <- list(
     call            = object$call,
@@ -144,15 +162,19 @@ summary.rlmerb <- function(object, groups = NULL, ...) {
                                                        "Percentiles"),
 
     tau2_prior_overview       = .lmebayes_tau2_prior_overview(object),
-    tau2_overview             = .lmebayes_tau2_overview(object, n_draws),
-    tau2_percentiles_overview = .lmebayes_tau2_percentiles_overview(object),
-    sigma2_group_overview     = .lmebayes_sigma2_group_overview(object),
+    tau2_overview             = .lmebayes_tau2_overview(object, n_draws, w = w),
+    tau2_percentiles_overview = .lmebayes_tau2_percentiles_overview(object,
+                                                                    w = w),
+    sigma2_group_overview     = .lmebayes_sigma2_group_overview(object, w = w),
 
-    groupef_overview = .lmebayes_groupef_overview(object)
+    groupef_overview = .lmebayes_groupef_overview(object, w = w),
+    ridge_weights    = if (!is.null(weighting)) weighting$mode else NULL,
+    weighting        = weighting
   )
 
   if (!is.null(groups) && length(groups) > 0L) {
-    res$groupef_groups <- .lmebayes_groupef_groups_detail(object, groups)
+    res$groupef_groups <- .lmebayes_groupef_groups_detail(object, groups,
+                                                          w = w)
   }
 
   class(res) <- "summary.rlmerb"
@@ -172,6 +194,10 @@ print.summary.rlmerb <- function(x, digits = max(3, getOption("digits") - 3),
     "\nBayesian mixed model fit based on %d draws [%s]\n",
     x$n, .lmebayes_engine_label(x)
   ))
+  w_line <- .lmebayes_weighting_line(x$weighting)
+  if (!is.null(w_line)) {
+    cat(w_line, "\n", sep = "")
+  }
   if (!is.null(x$formula)) {
     cat("Formula:", deparse1(x$formula), "\n")
   }
@@ -331,7 +357,7 @@ print.summary.rlmerb <- function(x, digits = max(3, getOption("digits") - 3),
 }
 
 #' @noRd
-.lmebayes_popef_component_summary <- function(object, k, n_draws) {
+.lmebayes_popef_component_summary <- function(object, k, n_draws, w = NULL) {
 
   design <- object$design
   pl_k   <- object$prior$pop.prior_list[[k]]
@@ -355,23 +381,31 @@ print.summary.rlmerb <- function(x, digits = max(3, getOption("digits") - 3),
   )
   rownames(Tab0) <- par
 
-  post_sd <- apply(draws, 2L, stats::sd)
+  post_sd <- apply(draws, 2L, .lmebayes_wsd, w = w)
   pval2 <- vapply(seq_along(par), function(j) {
-    p1 <- mean(draws[, j] < prior_mean[j])
+    p1 <- .lmebayes_wprob_below(draws[, j], prior_mean[j], w = w)
     min(p1, 1 - p1)
   }, numeric(1))
 
   TAB <- cbind(
     "Post.Mode"      = as.numeric(object$popef.mode[[k]]),
-    "Post.Mean"      = as.numeric(object$popef.means[[k]]),
+    "Post.Mean"      = if (is.null(w)) {
+      as.numeric(object$popef.means[[k]])
+    } else {
+      as.numeric(.lmebayes_wcolmeans(draws, w))
+    },
     "Post.Sd"        = post_sd,
-    "MC Error"       = post_sd / sqrt(n_draws),
+    "MC Error"       = if (is.null(w)) {
+      post_sd / sqrt(n_draws)
+    } else {
+      apply(draws, 2L, .lmebayes_wmcse, w = w)
+    },
     "Pr(Prior_tail)" = pval2
   )
   rownames(TAB) <- par
 
-  pct <- t(apply(draws, 2L, stats::quantile,
-                 probs = c(0.01, 0.025, 0.05, 0.5, 0.95, 0.975, 0.99)))
+  pct <- t(apply(draws, 2L, .lmebayes_wquantile,
+                 probs = c(0.01, 0.025, 0.05, 0.5, 0.95, 0.975, 0.99), w = w))
   colnames(pct) <- c("1.0%", "2.5%", "5.0%", "Median",
                      "95.0%", "97.5%", "99.0%")
   rownames(pct) <- par
@@ -458,7 +492,7 @@ print.summary.rlmerb <- function(x, digits = max(3, getOption("digits") - 3),
 }
 
 #' @noRd
-.lmebayes_tau2_overview <- function(object, n_draws) {
+.lmebayes_tau2_overview <- function(object, n_draws, w = NULL) {
 
   re_names <- object$design$groupef.names
   td <- object$popef.dispersion
@@ -466,20 +500,25 @@ print.summary.rlmerb <- function(x, digits = max(3, getOption("digits") - 3),
     return(NULL)
   }
   td <- td[, re_names, drop = FALSE]
+  wt <- .lmebayes_w_if_aligned(nrow(td), w)
 
-  post_sd <- apply(td, 2L, stats::sd)
+  post_sd <- apply(td, 2L, .lmebayes_wsd, w = wt)
   out <- cbind(
-    "Post.Mean" = colMeans(td),
+    "Post.Mean" = .lmebayes_wcolmeans(td, wt),
     "Post.Sd"   = post_sd,
-    "MC Error"  = post_sd / sqrt(n_draws),
-    "Mean SD"   = apply(sqrt(td), 2L, mean)
+    "MC Error"  = if (is.null(wt)) {
+      post_sd / sqrt(n_draws)
+    } else {
+      apply(td, 2L, .lmebayes_wmcse, w = wt)
+    },
+    "Mean SD"   = apply(sqrt(td), 2L, .lmebayes_wmean, w = wt)
   )
   rownames(out) <- re_names
-  .lmebayes_append_residual_row(out, object, kind = "overview")
+  .lmebayes_append_residual_row(out, object, kind = "overview", w = w)
 }
 
 #' @noRd
-.lmebayes_tau2_percentiles_overview <- function(object) {
+.lmebayes_tau2_percentiles_overview <- function(object, w = NULL) {
 
   re_names <- object$design$groupef.names
   td <- object$popef.dispersion
@@ -487,20 +526,21 @@ print.summary.rlmerb <- function(x, digits = max(3, getOption("digits") - 3),
     return(NULL)
   }
   td <- td[, re_names, drop = FALSE]
+  wt <- .lmebayes_w_if_aligned(nrow(td), w)
 
-  pct <- t(apply(td, 2L, stats::quantile,
-                 probs = c(0.01, 0.025, 0.05, 0.5, 0.95, 0.975, 0.99)))
+  pct <- t(apply(td, 2L, .lmebayes_wquantile,
+                 probs = c(0.01, 0.025, 0.05, 0.5, 0.95, 0.975, 0.99), w = wt))
   colnames(pct) <- c("1.0%", "2.5%", "5.0%", "Median",
                      "95.0%", "97.5%", "99.0%")
   rownames(pct) <- re_names
-  .lmebayes_append_residual_row(pct, object, kind = "percentiles")
+  .lmebayes_append_residual_row(pct, object, kind = "percentiles", w = w)
 }
 
 ## The pooled observation variance sigma^2 shares the tau^2 tables' columns,
 ## so it is appended as a Residual row. Per-group dispersion has no single
 ## pooled value and is tabulated by .lmebayes_sigma2_group_overview() instead.
 #' @noRd
-.lmebayes_append_residual_row <- function(tab, object, kind) {
+.lmebayes_append_residual_row <- function(tab, object, kind, w = NULL) {
 
   mode <- object$prior$dispersion_mode
   if (is.null(tab) || is.null(mode) ||
@@ -514,6 +554,7 @@ print.summary.rlmerb <- function(x, digits = max(3, getOption("digits") - 3),
   } else {
     NULL
   }
+  wd <- if (is.null(draws)) NULL else .lmebayes_w_if_aligned(length(draws), w)
   fixed_val <- as.numeric(object$prior$group.dispersion)[1L]
   mer_sigma2 <- object$design$dispersion
 
@@ -542,10 +583,14 @@ print.summary.rlmerb <- function(x, digits = max(3, getOption("digits") - 3),
       out <- cbind("Post.Mean" = fixed_val, "Post.Sd" = 0,
                    "MC Error" = 0, "Mean SD" = sqrt(fixed_val))
     } else {
-      sd_d <- stats::sd(draws)
-      out <- cbind("Post.Mean" = mean(draws), "Post.Sd" = sd_d,
-                   "MC Error" = sd_d / sqrt(length(draws)),
-                   "Mean SD" = mean(sqrt(draws)))
+      sd_d <- .lmebayes_wsd(draws, wd)
+      out <- cbind("Post.Mean" = .lmebayes_wmean(draws, wd), "Post.Sd" = sd_d,
+                   "MC Error" = if (is.null(wd)) {
+                     sd_d / sqrt(length(draws))
+                   } else {
+                     .lmebayes_wmcse(draws, wd)
+                   },
+                   "Mean SD" = .lmebayes_wmean(sqrt(draws), wd))
     }
     rownames(out) <- "Residual"
     return(rbind(tab, out))
@@ -553,8 +598,8 @@ print.summary.rlmerb <- function(x, digits = max(3, getOption("digits") - 3),
 
   if (identical(kind, "percentiles")) {
     vals <- if (is.null(draws)) rep(fixed_val, 7L) else {
-      unname(stats::quantile(
-        draws, probs = c(0.01, 0.025, 0.05, 0.5, 0.95, 0.975, 0.99)
+      unname(.lmebayes_wquantile(
+        draws, probs = c(0.01, 0.025, 0.05, 0.5, 0.95, 0.975, 0.99), w = wd
       ))
     }
     out <- matrix(vals, nrow = 1L, dimnames = list("Residual", colnames(tab)))
@@ -566,7 +611,7 @@ print.summary.rlmerb <- function(x, digits = max(3, getOption("digits") - 3),
 
 ## Per-group sigma^2_j, for dispformula models (estimated or known per group).
 #' @noRd
-.lmebayes_sigma2_group_overview <- function(object) {
+.lmebayes_sigma2_group_overview <- function(object, w = NULL) {
 
   mode <- object$prior$dispersion_mode
   if (is.null(mode) || !mode %in% c("gamma_list", "fixed_vector")) {
@@ -591,13 +636,18 @@ print.summary.rlmerb <- function(x, digits = max(3, getOption("digits") - 3),
   }
 
   grp <- colnames(sigma2)
+  wt  <- .lmebayes_w_if_aligned(nrow(sigma2), w)
   out <- data.frame(
-    Post.Mean = colMeans(sigma2),
-    Post.Sd   = apply(sigma2, 2L, stats::sd),
-    `Mean SD` = colMeans(sqrt(sigma2)),
-    `2.5%`    = apply(sigma2, 2L, stats::quantile, probs = 0.025),
-    Median    = apply(sigma2, 2L, stats::median),
-    `97.5%`   = apply(sigma2, 2L, stats::quantile, probs = 0.975),
+    Post.Mean = .lmebayes_wcolmeans(sigma2, wt),
+    Post.Sd   = apply(sigma2, 2L, .lmebayes_wsd, w = wt),
+    `Mean SD` = .lmebayes_wcolmeans(sqrt(sigma2), wt),
+    `2.5%`    = apply(sigma2, 2L, .lmebayes_wquantile, probs = 0.025, w = wt),
+    Median    = if (is.null(wt)) {
+      apply(sigma2, 2L, stats::median)
+    } else {
+      apply(sigma2, 2L, .lmebayes_wquantile, probs = 0.5, w = wt)
+    },
+    `97.5%`   = apply(sigma2, 2L, .lmebayes_wquantile, probs = 0.975, w = wt),
     lmer      = mer_sigma2,
     check.names      = FALSE,
     stringsAsFactors = FALSE
@@ -607,16 +657,20 @@ print.summary.rlmerb <- function(x, digits = max(3, getOption("digits") - 3),
 }
 
 #' @noRd
-.lmebayes_groupef_overview <- function(object) {
+.lmebayes_groupef_overview <- function(object, w = NULL) {
 
   re_names <- object$design$groupef.names
   b_mode   <- object$groupef.mode
   grp_col  <- object$design$group_name
+  rw       <- .lmebayes_groupef_row_weights(object$groupef, w)
 
   out <- t(vapply(re_names, function(k) {
     v <- b_mode[, k]
-    mcmc_mean <- mean(tapply(object$groupef[[k]],
-                             object$groupef[[grp_col]], mean))
+    mcmc_mean <- if (is.null(rw)) {
+      mean(tapply(object$groupef[[k]], object$groupef[[grp_col]], mean))
+    } else {
+      mean(tapply(rw * object$groupef[[k]], object$groupef[[grp_col]], sum))
+    }
     c(Mean = mean(v), SD = stats::sd(v), Min = min(v),
       Q1 = unname(stats::quantile(v, 0.25)),
       Median = stats::median(v),
@@ -629,7 +683,7 @@ print.summary.rlmerb <- function(x, digits = max(3, getOption("digits") - 3),
 }
 
 #' @noRd
-.lmebayes_groupef_groups_detail <- function(object, groups) {
+.lmebayes_groupef_groups_detail <- function(object, groups, w = NULL) {
 
   re_names <- object$design$groupef.names
   grp_col  <- object$design$group_name
@@ -644,13 +698,16 @@ print.summary.rlmerb <- function(x, digits = max(3, getOption("digits") - 3),
     )
   }
 
+  rw <- .lmebayes_groupef_row_weights(object$groupef, w)
+
   rows <- lapply(groups, function(lev) {
     out <- data.frame(group = lev, stringsAsFactors = FALSE)
     idx <- object$groupef[[grp_col]] == lev
+    wi  <- if (is.null(rw)) NULL else rw[idx]
     for (k in re_names) {
       out[[paste0(k, ".mode")]] <- object$groupef.mode[lev, k]
-      out[[paste0(k, ".mean")]] <- mean(object$groupef[idx, k])
-      out[[paste0(k, ".sd")]]   <- stats::sd(object$groupef[idx, k])
+      out[[paste0(k, ".mean")]] <- .lmebayes_wmean(object$groupef[idx, k], wi)
+      out[[paste0(k, ".sd")]]   <- .lmebayes_wsd(object$groupef[idx, k], wi)
     }
     out
   })
