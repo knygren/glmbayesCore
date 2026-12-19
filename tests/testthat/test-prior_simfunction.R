@@ -198,3 +198,51 @@ test_that("rindepNormalGamma_reg fit pfamily carries pfun", {
   )
   expect_identical(fit$pfamily$pfun, rIndependent_Normal_Gamma_prior)
 })
+
+test_that("rindepNormalGamma_reg defaults to phi1d and keeps the envelope option", {
+  set.seed(1)
+  n <- 30L
+  x <- cbind(1, rnorm(n))
+  y <- rnorm(n)
+  prior_list <- dIndependent_Normal_Gamma(
+    mu = c(0, 0), Sigma = diag(2), shape = 3, rate = 2
+  )$prior_list
+  old <- options(
+    glmbayesCore.ing_sampler = NULL,
+    glmbayesCore.ing_truncate = NULL
+  )
+  on.exit(options(old), add = TRUE)
+
+  default_msg <- character()
+  withCallingHandlers(
+    fit_default <- rindepNormalGamma_reg(
+      n = 20L, y = y, x = x, prior_list = prior_list,
+      use_parallel = FALSE, verbose = TRUE, progbar = FALSE
+    ),
+    message = function(m) {
+      default_msg <<- c(default_msg, conditionMessage(m))
+      invokeRestart("muffleMessage")
+    }
+  )
+  expect_true(any(grepl("sampler = phi1d", default_msg, fixed = TRUE)))
+  expect_equal(nrow(fit_default$coefficients), 20L)
+  expect_true(is.finite(fit_default$sim_bounds$low))
+  expect_true(is.finite(fit_default$sim_bounds$upp))
+
+  options(glmbayesCore.ing_sampler = "envelope")
+  fit_env <- rindepNormalGamma_reg(
+    n = 20L, y = y, x = x, prior_list = prior_list,
+    use_parallel = FALSE, verbose = FALSE, progbar = FALSE
+  )
+  expect_equal(nrow(fit_env$coefficients), 20L)
+  expect_true(all(is.finite(fit_env$dispersion)))
+
+  options(glmbayesCore.ing_sampler = "phi1d", glmbayesCore.ing_truncate = "caller")
+  expect_error(
+    rindepNormalGamma_reg(
+      n = 5L, y = y, x = x, prior_list = prior_list,
+      use_parallel = FALSE, verbose = FALSE, progbar = FALSE
+    ),
+    "disp_lower"
+  )
+})

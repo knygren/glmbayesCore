@@ -197,14 +197,15 @@ multivariate normal distributions are utilized
 \insertCite{Raiffa1961,LindleySmith1972}{glmbayesCore}.
 \item \strong{\code{rindepNormalGamma_reg()}}: Produces iid draws for regression coefficients
 and the dispersion parameter in models with independent Normal and truncated Gamma priors.
-This is a non-conjugate specification but can still be sampled using accept-reject procedures
-based on an enveloping approach (see vignette
+This is a non-conjugate specification. The default sampler draws the
+precision margin in one dimension and then draws the coefficients given
+that precision (see vignette
 \insertCite{glmbayesIndNormGammaVignette}{glmbayesCore}).
-The default sampler is that envelope. For comparison,
-\code{options(glmbayesCore.ing_sampler = "phi1d")} selects a one-dimensional
-precision sampler, and \code{options(glmbayesCore.ing_truncate)} selects
-\code{"package"}, \code{"caller"}, or \code{"none"}. Untruncated sampling
-is available only for \code{"phi1d"}. Calls with \code{n = 1} and
+\code{options(glmbayesCore.ing_sampler = "envelope")} selects the earlier
+multivariate envelope sampler. \code{options(glmbayesCore.ing_truncate)}
+selects \code{"package"}, \code{"caller"}, or \code{"none"}. The default
+truncation is the package dispersion window. Untruncated sampling is
+available only for \code{"phi1d"}. Calls with \code{n = 1} and
 \code{progbar = FALSE} stay on the envelope sampler.
 \item \strong{\code{rGamma_reg()}}: Simulates dispersion parameters for Gaussian and Gamma families
 using either standard gamma sampling or accept-reject methods based on likelihood

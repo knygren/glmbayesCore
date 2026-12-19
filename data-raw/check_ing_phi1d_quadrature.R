@@ -1,4 +1,4 @@
-## Score the optional phi1d sampler against quadrature on the Dobson and
+## Score the default phi1d sampler against quadrature on the Dobson and
 ## mtcars Prior_Setup() cases. Not run by R CMD check.
 ##
 ##   Rscript data-raw/check_ing_phi1d_quadrature.R

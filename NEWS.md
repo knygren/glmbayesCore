@@ -1,5 +1,15 @@
 # glmbayesCore 0.6.0
 
+## Independent Normal-Gamma sampler
+
+* `rindepNormalGamma_reg()` now uses the one-dimensional precision sampler
+  by default. The earlier envelope sampler remains available with
+  `options(glmbayesCore.ing_sampler = "envelope")`. The default dispersion
+  window is unchanged (`glmbayesCore.ing_truncate = "package"`).
+  `options(glmbayesCore.ing_truncate = "none")` requests untruncated
+  sampling and is available for the default sampler. Calls with `n = 1`
+  and `progbar = FALSE` stay on the envelope sampler.
+
 ## New function
 
 * **`dbinom_raw()`**: binomial density through Rmath's C-level `dbinom_raw()`,

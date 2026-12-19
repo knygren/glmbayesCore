@@ -141,14 +141,15 @@
 #'
 #' - **\code{rindepNormalGamma_reg()}**: Produces iid draws for regression coefficients
 #'   and the dispersion parameter in models with independent Normal and truncated Gamma priors.
-#'   This is a non-conjugate specification but can still be sampled using accept-reject procedures
-#'   based on an enveloping approach (see vignette
+#'   This is a non-conjugate specification. The default sampler draws the
+#'   precision margin in one dimension and then draws the coefficients given
+#'   that precision (see vignette
 #'   \insertCite{glmbayesIndNormGammaVignette}{glmbayesCore}).
-#'   The default sampler is that envelope. For comparison,
-#'   \code{options(glmbayesCore.ing_sampler = "phi1d")} selects a one-dimensional
-#'   precision sampler, and \code{options(glmbayesCore.ing_truncate)} selects
-#'   \code{"package"}, \code{"caller"}, or \code{"none"}. Untruncated sampling
-#'   is available only for \code{"phi1d"}. Calls with \code{n = 1} and
+#'   \code{options(glmbayesCore.ing_sampler = "envelope")} selects the earlier
+#'   multivariate envelope sampler. \code{options(glmbayesCore.ing_truncate)}
+#'   selects \code{"package"}, \code{"caller"}, or \code{"none"}. The default
+#'   truncation is the package dispersion window. Untruncated sampling is
+#'   available only for \code{"phi1d"}. Calls with \code{n = 1} and
 #'   \code{progbar = FALSE} stay on the envelope sampler.
 #'
 #' - **\code{rGamma_reg()}**: Simulates dispersion parameters for Gaussian and Gamma families
@@ -1294,11 +1295,11 @@ rBeta_reg <- function(
       call. = FALSE
     )
   }
-  if (identical(choice$sampler, "envelope") && identical(choice$truncate, "caller") &&
+  if (identical(choice$truncate, "caller") &&
       (is.null(disp_lower) || is.null(disp_upper))) {
     stop(
       "glmbayesCore.ing_truncate = \"caller\" needs prior_list$disp_lower and ",
-      "prior_list$disp_upper when ing_sampler = \"envelope\".",
+      "prior_list$disp_upper.",
       call. = FALSE
     )
   }
@@ -1317,8 +1318,7 @@ rBeta_reg <- function(
       )
       phi_low <- bounds$low
       phi_upp <- bounds$upp
-    } else if (identical(choice$truncate, "caller") &&
-               !is.null(disp_lower) && !is.null(disp_upper)) {
+    } else if (identical(choice$truncate, "caller")) {
       phi_low <- as.numeric(disp_lower)[1L]
       phi_upp <- as.numeric(disp_upper)[1L]
     } else {
@@ -1346,8 +1346,7 @@ rBeta_reg <- function(
     low <- phi_low
     upp <- phi_upp
   } else {
-    if (isTRUE(verbose) && !isTRUE(choice$block1) &&
-        (!identical(choice$sampler, "envelope") || !identical(choice$truncate, "package"))) {
+    if (isTRUE(verbose) && !isTRUE(choice$block1)) {
       message(sprintf(
         "rindepNormalGamma_reg: sampler = %s, truncate = %s",
         choice$sampler, choice$truncate

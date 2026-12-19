@@ -12,7 +12,8 @@ form <- medv ~
   crim + zn +
   indus + chas + nox + age + dis + rad + tax + ptratio + black + lstat + rm
 
-## Independent Normal-Gamma (OpenCL path when available), via rlmb
+## Independent Normal-Gamma via rlmb. OpenCL applies when
+## options(glmbayesCore.ing_sampler = "envelope"); the default sampler is phi1d.
 \donttest{
 if (glmbayesCore_has_opencl()) {
   ps <- Prior_Setup(form, gaussian(), data = Boston_centered)

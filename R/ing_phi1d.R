@@ -1,6 +1,7 @@
 ## One-dimensional marginal sampler for the independent Normal-Gamma
-## regression model. Internal: selected only through
-## options(glmbayesCore.ing_sampler = "phi1d").
+## regression model. This is the default sampler. The earlier envelope
+## sampler remains available through
+## options(glmbayesCore.ing_sampler = "envelope").
 ##
 ## The data contribution to the precision shape is n_w = sum(weights),
 ## matching the current envelope sampler. For unit weights this is the
@@ -357,7 +358,7 @@
 #' @noRd
 .ing_sampler_choice <- function(n, progbar) {
   block1 <- identical(as.integer(n), 1L) && !isTRUE(progbar)
-  sampler <- getOption("glmbayesCore.ing_sampler", "envelope")
+  sampler <- getOption("glmbayesCore.ing_sampler", "phi1d")
   truncate <- getOption("glmbayesCore.ing_truncate", "package")
   if (block1) {
     return(list(sampler = "envelope", truncate = "package", block1 = TRUE))
