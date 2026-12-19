@@ -200,6 +200,12 @@ and the dispersion parameter in models with independent Normal and truncated Gam
 This is a non-conjugate specification but can still be sampled using accept-reject procedures
 based on an enveloping approach (see vignette
 \insertCite{glmbayesIndNormGammaVignette}{glmbayesCore}).
+The default sampler is that envelope. For comparison,
+\code{options(glmbayesCore.ing_sampler = "phi1d")} selects a one-dimensional
+precision sampler, and \code{options(glmbayesCore.ing_truncate)} selects
+\code{"package"}, \code{"caller"}, or \code{"none"}. Untruncated sampling
+is available only for \code{"phi1d"}. Calls with \code{n = 1} and
+\code{progbar = FALSE} stay on the envelope sampler.
 \item \strong{\code{rGamma_reg()}}: Simulates dispersion parameters for Gaussian and Gamma families
 using either standard gamma sampling or accept-reject methods based on likelihood
 subgradients \insertCite{Chen1979,glmbayesGammaVignette}{glmbayesCore}.

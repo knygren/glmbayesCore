@@ -144,6 +144,12 @@
 #'   This is a non-conjugate specification but can still be sampled using accept-reject procedures
 #'   based on an enveloping approach (see vignette
 #'   \insertCite{glmbayesIndNormGammaVignette}{glmbayesCore}).
+#'   The default sampler is that envelope. For comparison,
+#'   \code{options(glmbayesCore.ing_sampler = "phi1d")} selects a one-dimensional
+#'   precision sampler, and \code{options(glmbayesCore.ing_truncate)} selects
+#'   \code{"package"}, \code{"caller"}, or \code{"none"}. Untruncated sampling
+#'   is available only for \code{"phi1d"}. Calls with \code{n = 1} and
+#'   \code{progbar = FALSE} stay on the envelope sampler.
 #'
 #' - **\code{rGamma_reg()}**: Simulates dispersion parameters for Gaussian and Gamma families
 #'   using either standard gamma sampling or accept-reject methods based on likelihood
@@ -1280,37 +1286,102 @@ rBeta_reg <- function(
     disp_lower, disp_upper, "rindepNormalGamma_reg (pre-.Call)"
   )
 
-  core_out <- .rIndepNormalGammaReg_cpp(
-    n,
-    y,
-    x,
-    mu,
-    P,
-    offset2,
-    wt,
-    shape,
-    rate,
-    max_disp_perc,
-    disp_lower,
-    disp_upper,
-    Gridtype,
-    n_envopt,
-    use_parallel,
-    use_opencl,
-    verbose,
-    progbar
-  )
-  
+  choice <- .ing_sampler_choice(n, progbar)
+  if (identical(choice$sampler, "envelope") && identical(choice$truncate, "none")) {
+    stop(
+      "The envelope sampler needs a finite dispersion window; ",
+      "glmbayesCore.ing_truncate = \"none\" is available only for ing_sampler = \"phi1d\".",
+      call. = FALSE
+    )
+  }
+  if (identical(choice$sampler, "envelope") && identical(choice$truncate, "caller") &&
+      (is.null(disp_lower) || is.null(disp_upper))) {
+    stop(
+      "glmbayesCore.ing_truncate = \"caller\" needs prior_list$disp_lower and ",
+      "prior_list$disp_upper when ing_sampler = \"envelope\".",
+      call. = FALSE
+    )
+  }
 
+  if (identical(choice$sampler, "phi1d")) {
+    if (!identical(family$family, "gaussian") || !identical(family$link, "identity")) {
+      stop("phi1d sampling requires gaussian(identity).", call. = FALSE)
+    }
+    if (is.null(shape) || is.null(rate)) {
+      stop("phi1d sampling requires prior_list$shape and prior_list$rate.", call. = FALSE)
+    }
+    if (identical(choice$truncate, "package")) {
+      bounds <- .ing_package_disp_bounds(
+        y, x, mu, P, offset2, wt, shape, rate, max_disp_perc, Gridtype,
+        disp_lower, disp_upper
+      )
+      phi_low <- bounds$low
+      phi_upp <- bounds$upp
+    } else if (identical(choice$truncate, "caller") &&
+               !is.null(disp_lower) && !is.null(disp_upper)) {
+      phi_low <- as.numeric(disp_lower)[1L]
+      phi_upp <- as.numeric(disp_upper)[1L]
+    } else {
+      phi_low <- 0
+      phi_upp <- Inf
+    }
+    if (isTRUE(verbose)) {
+      message(sprintf(
+        "rindepNormalGamma_reg: sampler = phi1d, truncate = %s, window = [%g, %g]",
+        choice$truncate, phi_low, phi_upp
+      ))
+    }
+    samp <- .ing_phi1d_sample(
+      n = n, y = y, x = x, mu = mu, Sigma = Sigma, shape = shape, rate = rate,
+      offset = offset2, weights = wt,
+      disp_lower = if (phi_low > 0) phi_low else NULL,
+      disp_upper = if (is.finite(phi_upp)) phi_upp else NULL,
+      progbar = progbar, verbose = verbose
+    )
+    out <- t(samp$coefficients)
+    betastar <- samp$coef.mode
+    disp_out <- samp$dispersion
+    iters_out <- samp$iters
+    weight_out <- rep(1, n)
+    low <- phi_low
+    upp <- phi_upp
+  } else {
+    if (isTRUE(verbose) && !isTRUE(choice$block1) &&
+        (!identical(choice$sampler, "envelope") || !identical(choice$truncate, "package"))) {
+      message(sprintf(
+        "rindepNormalGamma_reg: sampler = %s, truncate = %s",
+        choice$sampler, choice$truncate
+      ))
+    }
+    core_out <- .rIndepNormalGammaReg_cpp(
+      n,
+      y,
+      x,
+      mu,
+      P,
+      offset2,
+      wt,
+      shape,
+      rate,
+      max_disp_perc,
+      disp_lower,
+      disp_upper,
+      Gridtype,
+      n_envopt,
+      use_parallel,
+      use_opencl,
+      verbose,
+      progbar
+    )
 
-  
-  out        <- core_out$out
-  betastar   <- core_out$betastar
-  disp_out   <- core_out$disp_out
-  iters_out  <- core_out$iters_out
-  weight_out <- core_out$weight_out
-  low        <- core_out$low
-  upp        <- core_out$upp
+    out        <- core_out$out
+    betastar   <- core_out$betastar
+    disp_out   <- core_out$disp_out
+    iters_out  <- core_out$iters_out
+    weight_out <- core_out$weight_out
+    low        <- core_out$low
+    upp        <- core_out$upp
+  }
   
   famfunc=glmbfamfunc(gaussian())  
   f1=famfunc$f1
