@@ -938,8 +938,12 @@ matrix_args_lmm <- function(
     x$groupef.iters.mean <- mean(x$groupef.iters) / x$m_convergence
   }
   if (!is.null(x$group.dispersion.iters) && !is.null(x$m_convergence)) {
-    x$group.dispersion.iters.mean <-
-      colMeans(x$group.dispersion.iters) / x$m_convergence
+    iters <- x$group.dispersion.iters
+    x$group.dispersion.iters.mean <- if (is.matrix(iters)) {
+      colMeans(iters) / x$m_convergence
+    } else {
+      mean(iters) / x$m_convergence
+    }
   }
   x
 }

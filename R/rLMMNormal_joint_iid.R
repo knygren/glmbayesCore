@@ -185,38 +185,13 @@ rLMMNormal_joint_iid <- function(
     family            = gaussian()
   )
 
-  system   <- .lmerb_posterior_normal_system(design, measurement_prior_list)
-  chol_sys <- .lmerb_posterior_system_cholesky(system)
-
-  gamma_mean <- as.vector(solve(system$M, system$v))
-  fixef_mean <- stats::setNames(
-    lapply(re_names, function(k) {
-      g <- gamma_mean[system$idx[[k]]]
-      names(g) <- colnames(x_hyper[[k]])
-      g
-    }),
-    re_names
-  )
-
-  ## Exact posterior mean of beta_j (b_mean), the group-b_j analogue of
-  ## fixef_mean/gamma_mean above: since (gamma, b_1, ..., b_J) is jointly
-  ## Gaussian, E[b_j | data] = E[b_j | gamma = gamma_mean, data] (the
-  ## conditional-mean map is linear in gamma), so this reuses the same
-  ## per-group conjugate-mean formula as the sampling loop below, evaluated
-  ## at fixef_mean instead of a random gamma draw -- no Monte Carlo needed.
-  mu_all_mean <- as.matrix(
-    build_mu_all(design, fixef_mean, group_levels = group_levels)$mu_all
-  )
-  b_mean <- matrix(
-    NA_real_, nrow = J, ncol = p_re,
-    dimnames = list(group_levels, re_names)
-  )
-  for (jj in seq_len(J)) {
-    lev          <- group_levels[jj]
-    mu_j         <- mu_all_mean[, jj]
-    post_v_j     <- system$Zty_scaled[[lev]] + system$P_b %*% mu_j
-    b_mean[jj, ] <- as.numeric(solve(system$post_P_j_list[[lev]], post_v_j))
-  }
+  ## Dispersion is fixed on this route, so the Gaussian system and its
+  ## Cholesky factors are built once. The pooled dGamma() route rebuilds
+  ## the same system at each accepted sigma^2.
+  factored <- .rLMMNormal_factor_system(design, measurement_prior_list)
+  system <- factored$system
+  fixef_mean <- factored$fixef_mean
+  b_mean <- factored$b_mean
 
   tau2 <- vapply(re_names, function(k) {
     as.numeric(measurement_prior_list$pop.prior_list[[k]]$dispersion)
@@ -241,33 +216,13 @@ rLMMNormal_joint_iid <- function(
   fixef_i  <- fixef_mean
   mu_all_i <- NULL
   for (i in seq_len(n)) {
-    z_gamma      <- stats::rnorm(system$P_total)
-    gamma_full_i <- gamma_mean + backsolve(chol_sys$R_M, z_gamma)
-
-    fixef_i <- stats::setNames(
-      lapply(re_names, function(k) {
-        g <- gamma_full_i[system$idx[[k]]]
-        names(g) <- colnames(x_hyper[[k]])
-        g
-      }),
-      re_names
-    )
+    one <- .rLMMNormal_draw_from_factor(design, factored)
+    fixef_i <- one$fixef
+    mu_all_i <- one$mu_all
     for (k in re_names) {
       fixef_draws[[k]][i, ] <- fixef_i[[k]]
     }
-
-    mu_all_i <- as.matrix(
-      build_mu_all(design, fixef_i, group_levels = group_levels)$mu_all
-    )
-    for (jj in seq_len(J)) {
-      lev      <- group_levels[jj]
-      mu_j     <- mu_all_i[, jj]
-      post_v_j <- system$Zty_scaled[[lev]] + system$P_b %*% mu_j
-      mean_j   <- solve(system$post_P_j_list[[lev]], post_v_j)
-      z_j      <- stats::rnorm(p_re)
-      b_arr[jj, , i] <- as.numeric(mean_j) +
-        backsolve(chol_sys$R_j_list[[lev]], z_j)
-    }
+    b_arr[, , i] <- one$b
 
     if (isTRUE(progbar) && n > 1L) utils::setTxtProgressBar(pb, i)
   }
@@ -327,4 +282,104 @@ rLMMNormal_joint_iid <- function(
     ),
     class = c("rLMMNormal_joint_iid", "list")
   )
+}
+
+#' Factor the known-dispersion Gaussian posterior for one or more draws
+#'
+#' Builds \code{.lmerb_posterior_normal_system()} and its Cholesky factors
+#' at the dispersion stored on \code{measurement_prior_list}, then records
+#' the exact posterior means of \eqn{\gamma} and \eqn{\beta_j}.
+#' @noRd
+.rLMMNormal_factor_system <- function(design, measurement_prior_list) {
+  system <- .lmerb_posterior_normal_system(design, measurement_prior_list)
+  chol_sys <- .lmerb_posterior_system_cholesky(system)
+  re_names <- system$re_names
+  group_levels <- system$group_levels
+
+  gamma_mean <- as.vector(solve(system$M, system$v))
+  fixef_mean <- stats::setNames(
+    lapply(re_names, function(k) {
+      g <- gamma_mean[system$idx[[k]]]
+      names(g) <- colnames(design$W[[k]])
+      g
+    }),
+    re_names
+  )
+
+  mu_all_mean <- as.matrix(
+    build_mu_all(design, fixef_mean, group_levels = group_levels)$mu_all
+  )
+  b_mean <- matrix(
+    NA_real_, nrow = system$J, ncol = system$p_re,
+    dimnames = list(group_levels, re_names)
+  )
+  for (jj in seq_len(system$J)) {
+    lev <- group_levels[jj]
+    mu_j <- mu_all_mean[, jj]
+    post_v_j <- system$Zty_scaled[[lev]] + system$P_b %*% mu_j
+    b_mean[jj, ] <- as.numeric(solve(system$post_P_j_list[[lev]], post_v_j))
+  }
+
+  list(
+    system = system,
+    chol_sys = chol_sys,
+    gamma_mean = gamma_mean,
+    fixef_mean = fixef_mean,
+    b_mean = b_mean
+  )
+}
+
+#' One exact Gaussian draw of gamma and the group coefficients
+#'
+#' Uses a system already factored by \code{.rLMMNormal_factor_system()}.
+#' @noRd
+.rLMMNormal_draw_from_factor <- function(design, factored) {
+  system <- factored$system
+  chol_sys <- factored$chol_sys
+  re_names <- system$re_names
+  group_levels <- system$group_levels
+  p_re <- system$p_re
+
+  z_gamma <- stats::rnorm(system$P_total)
+  gamma_full <- factored$gamma_mean + backsolve(chol_sys$R_M, z_gamma)
+  fixef <- stats::setNames(
+    lapply(re_names, function(k) {
+      g <- gamma_full[system$idx[[k]]]
+      names(g) <- colnames(design$W[[k]])
+      g
+    }),
+    re_names
+  )
+
+  mu_all <- as.matrix(
+    build_mu_all(design, fixef, group_levels = group_levels)$mu_all
+  )
+  b <- matrix(
+    NA_real_, nrow = system$J, ncol = p_re,
+    dimnames = list(group_levels, re_names)
+  )
+  for (jj in seq_len(system$J)) {
+    lev <- group_levels[jj]
+    mu_j <- mu_all[, jj]
+    post_v_j <- system$Zty_scaled[[lev]] + system$P_b %*% mu_j
+    mean_j <- solve(system$post_P_j_list[[lev]], post_v_j)
+    z_j <- stats::rnorm(p_re)
+    b[jj, ] <- as.numeric(mean_j) + backsolve(chol_sys$R_j_list[[lev]], z_j)
+  }
+
+  list(fixef = fixef, b = b, mu_all = mu_all)
+}
+
+#' Rebuild the Gaussian system at one residual variance and draw once
+#'
+#' The known-dispersion system depends on \code{sigma2}, so each accepted
+#' pooled-dispersion draw needs its own factorization.
+#' @noRd
+.rLMMNormal_draw_given_sigma2 <- function(design, measurement_prior_list, sigma2) {
+  mpl <- measurement_prior_list
+  mpl$group.dispersion <- as.numeric(sigma2)[1L]
+  factored <- .rLMMNormal_factor_system(design, mpl)
+  one <- .rLMMNormal_draw_from_factor(design, factored)
+  one$factored <- factored
+  one
 }

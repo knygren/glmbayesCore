@@ -5,11 +5,15 @@
 #' design from \code{\link{model_setup}} and priors for the population level
 #' (\code{pfamily_list}) and the residual variance (\code{dispprior_list}).
 #'
-#' The returned sample is \code{n} mutually independent draws --- one per
+#' The returned sample is \code{n} mutually independent draws. When
+#' residual dispersion is fixed and every population component is
+#' \code{dNormal}, or when residual dispersion is one pooled
+#' \code{dGamma()} prior and every population component is \code{dNormal},
+#' those draws are exact. Every other route keeps one draw from each
 #' replicate chain, taken at that chain's final sweep, where the number of
 #' sweeps is calibrated in advance so the final sweep is within
-#' \code{tv_tol} of the target posterior. It is therefore analyzed like an
-#' iid sample rather than like an MCMC trace.
+#' \code{tv_tol} of the target posterior. The returned sample is analyzed
+#' like an iid sample rather than like an MCMC trace.
 #'
 #' This is the matrix-level interface. For a formula interface, use
 #' \code{lmerb()} in \pkg{lmebayes}. The Poisson/binomial/Gamma counterpart
@@ -77,10 +81,10 @@
 #'
 #' Those two choices are also what determine which internal engine runs.
 #' You never name an engine; it follows from the priors. The statistically
-#' meaningful consequence is that when \eqn{\sigma^2} is fixed and every
-#' component is \code{dNormal}, the posterior is exactly multivariate
-#' normal and can be sampled directly; every other combination requires
-#' iterative sampling. The lmebayesCore vignettes Chapter-B01 and
+#' meaningful consequence is that when every component is \code{dNormal}
+#' and \eqn{\sigma^2} is either fixed or given one pooled \code{dGamma()}
+#' prior, the draws are independent and exact. Every other combination
+#' requires iterative sampling. The lmebayesCore vignettes Chapter-B01 and
 #' Chapter-B04 map those prior choices onto the exact route.
 #'
 #' ## What the returned draws are
@@ -88,9 +92,10 @@
 #' This is the part most likely to differ from other samplers, and it
 #' governs how the output should be analyzed.
 #'
-#' \code{rlmerb} runs \code{n} \strong{independent replicate chains} and
-#' keeps \strong{one draw from each} --- the state after that chain's final
-#' sweep. It does not run one long chain and thin it. Two consequences:
+#' On the iterative routes, \code{rlmerb} runs \code{n}
+#' \strong{independent replicate chains} and keeps \strong{one draw from
+#' each} --- the state after that chain's final sweep. It does not run one
+#' long chain and thin it. Two consequences:
 #'
 #' \enumerate{
 #'   \item \strong{The \code{n} draws are mutually independent.} They are a
@@ -113,9 +118,12 @@
 #' cost grows only logarithmically in \eqn{1/}\code{tv_tol}, this typically
 #' adds a few sweeps.
 #'
-#' In the exactly-Gaussian case (fixed \eqn{\sigma^2}, all \code{dNormal})
-#' the draws are exact rather than approximate: \code{m_convergence} is
-#' \code{1} and no approximation is involved.
+#' When every population component is \code{dNormal} and residual
+#' dispersion is either fixed or one pooled \code{dGamma()} prior, the
+#' draws are exact rather than approximate: \code{m_convergence} is
+#' \code{1} and no approximation is involved. The pooled route draws
+#' \eqn{\sigma^2} from its marginal posterior on \eqn{(0, \infty)} and does
+#' not apply the mixed-model truncation window.
 #'
 #' How \code{m_convergence} is derived, and what to do when a warning
 #' reports strong cross-block coupling, is covered in the lmebayesCore
@@ -133,9 +141,10 @@
 #'
 #' @references
 #'   \insertAllCited{}
-#' @param n Integer. Number of stored draws (each draw is one full pass through
-#'   \code{m_convergence} inner Gibbs sweeps). Required when
-#'   \code{simulate = TRUE}; ignored when \code{simulate = FALSE}.
+#' @param n Integer. Number of stored draws. On the iterative routes each
+#'   draw is one full pass through \code{m_convergence} inner Gibbs sweeps.
+#'   Required when \code{simulate = TRUE}; ignored when
+#'   \code{simulate = FALSE}.
 #' @param design A \code{model_setup} object (from \code{\link{model_setup}})
 #'   supplying \code{y}, \code{D}, \code{group}, \code{W},
 #'   \code{group_name}, and \code{groupef.names}.
@@ -185,14 +194,19 @@
 #'   burn-in); \code{"TWO_BLOCK_GIBBS"} forces two-block Gibbs sampling
 #'   (\code{\link{rLMMNormal_reg_known_vcov_two_bg}}) instead. Every other
 #'   route (\code{dGamma()}/\code{dIndependent_Normal_Gamma} components,
-#'   variance components estimated) only supports two-block Gibbs, so both
-#'   values behave identically there. Ignored when \code{simulate = FALSE}.
+#'   variance components estimated, including per-group \code{dGamma_list()}
+#'   residual dispersion) only supports two-block Gibbs, so both
+#'   values behave identically there. Pooled \code{dGamma()} residual
+#'   dispersion with all \code{dNormal} population priors uses the
+#'   independent marginal sampler and ignores \code{sim_method}.
+#'   Ignored when \code{simulate = FALSE}.
 #' @param simulate Logical (default \code{TRUE}). When \code{TRUE}, draw
 #'   posterior samples. When \code{FALSE}, return point estimates only via
 #'   \code{\link{rlmerb_point}} (no MCMC).
 #' @return An object of class \code{c("rlmerb", "list")}. Each draw slot holds
-#'   one row (or one value) per replicate chain, taken at that chain's final
-#'   sweep; see the "What the returned draws are" section above.
+#'   one row (or one value) per stored draw. On the iterative routes that
+#'   draw is the final sweep of one replicate chain; see the "What the
+#'   returned draws are" section above.
 #'
 #'   \strong{Population level} (\eqn{\gamma}, the analogue of \pkg{lme4}
 #'   fixed effects):

@@ -292,7 +292,7 @@ inputs (\code{y}, \code{D}, \code{group}, \code{W},
 \code{weights}/\code{offset}), and chain count.}
 \item{\code{call}}{Matched call.}
 \item{\code{m_convergence}}{Inner Gibbs sweeps per stored draw
-(always \code{1L} for the exact-iid known-vcov route).}
+(always \code{1L} on the exact iid routes).}
 \item{\code{convergence_info}}{Calibration details, including
 \code{draw_engine}, \code{sim_method_used}, \code{icm_info}, and
 optional pilot UB fields.}
@@ -311,7 +311,9 @@ These are the engine-level entry points, normally reached through
 \code{\link{rlmerb}} (or \code{lmerb()} in \pkg{lmebayes}), which is also
 where the returned object is documented field by field. Each returned
 draw is one independent replicate chain's state at its final sweep,
-except on the fully-known-variance route, where draws are exact.
+except when every population component is \code{dNormal} and residual
+dispersion is either fixed or one pooled \code{dGamma()} prior, where
+the draws are exact.
 }
 \section{Functions}{
 \itemize{
@@ -353,9 +355,12 @@ replicate. Prefer \code{\link{rLMMindepNormalGamma_reg_known_vcov}} or
 \code{\link{rLMMindepNormalGamma_reg_estimated_vcov}} for the ING
 observation-dispersion path used by \code{\link{rlmerb}}.
 
-\item \code{rLMMindepNormalGamma_reg_known_vcov()}: Random \eqn{\sigma^2} (pooled or per-group ING
-observation prior, drawn jointly with group coefficients); all population
-components \code{dNormal}. Used by \code{\link{rlmerb}} when
+\item \code{rLMMindepNormalGamma_reg_known_vcov()}: Random \eqn{\sigma^2} with all population components
+\code{dNormal}. A pooled \code{dGamma()} prior uses independent draws:
+accept-reject on the marginal posterior of \eqn{\sigma^2} over
+\eqn{(0, \infty)}, then the exact Gaussian draw of the coefficients.
+A per-group \code{dGamma_list()} prior stays on the calibrated
+two-block sweep. Used by \code{\link{rlmerb}} when
 \code{group.dispersion} is \code{dGamma()} / \code{dGamma_list()} and
 population priors are all \code{dNormal}.
 
@@ -470,10 +475,14 @@ estimated \tab any estimated \tab \code{rLMMindepNormalGamma_reg_estimated_vcov}
 The consequence that shows up in the output is exactness. When both
 variances are known the posterior is exactly multivariate normal, so
 draws are exact, \code{popef.mode} is the true posterior \emph{mean}, and
-\code{m_convergence} is \code{1}. As soon as either variance is
-estimated the posterior is no longer Gaussian: draws come from the final
-sweep of a calibrated chain, \code{popef.mode} is a conditional mode
-rather than a mean, and a short pilot stage runs first.
+\code{m_convergence} is \code{1}. When residual dispersion is one pooled
+\code{dGamma()} prior and every population component is \code{dNormal},
+draws are also independent: \eqn{\sigma^2} is drawn from its marginal
+posterior on \eqn{(0, \infty)} and the coefficients are then drawn from
+the exact Gaussian posterior at that \eqn{\sigma^2}. That route also
+reports \code{m_convergence = 1} and runs no pilot. Any other estimated
+variance leaves a non-Gaussian target that is sampled by the final
+sweep of a calibrated chain, with a short pilot stage first.
 
 \code{sim_method} is therefore meaningful only in the fully-known case,
 the one route offering a choice between drawing directly from the closed

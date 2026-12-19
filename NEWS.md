@@ -1,5 +1,16 @@
 # glmbayesCore 0.6.0
 
+## Pooled residual dispersion
+
+* Pooled `dGamma()` residual dispersion with known between-group variances
+  now uses independent draws. Each draw samples `sigma^2` from its mixed-model
+  marginal posterior on `(0, Inf)`, then draws the population and group
+  coefficients from the exact Gaussian posterior at that `sigma^2`. This
+  route reports `m_convergence = 1` and does not run a pilot or apply the
+  mixed-model truncation window. Per-group `dGamma_list()` residual
+  dispersion, and any route that estimates a between-group variance, still
+  use the calibrated two-block sweep.
+
 ## Independent Normal-Gamma sampler
 
 * `rindepNormalGamma_reg()` now uses the one-dimensional precision sampler

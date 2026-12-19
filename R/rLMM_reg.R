@@ -9,7 +9,9 @@
 #' \code{\link{rlmerb}} (or \code{lmerb()} in \pkg{lmebayes}), which is also
 #' where the returned object is documented field by field. Each returned
 #' draw is one independent replicate chain's state at its final sweep,
-#' except on the fully-known-variance route, where draws are exact.
+#' except when every population component is \code{dNormal} and residual
+#' dispersion is either fixed or one pooled \code{dGamma()} prior, where
+#' the draws are exact.
 #'
 #' @section Model and notation:
 #' For group \eqn{j = 1, \ldots, J} (\eqn{J = }\code{length(group_levels)}),
@@ -112,10 +114,14 @@
 #' The consequence that shows up in the output is exactness. When both
 #' variances are known the posterior is exactly multivariate normal, so
 #' draws are exact, \code{popef.mode} is the true posterior \emph{mean}, and
-#' \code{m_convergence} is \code{1}. As soon as either variance is
-#' estimated the posterior is no longer Gaussian: draws come from the final
-#' sweep of a calibrated chain, \code{popef.mode} is a conditional mode
-#' rather than a mean, and a short pilot stage runs first.
+#' \code{m_convergence} is \code{1}. When residual dispersion is one pooled
+#' \code{dGamma()} prior and every population component is \code{dNormal},
+#' draws are also independent: \eqn{\sigma^2} is drawn from its marginal
+#' posterior on \eqn{(0, \infty)} and the coefficients are then drawn from
+#' the exact Gaussian posterior at that \eqn{\sigma^2}. That route also
+#' reports \code{m_convergence = 1} and runs no pilot. Any other estimated
+#' variance leaves a non-Gaussian target that is sampled by the final
+#' sweep of a calibrated chain, with a short pilot stage first.
 #'
 #' \code{sim_method} is therefore meaningful only in the fully-known case,
 #' the one route offering a choice between drawing directly from the closed
@@ -247,7 +253,7 @@
 #'       \code{weights}/\code{offset}), and chain count.}
 #'     \item{\code{call}}{Matched call.}
 #'     \item{\code{m_convergence}}{Inner Gibbs sweeps per stored draw
-#'       (always \code{1L} for the exact-iid known-vcov route).}
+#'       (always \code{1L} on the exact iid routes).}
 #'     \item{\code{convergence_info}}{Calibration details, including
 #'       \code{draw_engine}, \code{sim_method_used}, \code{icm_info}, and
 #'       optional pilot UB fields.}
@@ -3200,9 +3206,12 @@ rLMMindepNormalGamma_reg <- function(
   )
 }
 
-#' @describeIn rLMM_reg Random \eqn{\sigma^2} (pooled or per-group ING
-#'   observation prior, drawn jointly with group coefficients); all population
-#'   components \code{dNormal}. Used by \code{\link{rlmerb}} when
+#' @describeIn rLMM_reg Random \eqn{\sigma^2} with all population components
+#'   \code{dNormal}. A pooled \code{dGamma()} prior uses independent draws:
+#'   accept-reject on the marginal posterior of \eqn{\sigma^2} over
+#'   \eqn{(0, \infty)}, then the exact Gaussian draw of the coefficients.
+#'   A per-group \code{dGamma_list()} prior stays on the calibrated
+#'   two-block sweep. Used by \code{\link{rlmerb}} when
 #'   \code{group.dispersion} is \code{dGamma()} / \code{dGamma_list()} and
 #'   population priors are all \code{dNormal}.
 #' @export
@@ -3235,20 +3244,11 @@ rLMMindepNormalGamma_reg_known_vcov <- function(
   )
   inp$offset <- offset
   inp$weights <- weights
-  ing_prior_list <- .rLMM_validate_ing_measurement_prior_list(
-    dispprior_list, length(inp$re_names), fn_name = fn_name,
-    group_levels = inp$group_levels
-  )
 
   pfamily_list <- .two_block_validate_pfamily_list(
     pfamily_list, inp$re_names, J = length(inp$group_levels)
   )
   P <- .rLMM_P_from_pfamily_list(pfamily_list, inp$re_names)
-  ## The shared random-effects covariance every group's beta_j prior uses is
-  ## always Psi = solve(P) -- P already derived above from pfamily_list --
-  ## never a value read from 'dispprior_list' (see
-  ## .rLMM_validate_ing_measurement_prior_list()'s header comment).
-  ing_prior_list$Sigma <- solve(P)
   pf_summary <- .two_block_summarize_pfamily_list(pfamily_list)
   if (!pf_summary$all_dNormal) {
     stop(
@@ -3257,6 +3257,35 @@ rLMMindepNormalGamma_reg_known_vcov <- function(
       call. = FALSE
     )
   }
+
+  ## Pooled dGamma() with known tau^2: iid draws from the sigma^2 marginal,
+  ## then the exact Gaussian coefficient posterior. Per-group dispersion
+  ## stays on the calibrated two-block sweep.
+  if (.rLMM_is_pooled_dgamma_prior(dispprior_list)) {
+    ing_prior_list <- .rLMM_validate_pooled_dgamma_prior(dispprior_list, fn_name)
+    ing_prior_list$Sigma <- solve(P)
+    return(.rLMM_pooled_sigma2_iid_run(
+      inp            = inp,
+      group          = group,
+      pfamily_list   = pfamily_list,
+      ing_prior_list = ing_prior_list,
+      progbar        = progbar,
+      verbose        = verbose,
+      engine_label   = fn_name,
+      result_class   = "rLMMindepNormalGamma_reg_known_vcov",
+      cl             = cl
+    ))
+  }
+
+  ing_prior_list <- .rLMM_validate_ing_measurement_prior_list(
+    dispprior_list, length(inp$re_names), fn_name = fn_name,
+    group_levels = inp$group_levels
+  )
+  ## The shared random-effects covariance every group's beta_j prior uses is
+  ## always Psi = solve(P) -- P already derived above from pfamily_list --
+  ## never a value read from 'dispprior_list' (see
+  ## .rLMM_validate_ing_measurement_prior_list()'s header comment).
+  ing_prior_list$Sigma <- solve(P)
 
   .rLMMIngNormal_reg_run_with_pilot(
     inp                = inp,
