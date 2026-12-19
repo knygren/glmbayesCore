@@ -214,7 +214,11 @@
 
 .ing_phi1d_left_piece <- function(p0, pre) {
   if (is.finite(pre$psi_lo) && p0$psi <= pre$psi_lo + 1e-12) return(NULL)
-  s <- max(p0$Splus_p, 0)
+  ## Chord slope of the concave S_+ through the origin. S_+ is concave with
+  ## S_+(0) = 0, so S_+(phi) >= s * phi for phi <= phi_0, with equality at
+  ## phi_0. The older tangent slope S_+'(phi_0) is valid but leaves a gap at
+  ## the grid point.
+  s <- if (p0$phi > 0) max(p0$Splus / p0$phi, 0) else max(p0$Splus_p, 0)
   c(pre$psi_lo, p0$psi, p0$Vp, pre$b + pre$R0 / 2 + s / 2, p0$V - p0$Vp * p0$psi)
 }
 
