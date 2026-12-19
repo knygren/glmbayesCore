@@ -389,8 +389,8 @@
   env <- .ing_phi1d_envelope(pre, eps = eps)
   if (isTRUE(verbose)) {
     message(sprintf(
-      "phi1d: envelope ready: %d cells, guaranteed acceptance >= %.3f",
-      env$cells, env$accept_bound
+      "phi1d: envelope ready: %d cells, rejection rate <= %.3e",
+      env$cells, 1 - env$accept_bound
     ))
   }
 
