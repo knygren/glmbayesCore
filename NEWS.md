@@ -5,10 +5,15 @@
 * `rindepNormalGamma_reg()` now uses the one-dimensional precision sampler
   by default. The earlier envelope sampler remains available with
   `options(glmbayesCore.ing_sampler = "envelope")`. The default dispersion
-  window is unchanged (`glmbayesCore.ing_truncate = "package"`).
-  `options(glmbayesCore.ing_truncate = "none")` requests untruncated
-  sampling and is available for the default sampler. One-draw calls,
-  including `n = 1` with `progbar = FALSE`, use the same default.
+  window follows `max_disp_perc`. One-draw calls, including `n = 1` with
+  `progbar = FALSE`, use the same default.
+* `dIndependent_Normal_Gamma()` now accepts `max_disp_perc = 1` and uses
+  that value by default. The default samples the full dispersion support
+  `(0, Inf)`. A value in `(0.5, 1)` still truncates the package window.
+  The envelope sampler still needs a finite window, so it requires
+  `max_disp_perc < 1` or finite `disp_lower` and `disp_upper`.
+  `options(glmbayesCore.ing_truncate = "none")` remains available for the
+  default sampler.
 
 ## New function
 

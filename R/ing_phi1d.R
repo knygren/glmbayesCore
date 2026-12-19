@@ -331,13 +331,33 @@
   P[i, "alpha"] + P[i, "beta"] * psi - P[i, "rho"] * exp(psi)
 }
 
+#' TRUE when the stored dispersion window is the open support (0, Inf).
+#' @noRd
+.ing_untruncated_disp_bounds <- function(disp_lower, disp_upper) {
+  if (is.null(disp_lower) || is.null(disp_upper)) {
+    return(FALSE)
+  }
+  if (!is.numeric(disp_lower) || !is.numeric(disp_upper) ||
+      length(disp_lower) < 1L || length(disp_upper) < 1L) {
+    return(FALSE)
+  }
+  lo <- as.numeric(disp_lower)[[1L]]
+  hi <- as.numeric(disp_upper)[[1L]]
+  isTRUE(lo == 0) && is.infinite(hi) && hi > 0
+}
+
 #' Package dispersion window used by the envelope sampler.
+#'
+#' \code{max_disp_perc = 1} is the open window \code{[0, Inf]}.
 #' @noRd
 .ing_package_disp_bounds <- function(y, x, mu, P, offset, wt, shape, rate,
                                      max_disp_perc, Gridtype,
                                      disp_lower, disp_upper) {
   if (!is.null(disp_lower) && !is.null(disp_upper)) {
     return(list(low = as.numeric(disp_lower)[1L], upp = as.numeric(disp_upper)[1L]))
+  }
+  if (isTRUE(as.numeric(max_disp_perc)[1L] >= 1)) {
+    return(list(low = 0, upp = Inf))
   }
   cen <- .EnvelopeCentering_cpp(
     y, x, mu, P, offset, wt, shape, rate, Gridtype, verbose = FALSE

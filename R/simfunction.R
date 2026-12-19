@@ -96,7 +96,7 @@
 #'       \item{\code{Envelope}}{\code{NULL}; envelope diagnostics are not returned by this function.}
 #'       \item{\code{loglike}}{\code{NULL}; placeholder for log-likelihood values.}
 #'       \item{\code{weight_out}}{Numeric vector of per-draw weights returned by the C++ routine.}
-#'       \item{\code{sim_bounds}}{List with \code{low} and \code{upp}, the dispersion bounds used by the shared envelope.}
+#'       \item{\code{sim_bounds}}{List with \code{low} and \code{upp}, the dispersion bounds used for sampling. The default window is \code{low = 0} and \code{upp = Inf}.}
 #'       \item{\code{offset2}}{Offset vector used internally (copy of input or a zero vector).}
 #'     }
 #'   }
@@ -140,7 +140,7 @@
 #'   \insertCite{Raiffa1961,LindleySmith1972}{glmbayesCore}.
 #'
 #' - **\code{rindepNormalGamma_reg()}**: Produces iid draws for regression coefficients
-#'   and the dispersion parameter in models with independent Normal and truncated Gamma priors.
+#'   and the dispersion parameter in models with independent Normal and Gamma priors.
 #'   This is a non-conjugate specification. The default sampler draws the
 #'   precision margin in one dimension and then draws the coefficients given
 #'   that precision (see vignette
@@ -148,8 +148,11 @@
 #'   \code{options(glmbayesCore.ing_sampler = "envelope")} selects the earlier
 #'   multivariate envelope sampler. \code{options(glmbayesCore.ing_truncate)}
 #'   selects \code{"package"}, \code{"caller"}, or \code{"none"}. The default
-#'   truncation is the package dispersion window. Untruncated sampling is
-#'   available only for \code{"phi1d"}.
+#'   package window follows \code{prior_list$max_disp_perc}: the default
+#'   value \code{1} uses the full support \eqn{(0, \infty)}, and a value
+#'   below \code{1} truncates that support. Untruncated sampling is
+#'   available only for \code{"phi1d"}. The envelope sampler needs a finite
+#'   window, so it requires \code{max_disp_perc < 1} or finite caller bounds.
 #'
 #' - **\code{rGamma_reg()}**: Simulates dispersion parameters for Gaussian and Gamma families
 #'   using either standard gamma sampling or accept-reject methods based on likelihood
@@ -1118,6 +1121,9 @@ rBeta_reg <- function(
   if (is.null(disp_lower) || is.null(disp_upper)) {
     return(invisible(NULL))
   }
+  if (.ing_untruncated_disp_bounds(disp_lower, disp_upper)) {
+    return(invisible(NULL))
+  }
   if (!is.numeric(disp_lower) || !is.numeric(disp_upper) ||
       length(disp_lower) < 1L || length(disp_upper) < 1L ||
       !is.finite(disp_lower[[1L]]) || !is.finite(disp_upper[[1L]]) ||
@@ -1182,15 +1188,16 @@ rBeta_reg <- function(
     if (!is.null(prior_list$max_disp_perc)) {
       max_disp_perc <- prior_list$max_disp_perc
     } else {
-      max_disp_perc <- 0.99
+      max_disp_perc <- 1
     }
     
     ## New: extract optional low/upp from prior_list
     if (!is.null(prior_list$disp_lower))  disp_lower <- prior_list$disp_lower  else disp_lower <- NULL
     if (!is.null(prior_list$disp_upper))  disp_upper <- prior_list$disp_upper  else disp_upper <- NULL
     
-    ## Validation if both are provided
-    if (!is.null(disp_lower) && !is.null(disp_upper)) {
+    ## Validation if both are provided. The open window (0, Inf) is allowed.
+    if (!is.null(disp_lower) && !is.null(disp_upper) &&
+        !.ing_untruncated_disp_bounds(disp_lower, disp_upper)) {
       if (!is.numeric(disp_lower) || !is.numeric(disp_upper)) {
         stop("prior_list$disp_lower and prior_list$disp_upper must be numeric.")
       }
@@ -1301,6 +1308,20 @@ rBeta_reg <- function(
       "prior_list$disp_upper.",
       call. = FALSE
     )
+  }
+  if (identical(choice$sampler, "envelope")) {
+    envelope_open <- identical(choice$truncate, "package") &&
+      isTRUE(as.numeric(max_disp_perc)[1L] >= 1) &&
+      (is.null(disp_lower) || is.null(disp_upper))
+    envelope_open <- envelope_open ||
+      .ing_untruncated_disp_bounds(disp_lower, disp_upper)
+    if (isTRUE(envelope_open)) {
+      stop(
+        "The envelope sampler needs a finite dispersion window; ",
+        "use max_disp_perc < 1 or finite disp_lower and disp_upper.",
+        call. = FALSE
+      )
+    }
   }
 
   if (identical(choice$sampler, "phi1d")) {

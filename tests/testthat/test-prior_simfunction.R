@@ -19,8 +19,9 @@
 ##   5. rNormal_Gamma_prior() returns both a coefficient block (joint normal)
 ##      and an (untruncated) InverseGamma dispersion column.
 ##   6. rIndependent_Normal_Gamma_prior() returns both a coefficient block
-##      and a *truncated* InverseGamma dispersion column, matching a real
-##      dIndependent_Normal_Gamma() fit's disp_lower/disp_upper exactly.
+##      and an InverseGamma dispersion column. A truncated fit keeps draws
+##      inside disp_lower/disp_upper; the default max_disp_perc = 1 fit
+##      uses the open window and draws the untruncated prior.
 ##   7. rBeta_prior() draws each coefficient independently from
 ##      Beta(shape1, shape2), including for multi-parameter beta.
 ##   8. params overrides rownames(prior_list$mu); both fall back to "V1",
@@ -131,7 +132,8 @@ test_that("rIndependent_Normal_Gamma_prior() truncates dispersion exactly like a
     x = x,
     pfamily = dIndependent_Normal_Gamma(
       mu = ps$mu, Sigma = ps$Sigma,
-      shape = ps$shape_ING, rate = ps$rate
+      shape = ps$shape_ING, rate = ps$rate,
+      max_disp_perc = 0.99
     ),
     family = gaussian(),
     verbose = FALSE,
@@ -139,6 +141,7 @@ test_that("rIndependent_Normal_Gamma_prior() truncates dispersion exactly like a
   )
   pl <- fit$pfamily$prior_list
   expect_true(is.numeric(pl$disp_lower) && is.numeric(pl$disp_upper))
+  expect_true(is.finite(pl$disp_lower) && is.finite(pl$disp_upper))
 
   set.seed(1)
   draws <- rIndependent_Normal_Gamma_prior(20000, pl, params = colnames(fit$coefficients))
@@ -151,6 +154,37 @@ test_that("rIndependent_Normal_Gamma_prior() truncates dispersion exactly like a
   expect_true(mean(untrunc < pl$disp_lower | untrunc > pl$disp_upper) > 0.05)
 
   expect_equal(nrow(draws), 20000L)
+})
+
+test_that("dIndependent_Normal_Gamma() defaults to the open dispersion window", {
+  pf <- dIndependent_Normal_Gamma(
+    mu = c(0, 0), Sigma = diag(2), shape = 3, rate = 2
+  )
+  expect_equal(pf$prior_list$max_disp_perc, 1)
+  expect_error(
+    dIndependent_Normal_Gamma(
+      mu = c(0, 0), Sigma = diag(2), shape = 3, rate = 2,
+      max_disp_perc = 1.01
+    ),
+    "at most 1"
+  )
+
+  set.seed(1)
+  n <- 30L
+  x <- cbind(1, rnorm(n))
+  y <- rnorm(n)
+  fit <- rglmb(
+    n = 40L, y = y, x = x, pfamily = pf,
+    family = gaussian(), verbose = FALSE, use_parallel = FALSE
+  )
+  pl <- fit$pfamily$prior_list
+  expect_equal(pl$disp_lower, 0)
+  expect_equal(pl$disp_upper, Inf)
+
+  set.seed(2)
+  draws <- rIndependent_Normal_Gamma_prior(5000, pl, params = colnames(fit$coefficients))
+  expect_true(all(draws$dispersion > 0))
+  expect_true(all(is.finite(draws$dispersion)))
 })
 
 test_that("rBeta_prior() draws each coefficient independently from Beta(shape1, shape2)", {
@@ -226,12 +260,21 @@ test_that("rindepNormalGamma_reg defaults to phi1d and keeps the envelope option
   )
   expect_true(any(grepl("sampler = phi1d", default_msg, fixed = TRUE)))
   expect_equal(nrow(fit_default$coefficients), 20L)
-  expect_true(is.finite(fit_default$sim_bounds$low))
-  expect_true(is.finite(fit_default$sim_bounds$upp))
+  expect_equal(fit_default$sim_bounds$low, 0)
+  expect_equal(fit_default$sim_bounds$upp, Inf)
 
   options(glmbayesCore.ing_sampler = "envelope")
+  expect_error(
+    rindepNormalGamma_reg(
+      n = 5L, y = y, x = x, prior_list = prior_list,
+      use_parallel = FALSE, verbose = FALSE, progbar = FALSE
+    ),
+    "finite dispersion window"
+  )
+  prior_env <- prior_list
+  prior_env$max_disp_perc <- 0.99
   fit_env <- rindepNormalGamma_reg(
-    n = 20L, y = y, x = x, prior_list = prior_list,
+    n = 20L, y = y, x = x, prior_list = prior_env,
     use_parallel = FALSE, verbose = FALSE, progbar = FALSE
   )
   expect_equal(nrow(fit_env$coefficients), 20L)

@@ -99,11 +99,13 @@
 NULL
 
 ## Exact inverse-CDF sampler for the Inverse-Gamma(shape, rate) dispersion
-## prior, mirroring src/invgamma_ct.cpp. When lower/upper are both NULL this
-## is the plain (untruncated) Inverse-Gamma; dIndependent_Normal_Gamma() fits
-## always carry concrete disp_lower/disp_upper in prior_list after sampling.
+## prior, mirroring src/invgamma_ct.cpp. When lower/upper are both NULL, or
+## the stored window is the open support (0, Inf), this is the plain
+## (untruncated) Inverse-Gamma. Truncated dIndependent_Normal_Gamma() fits
+## carry finite disp_lower/disp_upper in prior_list after sampling.
 .glmbayesCore_rinvgamma_prior <- function(n, shape, rate, lower = NULL, upper = NULL) {
-  if (is.null(lower) || is.null(upper)) {
+  if (is.null(lower) || is.null(upper) ||
+      .ing_untruncated_disp_bounds(lower, upper)) {
     return(1 / stats::rgamma(n, shape = shape, rate = rate))
   }
   cdf <- function(d) 1 - stats::pgamma(1 / d, shape = shape, rate = rate)
