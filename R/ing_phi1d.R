@@ -352,17 +352,10 @@
 }
 
 #' Read the independent Normal-Gamma sampler options.
-#'
-#' Block-1 mixed-model calls use \code{n = 1} and \code{progbar = FALSE};
-#' those calls stay on the envelope sampler.
 #' @noRd
-.ing_sampler_choice <- function(n, progbar) {
-  block1 <- identical(as.integer(n), 1L) && !isTRUE(progbar)
+.ing_sampler_choice <- function() {
   sampler <- getOption("glmbayesCore.ing_sampler", "phi1d")
   truncate <- getOption("glmbayesCore.ing_truncate", "package")
-  if (block1) {
-    return(list(sampler = "envelope", truncate = "package", block1 = TRUE))
-  }
   if (!sampler %in% c("envelope", "phi1d")) {
     stop("glmbayesCore.ing_sampler must be \"envelope\" or \"phi1d\".", call. = FALSE)
   }
@@ -370,7 +363,7 @@
     stop("glmbayesCore.ing_truncate must be \"package\", \"caller\", or \"none\".",
          call. = FALSE)
   }
-  list(sampler = sampler, truncate = truncate, block1 = FALSE)
+  list(sampler = sampler, truncate = truncate)
 }
 
 #' Draw from the 1-D precision marginal, then from beta given phi.

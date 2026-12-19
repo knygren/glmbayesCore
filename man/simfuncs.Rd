@@ -205,8 +205,7 @@ that precision (see vignette
 multivariate envelope sampler. \code{options(glmbayesCore.ing_truncate)}
 selects \code{"package"}, \code{"caller"}, or \code{"none"}. The default
 truncation is the package dispersion window. Untruncated sampling is
-available only for \code{"phi1d"}. Calls with \code{n = 1} and
-\code{progbar = FALSE} stay on the envelope sampler.
+available only for \code{"phi1d"}.
 \item \strong{\code{rGamma_reg()}}: Simulates dispersion parameters for Gaussian and Gamma families
 using either standard gamma sampling or accept-reject methods based on likelihood
 subgradients \insertCite{Chen1979,glmbayesGammaVignette}{glmbayesCore}.

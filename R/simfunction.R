@@ -149,8 +149,7 @@
 #'   multivariate envelope sampler. \code{options(glmbayesCore.ing_truncate)}
 #'   selects \code{"package"}, \code{"caller"}, or \code{"none"}. The default
 #'   truncation is the package dispersion window. Untruncated sampling is
-#'   available only for \code{"phi1d"}. Calls with \code{n = 1} and
-#'   \code{progbar = FALSE} stay on the envelope sampler.
+#'   available only for \code{"phi1d"}.
 #'
 #' - **\code{rGamma_reg()}**: Simulates dispersion parameters for Gaussian and Gamma families
 #'   using either standard gamma sampling or accept-reject methods based on likelihood
@@ -1287,7 +1286,7 @@ rBeta_reg <- function(
     disp_lower, disp_upper, "rindepNormalGamma_reg (pre-.Call)"
   )
 
-  choice <- .ing_sampler_choice(n, progbar)
+  choice <- .ing_sampler_choice()
   if (identical(choice$sampler, "envelope") && identical(choice$truncate, "none")) {
     stop(
       "The envelope sampler needs a finite dispersion window; ",
@@ -1346,7 +1345,7 @@ rBeta_reg <- function(
     low <- phi_low
     upp <- phi_upp
   } else {
-    if (isTRUE(verbose) && !isTRUE(choice$block1)) {
+    if (isTRUE(verbose)) {
       message(sprintf(
         "rindepNormalGamma_reg: sampler = %s, truncate = %s",
         choice$sampler, choice$truncate

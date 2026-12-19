@@ -245,4 +245,19 @@ test_that("rindepNormalGamma_reg defaults to phi1d and keeps the envelope option
     ),
     "disp_lower"
   )
+
+  options(glmbayesCore.ing_sampler = NULL, glmbayesCore.ing_truncate = NULL)
+  one_msg <- character()
+  withCallingHandlers(
+    fit_one <- rindepNormalGamma_reg(
+      n = 1L, y = y, x = x, prior_list = prior_list,
+      use_parallel = FALSE, verbose = TRUE, progbar = FALSE
+    ),
+    message = function(m) {
+      one_msg <<- c(one_msg, conditionMessage(m))
+      invokeRestart("muffleMessage")
+    }
+  )
+  expect_true(any(grepl("sampler = phi1d", one_msg, fixed = TRUE)))
+  expect_equal(nrow(fit_one$coefficients), 1L)
 })

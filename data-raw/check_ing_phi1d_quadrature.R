@@ -190,12 +190,11 @@ withCallingHandlers(
     invokeRestart("muffleMessage")
   }
 )
-## The block-1 guard keys on n = 1 and progbar = FALSE, so this call must stay
-## on the envelope sampler even though the option requests phi1d.
-if (any(grepl("sampler = phi1d", block_msg, fixed = TRUE))) {
-  stop("block-1 style call used the phi1d sampler.", call. = FALSE)
+## A one-draw call with progbar = FALSE follows the sampler option.
+if (!any(grepl("sampler = phi1d", block_msg, fixed = TRUE))) {
+  stop("n = 1 call did not use the phi1d sampler.", call. = FALSE)
 }
-cat("block-1 style call stayed on the envelope sampler; window:",
+cat("n = 1 call used the phi1d sampler; window:",
     block_fit$sim_bounds$low, block_fit$sim_bounds$upp, "\n")
 
 worst <- max(unlist(scores))

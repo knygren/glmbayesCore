@@ -7,8 +7,8 @@
   `options(glmbayesCore.ing_sampler = "envelope")`. The default dispersion
   window is unchanged (`glmbayesCore.ing_truncate = "package"`).
   `options(glmbayesCore.ing_truncate = "none")` requests untruncated
-  sampling and is available for the default sampler. Calls with `n = 1`
-  and `progbar = FALSE` stay on the envelope sampler.
+  sampling and is available for the default sampler. One-draw calls,
+  including `n = 1` with `progbar = FALSE`, use the same default.
 
 ## New function
 
