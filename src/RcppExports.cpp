@@ -1018,6 +1018,110 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// two_block_groups_prior_mean_cpp_export
+Rcpp::NumericMatrix two_block_groups_prior_mean_cpp_export(const Rcpp::List& spec, const Rcpp::List& fixef, int i);
+RcppExport SEXP _glmbayesCore_two_block_groups_prior_mean_cpp_export(SEXP specSEXP, SEXP fixefSEXP, SEXP iSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::List& >::type spec(specSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::List& >::type fixef(fixefSEXP);
+    Rcpp::traits::input_parameter< int >::type i(iSEXP);
+    rcpp_result_gen = Rcpp::wrap(two_block_groups_prior_mean_cpp_export(spec, fixef, i));
+    return rcpp_result_gen;
+END_RCPP
+}
+// two_block_groups_draw_cpp_export
+Rcpp::List two_block_groups_draw_cpp_export(const Rcpp::List& spec, const Rcpp::NumericMatrix& mu_D);
+RcppExport SEXP _glmbayesCore_two_block_groups_draw_cpp_export(SEXP specSEXP, SEXP mu_DSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::List& >::type spec(specSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type mu_D(mu_DSEXP);
+    rcpp_result_gen = Rcpp::wrap(two_block_groups_draw_cpp_export(spec, mu_D));
+    return rcpp_result_gen;
+END_RCPP
+}
+// two_block_groups_place_cpp_export
+Rcpp::NumericMatrix two_block_groups_place_cpp_export(const Rcpp::List& spec, const Rcpp::NumericMatrix& coef);
+RcppExport SEXP _glmbayesCore_two_block_groups_place_cpp_export(SEXP specSEXP, SEXP coefSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::List& >::type spec(specSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type coef(coefSEXP);
+    rcpp_result_gen = Rcpp::wrap(two_block_groups_place_cpp_export(spec, coef));
+    return rcpp_result_gen;
+END_RCPP
+}
+// two_block_population_response_cpp_export
+Rcpp::NumericVector two_block_population_response_cpp_export(const Rcpp::List& spec, const Rcpp::NumericMatrix& b_i, int k);
+RcppExport SEXP _glmbayesCore_two_block_population_response_cpp_export(SEXP specSEXP, SEXP b_iSEXP, SEXP kSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::List& >::type spec(specSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type b_i(b_iSEXP);
+    Rcpp::traits::input_parameter< int >::type k(kSEXP);
+    rcpp_result_gen = Rcpp::wrap(two_block_population_response_cpp_export(spec, b_i, k));
+    return rcpp_result_gen;
+END_RCPP
+}
+// two_block_population_draw_cpp_export
+Rcpp::List two_block_population_draw_cpp_export(const Rcpp::List& spec, const Rcpp::NumericVector& y_k, int k);
+RcppExport SEXP _glmbayesCore_two_block_population_draw_cpp_export(SEXP specSEXP, SEXP y_kSEXP, SEXP kSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::List& >::type spec(specSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type y_k(y_kSEXP);
+    Rcpp::traits::input_parameter< int >::type k(kSEXP);
+    rcpp_result_gen = Rcpp::wrap(two_block_population_draw_cpp_export(spec, y_k, k));
+    return rcpp_result_gen;
+END_RCPP
+}
+// two_block_population_write_cpp_export
+Rcpp::NumericMatrix two_block_population_write_cpp_export(const Rcpp::List& spec, const Rcpp::NumericMatrix& fixef_k, int i, int k, const Rcpp::NumericVector& coef);
+RcppExport SEXP _glmbayesCore_two_block_population_write_cpp_export(SEXP specSEXP, SEXP fixef_kSEXP, SEXP iSEXP, SEXP kSEXP, SEXP coefSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::List& >::type spec(specSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type fixef_k(fixef_kSEXP);
+    Rcpp::traits::input_parameter< int >::type i(iSEXP);
+    Rcpp::traits::input_parameter< int >::type k(kSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type coef(coefSEXP);
+    rcpp_result_gen = Rcpp::wrap(two_block_population_write_cpp_export(spec, fixef_k, i, k, coef));
+    return rcpp_result_gen;
+END_RCPP
+}
+// two_block_sweep_cpp_export
+Rcpp::List two_block_sweep_cpp_export(const Rcpp::List& spec, const Rcpp::NumericVector& b, const Rcpp::List& fixef, const Rcpp::NumericMatrix& iters, const Rcpp::NumericVector& iters_ranef, int inner_sweeps, bool use_mode, bool progbar, const std::string& stage_label, double rwt, bool group_major, bool group_check, int mode_method, int setup_method, int warm_method, int hess_method);
+RcppExport SEXP _glmbayesCore_two_block_sweep_cpp_export(SEXP specSEXP, SEXP bSEXP, SEXP fixefSEXP, SEXP itersSEXP, SEXP iters_ranefSEXP, SEXP inner_sweepsSEXP, SEXP use_modeSEXP, SEXP progbarSEXP, SEXP stage_labelSEXP, SEXP rwtSEXP, SEXP group_majorSEXP, SEXP group_checkSEXP, SEXP mode_methodSEXP, SEXP setup_methodSEXP, SEXP warm_methodSEXP, SEXP hess_methodSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::List& >::type spec(specSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type b(bSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::List& >::type fixef(fixefSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type iters(itersSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type iters_ranef(iters_ranefSEXP);
+    Rcpp::traits::input_parameter< int >::type inner_sweeps(inner_sweepsSEXP);
+    Rcpp::traits::input_parameter< bool >::type use_mode(use_modeSEXP);
+    Rcpp::traits::input_parameter< bool >::type progbar(progbarSEXP);
+    Rcpp::traits::input_parameter< const std::string& >::type stage_label(stage_labelSEXP);
+    Rcpp::traits::input_parameter< double >::type rwt(rwtSEXP);
+    Rcpp::traits::input_parameter< bool >::type group_major(group_majorSEXP);
+    Rcpp::traits::input_parameter< bool >::type group_check(group_checkSEXP);
+    Rcpp::traits::input_parameter< int >::type mode_method(mode_methodSEXP);
+    Rcpp::traits::input_parameter< int >::type setup_method(setup_methodSEXP);
+    Rcpp::traits::input_parameter< int >::type warm_method(warm_methodSEXP);
+    Rcpp::traits::input_parameter< int >::type hess_method(hess_methodSEXP);
+    rcpp_result_gen = Rcpp::wrap(two_block_sweep_cpp_export(spec, b, fixef, iters, iters_ranef, inner_sweeps, use_mode, progbar, stage_label, rwt, group_major, group_check, mode_method, setup_method, warm_method, hess_method));
+    return rcpp_result_gen;
+END_RCPP
+}
 // register_glmbayesCore_ccallables_cpp_export
 void register_glmbayesCore_ccallables_cpp_export();
 RcppExport SEXP _glmbayesCore_register_glmbayesCore_ccallables_cpp_export() {
@@ -1077,6 +1181,13 @@ static const R_CallMethodDef CallEntries[] = {
     {"_glmbayesCore_BlockEnvelopeDispersionBuildInd_cpp_export", (DL_FUNC) &_glmbayesCore_BlockEnvelopeDispersionBuildInd_cpp_export, 15},
     {"_glmbayesCore_BlockEnvelopeSimInd_cpp_export", (DL_FUNC) &_glmbayesCore_BlockEnvelopeSimInd_cpp_export, 4},
     {"_glmbayesCore_rIndepNormalGammaRegBlockInd_cpp_export", (DL_FUNC) &_glmbayesCore_rIndepNormalGammaRegBlockInd_cpp_export, 19},
+    {"_glmbayesCore_two_block_groups_prior_mean_cpp_export", (DL_FUNC) &_glmbayesCore_two_block_groups_prior_mean_cpp_export, 3},
+    {"_glmbayesCore_two_block_groups_draw_cpp_export", (DL_FUNC) &_glmbayesCore_two_block_groups_draw_cpp_export, 2},
+    {"_glmbayesCore_two_block_groups_place_cpp_export", (DL_FUNC) &_glmbayesCore_two_block_groups_place_cpp_export, 2},
+    {"_glmbayesCore_two_block_population_response_cpp_export", (DL_FUNC) &_glmbayesCore_two_block_population_response_cpp_export, 3},
+    {"_glmbayesCore_two_block_population_draw_cpp_export", (DL_FUNC) &_glmbayesCore_two_block_population_draw_cpp_export, 3},
+    {"_glmbayesCore_two_block_population_write_cpp_export", (DL_FUNC) &_glmbayesCore_two_block_population_write_cpp_export, 5},
+    {"_glmbayesCore_two_block_sweep_cpp_export", (DL_FUNC) &_glmbayesCore_two_block_sweep_cpp_export, 16},
     {"_glmbayesCore_register_glmbayesCore_ccallables_cpp_export", (DL_FUNC) &_glmbayesCore_register_glmbayesCore_ccallables_cpp_export, 0},
     {NULL, NULL, 0}
 };
