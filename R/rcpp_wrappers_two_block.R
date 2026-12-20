@@ -70,3 +70,61 @@
     group_levels, re_names
   )
 }
+
+# -------------------------------------------------------------------------
+#  Two-block indexed sweep (groups / population). Strictly positional, no
+#  validation; `i` and `k` are 1-based. `spec` is from .two_block_spec().
+# -------------------------------------------------------------------------
+
+#' @noRd
+#' @keywords internal
+.two_block_groups_prior_mean_cpp <- function(spec, fixef, i) {
+  .Call(`_glmbayesCore_two_block_groups_prior_mean_cpp_export`, spec, fixef, i)
+}
+
+#' @noRd
+#' @keywords internal
+.two_block_groups_draw_cpp <- function(spec, mu_D) {
+  .Call(`_glmbayesCore_two_block_groups_draw_cpp_export`, spec, mu_D)
+}
+
+#' @noRd
+#' @keywords internal
+.two_block_groups_place_cpp <- function(spec, coef) {
+  .Call(`_glmbayesCore_two_block_groups_place_cpp_export`, spec, coef)
+}
+
+#' @noRd
+#' @keywords internal
+.two_block_population_response_cpp <- function(spec, b_i, k) {
+  .Call(`_glmbayesCore_two_block_population_response_cpp_export`, spec, b_i, k)
+}
+
+#' @noRd
+#' @keywords internal
+.two_block_population_draw_cpp <- function(spec, y_k, k) {
+  .Call(`_glmbayesCore_two_block_population_draw_cpp_export`, spec, y_k, k)
+}
+
+#' @noRd
+#' @keywords internal
+.two_block_population_write_cpp <- function(spec, fixef_k, i, k, coef) {
+  .Call(`_glmbayesCore_two_block_population_write_cpp_export`, spec, fixef_k, i, k, coef)
+}
+
+#' @noRd
+#' @keywords internal
+.two_block_sweep_cpp <- function(
+    spec, b, fixef, iters, iters_ranef,
+    inner_sweeps, use_mode = FALSE, progbar = FALSE, stage_label = "",
+    rwt = 0, group_major = TRUE, group_check = FALSE, mode_method = 5L,
+    setup_method = 1L, warm_method = 0L, hess_method = 0L
+) {
+  .Call(`_glmbayesCore_two_block_sweep_cpp_export`,
+    spec, b, fixef, iters, iters_ranef,
+    inner_sweeps, use_mode, progbar, stage_label, as.numeric(rwt),
+    isTRUE(group_major), isTRUE(group_check), as.integer(mode_method),
+    as.integer(setup_method), as.integer(warm_method),
+    as.integer(hess_method)
+  )
+}

@@ -38,17 +38,17 @@ double max_rel_diff(const NumericVector& a, const NumericVector& ref) {
 }  // namespace
 
 int population_draw_method() {
-  SEXP opt = Rf_GetOption1(Rf_install("lmebayesCore.pop_draw"));
+  SEXP opt = Rf_GetOption1(Rf_install("glmbayesCore.pop_draw"));
   if (Rf_isNull(opt)) return POP_CHOL;
   if (!Rf_isString(opt) || Rf_length(opt) != 1) {
-    stop("options(lmebayesCore.pop_draw) must be \"reg\", \"chol\" or "
+    stop("options(glmbayesCore.pop_draw) must be \"reg\", \"chol\" or "
          "\"compare\".");
   }
   const std::string s = CHAR(STRING_ELT(opt, 0));
   if (s == "reg") return POP_REG;
   if (s == "chol") return POP_CHOL;
   if (s == "compare") return POP_COMPARE;
-  stop("options(lmebayesCore.pop_draw) must be \"reg\", \"chol\" or "
+  stop("options(glmbayesCore.pop_draw) must be \"reg\", \"chol\" or "
        "\"compare\".");
   return POP_REG;
 }
