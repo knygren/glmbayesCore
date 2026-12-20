@@ -250,7 +250,7 @@ Rcpp::NumericVector population_response(const TwoBlockIndexSpec& spec,
 PopulationDraw population_draw(const TwoBlockIndexSpec& spec,
                                const Rcpp::NumericVector& y_k, int k);
 
-/// Block-2 draw path from getOption("lmebayesCore.pop_draw"): "reg" calls
+/// Block-2 draw path from getOption("glmbayesCore.pop_draw"): "reg" calls
 /// population_draw; "chol" (or unset) calls population_draw_chol;
 /// "compare" runs both from the same R RNG state, keeps the population_draw
 /// result and fills PopulationCompare. Uses the R API.
