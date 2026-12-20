@@ -52,7 +52,8 @@
 #' S3 generic for distribution-sampler style display of \code{groupef} draws
 #' (long data frame). Filters by grouping levels and optional RE columns.
 #' Methods are registered for \code{rLMMNormal_reg},
-#' \code{rLMMindepNormalGamma_reg}, and \code{rlmerb}; the \code{default}
+#' \code{rLMMindepNormalGamma_reg}, \code{rlmerb}, \code{rGLMM_reg}, and
+#' \code{rglmerb}; the \code{default}
 #' method accepts any
 #' list-like object with a usable \code{groupef} data frame.
 #'
@@ -264,3 +265,11 @@ print_groupef.rLMMindepNormalGamma_reg <- print_groupef.default
 #' @rdname print_groupef
 #' @export
 print_groupef.rlmerb <- print_groupef.default
+
+#' @rdname print_groupef
+#' @export
+print_groupef.rglmerb <- print_groupef.default
+
+#' @rdname print_groupef
+#' @export
+print_groupef.rGLMM_reg <- print_groupef.default

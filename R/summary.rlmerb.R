@@ -41,7 +41,7 @@
 #' matched approximately.
 #'
 #' @param object An object of class \code{"rlmerb"}. An \code{rglmerb} fit
-#'   from \pkg{lmebayesCore} is accepted as well.
+#'   from this package is accepted as well.
 #' @param groups Optional character vector of grouping levels for which to
 #'   include a per-group Block~1 detail table. When \code{NULL} (default) only
 #'   the aggregate \code{groupef_overview} is returned.
@@ -82,8 +82,8 @@
 #'   \item{any_non_normal}{\code{TRUE} when any Block~2 component uses a
 #'     non-\code{dNormal} prior.}
 #'   \item{ridge_weights, weighting}{For an \code{rglmerb} fit summarized with
-#'     importance weights (see \code{summary.rglmerb()} in
-#'     \pkg{lmebayesCore}): the weighting mode (\code{"psis"}, \code{"raw"}
+#'     importance weights (see \code{\link{summary.rglmerb}}): the weighting
+#'     mode (\code{"psis"}, \code{"raw"}
 #'     or \code{"none"}) and a list describing the weights (\code{mode},
 #'     \code{type}, \code{applied}, \code{rwt}, \code{n}, \code{ess},
 #'     \code{k_hat}, \code{tv}). Both \code{NULL} for an \code{rlmerb} fit.}
@@ -91,7 +91,7 @@
 #'   \code{print.summary.rlmerb} returns its argument invisibly and is called
 #'   for the side effect of printing.
 #'
-#' @seealso \code{\link{rlmerb}}, \code{rglmerb()} in \pkg{lmebayesCore},
+#' @seealso \code{\link{rlmerb}}, \code{\link{rglmerb}},
 #'   \code{\link{model_setup}}, \code{\link{Prior_Setup_GLMM}},
 #'   \code{\link[glmbayesCore]{summary.rglmb}}
 #' @export

@@ -6,6 +6,8 @@
 \alias{print_groupef.rLMMNormal_reg}
 \alias{print_groupef.rLMMindepNormalGamma_reg}
 \alias{print_groupef.rlmerb}
+\alias{print_groupef.rglmerb}
+\alias{print_groupef.rGLMM_reg}
 \title{Print simulated group coefficients from an LMM result}
 \usage{
 print_groupef(
@@ -52,6 +54,24 @@ print_groupef(
   digits = max(3, getOption("digits") - 3),
   ...
 )
+
+\method{print_groupef}{rglmerb}(
+  x,
+  groups = NULL,
+  components = NULL,
+  draws = NULL,
+  digits = max(3, getOption("digits") - 3),
+  ...
+)
+
+\method{print_groupef}{rGLMM_reg}(
+  x,
+  groups = NULL,
+  components = NULL,
+  draws = NULL,
+  digits = max(3, getOption("digits") - 3),
+  ...
+)
 }
 \arguments{
 \item{x}{An object with a \code{groupef} data frame (for example an
@@ -79,7 +99,8 @@ No return value, called for side effects.
 S3 generic for distribution-sampler style display of \code{groupef} draws
 (long data frame). Filters by grouping levels and optional RE columns.
 Methods are registered for \code{rLMMNormal_reg},
-\code{rLMMindepNormalGamma_reg}, and \code{rlmerb}; the \code{default}
+\code{rLMMindepNormalGamma_reg}, \code{rlmerb}, \code{rGLMM_reg}, and
+\code{rglmerb}; the \code{default}
 method accepts any
 list-like object with a usable \code{groupef} data frame.
 }

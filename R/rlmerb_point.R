@@ -88,19 +88,24 @@
   )
   re_names <- design$groupef.names
   is_gaussian <- identical(family$family, "gaussian")
-  if (!is_gaussian) {
-    stop(
-      "rlmerb() only fits gaussian() responses.",
-      call. = FALSE
+  if (is_gaussian) {
+    pm <- lmerb_posterior_mean(
+      design                 = design,
+      measurement_prior_list = measurement_prior_list,
+      tol                    = tol,
+      maxit                  = maxit
     )
+    icm_label <- "ICM mean"
+  } else {
+    pm <- glmerb_posterior_mode(
+      design                 = design,
+      family                 = family,
+      measurement_prior_list = measurement_prior_list,
+      tol                    = tol,
+      maxit                  = maxit
+    )
+    icm_label <- "ICM mode"
   }
-  pm <- lmerb_posterior_mean(
-    design                 = design,
-    measurement_prior_list = measurement_prior_list,
-    tol                    = tol,
-    maxit                  = maxit
-  )
-  icm_label <- "ICM mean"
   fixef_init <- lapply(prior$pop.prior_list, `[[`, "mu")
   names(fixef_init) <- re_names
   tau2_mode <- stats::setNames(

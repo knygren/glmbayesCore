@@ -7,6 +7,8 @@
 \alias{plot_var_convergence.rLMMNormal_reg}
 \alias{plot_var_convergence.rLMMindepNormalGamma_reg}
 \alias{plot_var_convergence.rlmerb}
+\alias{plot_var_convergence.rglmerb}
+\alias{plot_var_convergence.rGLMM_reg}
 \title{Combined variance-convergence plot for Block~2 fixed effects (Claim 3)}
 \usage{
 plot_var_convergence(hist, ...)
@@ -54,6 +56,32 @@ plot_var_convergence(hist, ...)
 )
 
 \method{plot_var_convergence}{rlmerb}(
+  hist,
+  coef_focus = NULL,
+  component = c("fixef", "precision"),
+  whitened = FALSE,
+  engine = c("base", "ggplot"),
+  n_chains,
+  conf_level = 0.95,
+  stage = c("main", "pilot"),
+  stage_label = NULL,
+  ...
+)
+
+\method{plot_var_convergence}{rglmerb}(
+  hist,
+  coef_focus = NULL,
+  component = c("fixef", "precision"),
+  whitened = FALSE,
+  engine = c("base", "ggplot"),
+  n_chains,
+  conf_level = 0.95,
+  stage = c("main", "pilot"),
+  stage_label = NULL,
+  ...
+)
+
+\method{plot_var_convergence}{rGLMM_reg}(
   hist,
   coef_focus = NULL,
   component = c("fixef", "precision"),

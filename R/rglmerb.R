@@ -90,8 +90,11 @@
 #'
 #' ## Point estimates without sampling
 #'
-#' \code{simulate} must be \code{TRUE}. Point estimates without sampling
-#' are not part of this export yet.
+#' \code{simulate = FALSE} returns the joint posterior mode by iterated
+#' conditional modes (or the exact mean for \code{gaussian()}), at fixed
+#' variance-component plug-ins. No sweeps run and no RNG is consumed, so the
+#' result is deterministic. All draw, pilot, and convergence slots are
+#' \code{NULL}.
 #'
 #' @references
 #'   \insertAllCited{}
@@ -172,7 +175,7 @@
 #'   Ignored (two-block Gibbs only) for non-Gaussian families.
 #'   Ignored when \code{simulate = FALSE}.
 #' @param simulate Logical (default \code{TRUE}). When \code{TRUE}, draw
-#'   posterior samples. \code{FALSE} is rejected by this export.
+#'   posterior samples. When \code{FALSE}, return the joint mode only.
 #' @return An object of class \code{c("rglmerb", "list")}, with the same
 #'   layout as \code{\link{rlmerb}}. Each draw slot holds one row per
 #'   replicate chain, taken at that chain's final sweep.
@@ -289,11 +292,22 @@ rglmerb <- function(
   }
 
   if (!isTRUE(simulate)) {
-    stop(
-      "rglmerb(): simulate = FALSE is not available yet; ",
-      "use simulate = TRUE.",
-      call. = FALSE
+    mc_ignored("simulate = FALSE runs no sweeps")
+    out <- rglmerb_point(
+      design            = design,
+      pfamily_list      = pfamily_list,
+      family            = family,
+      dispprior_list    = dispprior_list,
+      offset            = offset,
+      weights           = weights,
+      verbose           = verbose,
+      print_icm_table   = TRUE,
+      offset_missing    = missing(offset),
+      weights_missing   = missing(weights),
+      rwt               = rwt
     )
+    out$call <- cl
+    return(.lmebayes_attach_mc_args(out, mc_args))
   }
 
   if (length(n) > 1L) n <- length(n)

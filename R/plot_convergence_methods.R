@@ -2,8 +2,7 @@
 ## so callers can plot straight from an rlmerb() or rLMM*_reg() fit
 ## instead of assembling 'hist'/'design'/'measurement_prior_list' by hand.
 ## All the class-specific logic lives in the normalizer helpers below;
-## every fit class's method is the same thin wrapper. The rglmerb() /
-## rGLMM_reg() methods stay in lmebayesCore.
+## every fit class's method is the same thin wrapper.
 
 #' Resolve the sweep-history object, \code{n_chains}, and (when eligible) the
 #' exact reference ingredients from a fit object
@@ -197,6 +196,16 @@ plot_var_convergence.rLMMindepNormalGamma_reg <- plot_var_convergence.rLMMNormal
 #' @export
 plot_var_convergence.rlmerb <- plot_var_convergence.rLMMNormal_reg
 
+#' @rdname plot_var_convergence
+#' @method plot_var_convergence rglmerb
+#' @export
+plot_var_convergence.rglmerb <- plot_var_convergence.rLMMNormal_reg
+
+#' @rdname plot_var_convergence
+#' @method plot_var_convergence rGLMM_reg
+#' @export
+plot_var_convergence.rGLMM_reg <- plot_var_convergence.rLMMNormal_reg
+
 #' @param stage \code{"main"} (default) or \code{"pilot"}; see
 #'   \code{\link{plot_var_convergence.rLMMNormal_reg}}.
 #' @param stage_label Defaults to the resolved \code{hist$stage}; pass
@@ -238,3 +247,13 @@ plot_mean_convergence.rLMMindepNormalGamma_reg <- plot_mean_convergence.rLMMNorm
 #' @method plot_mean_convergence rlmerb
 #' @export
 plot_mean_convergence.rlmerb <- plot_mean_convergence.rLMMNormal_reg
+
+#' @rdname plot_mean_convergence
+#' @method plot_mean_convergence rglmerb
+#' @export
+plot_mean_convergence.rglmerb <- plot_mean_convergence.rLMMNormal_reg
+
+#' @rdname plot_mean_convergence
+#' @method plot_mean_convergence rGLMM_reg
+#' @export
+plot_mean_convergence.rGLMM_reg <- plot_mean_convergence.rLMMNormal_reg

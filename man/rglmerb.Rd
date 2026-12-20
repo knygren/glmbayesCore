@@ -79,7 +79,7 @@ Ignored (two-block Gibbs only) for non-Gaussian families.
 Ignored when \code{simulate = FALSE}.}
 
 \item{simulate}{Logical (default \code{TRUE}). When \code{TRUE}, draw
-posterior samples. \code{FALSE} is rejected by this export.}
+posterior samples. When \code{FALSE}, return the joint mode only.}
 
 \item{rwt}{Ridge weight in \code{(0, 1]}, default \code{0.01}. For a
 non-Gaussian family the weight stored on the fit is this value, raised
@@ -288,8 +288,11 @@ trade-off between pilot size and main-stage length.
 
 \subsection{Point estimates without sampling}{
 
-\code{simulate} must be \code{TRUE}. Point estimates without sampling
-are not part of this export yet.
+\code{simulate = FALSE} returns the joint posterior mode by iterated
+conditional modes (or the exact mean for \code{gaussian()}), at fixed
+variance-component plug-ins. No sweeps run and no RNG is consumed, so the
+result is deterministic. All draw, pilot, and convergence slots are
+\code{NULL}.
 }
 }
 \references{
