@@ -66,6 +66,7 @@ with one entry per response column.  The list path allows each column of
 glmbayes Simulation Functions
 \code{\link{multi_rlmb}()},
 \code{\link{rGLMM_Re_Draw}()},
+\code{\link{rGLMM_reg}},
 \code{\link{rGLMM_sweep}()},
 \code{\link{rLMMNormal_joint_iid}()},
 \code{\link{rLMM_reg}},
