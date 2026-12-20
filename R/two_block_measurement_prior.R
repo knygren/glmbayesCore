@@ -127,7 +127,11 @@
 #' @param re_names Random-effect component names.
 #' @param family Response family (default \code{gaussian()}).
 #' @param tol,maxit ICM convergence controls.
-#' @return List with \code{start}, \code{b_start}, and \code{icm}.
+#' @return List with \code{start}, \code{b_start}, \code{icm} and
+#'   \code{residual}. For a non-Gaussian family, unless
+#'   \code{glmbayesCore.offset_bound} is \code{"sqrtq"}, \code{b_start}
+#'   holds the group modes at \code{start} and \code{residual} the residual
+#'   of the gamma-equation of the joint mode at that point.
 #' @noRd
 .two_block_icm_at_start <- function(
     design,
@@ -147,25 +151,138 @@
     family            = family
   )
 
-  if (!identical(family$family, "gaussian")) {
-    stop("'family' must be gaussian.", call. = FALSE)
+  pm <- if (identical(family$family, "gaussian")) {
+    lmerb_posterior_mean(
+      design,
+      mpl,
+      tol   = tol,
+      maxit = maxit
+    )
+  } else {
+    glmerb_posterior_mode(
+      design,
+      family,
+      mpl,
+      tol   = tol,
+      maxit = maxit
+    )
   }
-  pm <- lmerb_posterior_mean(
-    design,
-    mpl,
-    tol   = tol,
-    maxit = maxit
+
+  icm <- list(
+    converged  = pm$converged,
+    iterations = pm$iterations,
+    delta      = pm$delta
   )
+  b_start <- pm$b_mean
+  residual <- NULL
+  if (!identical(family$family, "gaussian") &&
+      !identical(.two_block_offset_bound_method(), "sqrtq")) {
+    b_start <- .two_block_icm_beta_step(design, family, mpl, pm$fixef,
+                                        pm$b_mean)
+    residual <- .two_block_icm_residual(design, mpl, pm$fixef, b_start)
+  }
 
   list(
-    start   = pm$fixef,
-    b_start = pm$b_mean,
-    icm     = list(
-      converged  = pm$converged,
-      iterations = pm$iterations,
-      delta      = pm$delta
-    )
+    start    = pm$fixef,
+    b_start  = b_start,
+    icm      = icm,
+    residual = residual
   )
+}
+
+#' Offset route for the ridge sweep count
+#' @return \code{"sharp"} (default), \code{"sqrtq"} or \code{"compare"}, from
+#'   option \code{glmbayesCore.offset_bound}.
+#' @noRd
+.two_block_offset_bound_method <- function() {
+  m <- getOption("glmbayesCore.offset_bound", "sharp")
+  if (!is.character(m) || length(m) != 1L ||
+      !m %in% c("sharp", "sqrtq", "compare")) {
+    stop("option glmbayesCore.offset_bound must be \"sharp\", \"sqrtq\" ",
+         "or \"compare\".", call. = FALSE)
+  }
+  m
+}
+
+#' Settings of the Monte Carlo certificate
+#' @param mc_args Result of \code{.lmebayes_validate_mc_args()}.
+#' @return List of certificate settings.
+#' @noRd
+.two_block_mc_certificate_settings <- function(
+    mc_args = .lmebayes_validate_mc_args()) {
+  m <- getOption("glmbayesCore.mc_certificate", "off")
+  if (!is.character(m) || length(m) != 1L ||
+      !m %in% c("off", "compare", "use")) {
+    stop("option glmbayesCore.mc_certificate must be \"off\", \"compare\" ",
+         "or \"use\".", call. = FALSE)
+  }
+  if (isTRUE(mc_args$gradient)) {
+    m <- "use"
+  }
+  M <- getOption("glmbayesCore.mc_M", 10000L)
+  if (!is.numeric(M) || length(M) != 1L || !is.finite(M) || M < 1 ||
+      M != round(M)) {
+    stop("option glmbayesCore.mc_M must be a positive integer.", call. = FALSE)
+  }
+  alpha <- mc_args$mc_alpha
+  pct <- mc_args$mc_target_pct
+  M_max <- getOption("glmbayesCore.mc_M_max", 1e6)
+  if (!is.numeric(M_max) || length(M_max) != 1L || !is.finite(M_max) ||
+      M_max < 1 || M_max != round(M_max)) {
+    stop("option glmbayesCore.mc_M_max must be a positive integer.",
+         call. = FALSE)
+  }
+  newton <- getOption("glmbayesCore.mc_newton", FALSE)
+  if (!is.logical(newton) || length(newton) != 1L || is.na(newton)) {
+    stop("option glmbayesCore.mc_newton must be TRUE or FALSE.", call. = FALSE)
+  }
+  newton <- newton || isTRUE(mc_args$newton)
+  if (newton && identical(m, "off")) {
+    stop("option glmbayesCore.mc_newton = TRUE needs ",
+         "glmbayesCore.mc_certificate = \"compare\" or \"use\".", call. = FALSE)
+  }
+  shrink <- getOption("glmbayesCore.mc_newton_shrink", TRUE)
+  if (!is.logical(shrink) || length(shrink) != 1L || is.na(shrink)) {
+    stop("option glmbayesCore.mc_newton_shrink must be TRUE or FALSE.",
+         call. = FALSE)
+  }
+  list(method = m, M = as.integer(M), alpha = as.numeric(alpha),
+       target_pct = if (is.null(pct)) NULL else as.numeric(pct),
+       M_max = as.integer(M_max), newton = newton, newton_shrink = shrink)
+}
+
+#' Group modes at a fixed population point
+#' @noRd
+.two_block_icm_beta_step <- function(design, family, mpl, fixef, b_mean) {
+  group_levels <- rownames(b_mean)
+  g_chr <- as.character(design$group)
+  mu_all <- as.matrix(build_mu_all(design, fixef)$mu_all)
+  for (jj in seq_along(group_levels)) {
+    rows <- which(g_chr == group_levels[jj])
+    fit_j <- rglmb(
+      n       = 1L,
+      y       = design$y[rows],
+      x       = design$D[rows, , drop = FALSE],
+      family  = family,
+      pfamily = dNormal(mu = mu_all[, jj], Sigma = mpl$group.Sigma),
+      verbose = FALSE
+    )
+    b_mean[jj, ] <- fit_j$coef.mode
+  }
+  b_mean
+}
+
+#' Residual of the gamma-equation of the joint mode
+#' @noRd
+.two_block_icm_residual <- function(design, mpl, fixef, b) {
+  re_names <- names(mpl$pop.prior_list)
+  stats::setNames(lapply(re_names, function(k) {
+    pl <- mpl$pop.prior_list[[k]]
+    X_k <- design$W[[k]]
+    g_k <- as.numeric(fixef[[k]])
+    as.numeric(crossprod(X_k, b[, k] - X_k %*% g_k)) / pl$dispersion -
+      as.numeric(solve(pl$Sigma, g_k - pl$mu))
+  }), re_names)
 }
 
 #' Validate gap tolerance for pilot chain count derivation

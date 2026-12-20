@@ -672,6 +672,83 @@ two_block_rate_from_pfamily_list <- function(x,
     warn_slow = warn_slow
   )
 }
+
+#' Block 2 prior lists (mu, Sigma, dispersion) from a pfamily list
+#' @noRd
+.two_block_block2_priors_from_pfamily <- function(pfamily_list) {
+  lapply(pfamily_list, function(pf) {
+    pl <- pf$prior_list
+    list(
+      mu = pl$mu,
+      Sigma = pl$Sigma,
+      dispersion = if (identical(pf$pfamily, "dNormal")) {
+        pl$dispersion
+      } else {
+        pl$disp_lower
+      }
+    )
+  })
+}
+
+#' Average prior share of the group-effect estimates, per component
+#'
+#' Given \eqn{\gamma}, the conditional mean of \eqn{b_j} weights its prior
+#' mean by \eqn{B_j^{-1} P_b}, \eqn{B_j = Z_j^\top W_j Z_j + P_b}. The share
+#' for component \eqn{k} is the diagonal entry \eqn{s_{jk}}; averaged over
+#' groups, \eqn{1 - \bar s_k} is the one-component two-block rate gap.
+#' Values near 1 mean the groups' own data barely inform that component.
+#' @inheritParams two_block_rate
+#' @param pfamily_list Block 2 pfamily list.
+#' @return Named numeric vector of \eqn{\bar s_k}, one entry per
+#'   random-effect component.
+#' @noRd
+.two_block_component_shrinkage <- function(x,
+                                           group,
+                                           x_hyper,
+                                           prior_list_block1,
+                                           pfamily_list,
+                                           weights = NULL,
+                                           family = gaussian(),
+                                           group_levels = levels(group)) {
+  re_names <- names(x_hyper)
+  pfamily_list <- .two_block_validate_pfamily_list(pfamily_list, re_names)
+  inp <- .two_block_rate_inputs(
+    x = x, group = group, x_hyper = x_hyper,
+    prior_list_block1 = prior_list_block1,
+    prior_list_block2 = .two_block_block2_priors_from_pfamily(pfamily_list),
+    weights = weights, family = family, group_levels = group_levels
+  )
+  P_b <- inp$P_b
+  s <- matrix(NA_real_, inp$dims$J, inp$dims$p_re)
+  for (j in seq_len(inp$dims$J)) {
+    rows <- inp$row_idx[[j]]
+    Z_j <- inp$x[rows, , drop = FALSE]
+    B_j <- crossprod(Z_j, Z_j * inp$w[rows]) + P_b
+    B_j <- 0.5 * (B_j + t(B_j))
+    s[j, ] <- diag(solve(B_j, P_b))
+  }
+  stats::setNames(colMeans(s), inp$re_names)
+}
+
+#' Prior-share cut points for flagging weakly identified components
+#' @noRd
+.two_block_shrinkage_cuts <- function() c(slow = 0.90, very_slow = 0.95)
+
+#' Flagged components of a prior-share vector, as "name 0.921 *" text
+#' @param shrink Output of \code{.two_block_component_shrinkage()}.
+#' @return Character scalar, or \code{NULL} when no component reaches the
+#'   lower cut point.
+#' @noRd
+.two_block_shrinkage_text <- function(shrink) {
+  if (is.null(shrink) || !length(shrink)) return(NULL)
+  cuts <- .two_block_shrinkage_cuts()
+  keep <- is.finite(shrink) & shrink >= cuts[["slow"]]
+  if (!any(keep)) return(NULL)
+  s <- sort(shrink[keep], decreasing = TRUE)
+  stars <- ifelse(s > 0.99, "***", ifelse(s > cuts[["very_slow"]], "**", "*"))
+  paste(sprintf("%s %.3f %s", names(s), s, stars), collapse = ", ")
+}
+
 ## Likelihood precision at the random-effects posterior mode, for the
 ## local-Gaussian extension of two_block_rate() to non-Gaussian families.
 ##

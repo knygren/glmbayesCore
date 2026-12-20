@@ -406,6 +406,178 @@ lmerb_posterior_covariance <- function(design, measurement_prior_list) {
   list(R_M = R_M, R_j_list = R_j_list)
 }
 
+#' Joint posterior mode of the two-block GLMM
+#'
+#' Block 1 uses \code{rglmb} with \code{n = 1} and a \code{dNormal} prior
+#' per group; the mode is read from \code{coef.mode}.
+#' @param design,measurement_prior_list,tol,maxit As in
+#'   \code{lmerb_posterior_mean()}.
+#' @param family A family object. Defaults to \code{gaussian()}.
+#' @return List with \code{fixef}, \code{b_mean}, \code{converged},
+#'   \code{iterations}, and \code{delta}.
+#' @keywords internal
+glmerb_posterior_mode <- function(design,
+                                  family = gaussian(),
+                                  measurement_prior_list,
+                                  tol   = 1e-10,
+                                  maxit = 200L) {
+
+  .lmerb_validate_design(design)
+  .lmerb_validate_measurement_prior_list(measurement_prior_list)
+
+  if (is.null(design$y) || is.null(design$D)) {
+    stop("'design' must contain 'y' and 'D'.", call. = FALSE)
+  }
+
+  re_names     <- design$groupef.names
+  group_levels <- levels(design$group)
+  J            <- length(group_levels)
+  p_re         <- length(re_names)
+  g_chr        <- as.character(design$group)
+
+  sigma2   <- measurement_prior_list$group.dispersion
+  Sigma_b  <- measurement_prior_list$group.Sigma
+  is_gaussian <- identical(family$family, "gaussian")
+  if (is_gaussian && is.null(sigma2)) {
+    stop(
+      "'measurement_prior_list' must contain 'group.dispersion' ",
+      "when family = gaussian().",
+      call. = FALSE
+    )
+  }
+  if (!is_gaussian && !is.null(sigma2)) {
+    stop(
+      "'measurement_prior_list$group.dispersion' must be NULL ",
+      "for non-Gaussian families.",
+      call. = FALSE
+    )
+  }
+  if (!is.null(sigma2)) {
+    sigma2 <- as.numeric(sigma2)
+    if (!(length(sigma2) %in% c(1L, J))) {
+      stop(
+        "'measurement_prior_list$group.dispersion' must have length 1 or ",
+        "the number of groups (", J, ").",
+        call. = FALSE
+      )
+    }
+  }
+  sigma2_per_group <- if (is.null(sigma2)) {
+    rep(list(NULL), J)
+  } else if (length(sigma2) > 1L) {
+    as.list(sigma2)
+  } else {
+    rep(list(sigma2), J)
+  }
+
+  P_gamma  <- stats::setNames(
+    lapply(re_names, function(k) {
+      solve(measurement_prior_list$pop.prior_list[[k]]$Sigma)
+    }),
+    re_names
+  )
+  mu_gamma <- stats::setNames(
+    lapply(re_names, function(k) measurement_prior_list$pop.prior_list[[k]]$mu),
+    re_names
+  )
+  tau2 <- stats::setNames(
+    lapply(re_names, function(k) measurement_prior_list$pop.prior_list[[k]]$dispersion),
+    re_names
+  )
+
+  fixef <- lapply(measurement_prior_list$pop.prior_list, `[[`, "mu")
+  names(fixef) <- re_names
+
+  b_mean <- matrix(
+    0.0, nrow = J, ncol = p_re,
+    dimnames = list(group_levels, re_names)
+  )
+
+  post_P_list <- stats::setNames(
+    lapply(re_names, function(k) {
+      crossprod(design$W[[k]]) / tau2[[k]] + P_gamma[[k]]
+    }),
+    re_names
+  )
+
+  converged <- FALSE
+  delta     <- NA_real_
+
+  for (iter in seq_len(maxit)) {
+
+    mu_all <- as.matrix(build_mu_all(design, fixef)$mu_all)
+
+    for (jj in seq_len(J)) {
+      lev  <- group_levels[jj]
+      rows <- which(g_chr == lev)
+      y_j  <- design$y[rows]
+      Z_j  <- design$D[rows, , drop = FALSE]
+      mu_j <- mu_all[, jj]
+
+      sigma2_j <- sigma2_per_group[[jj]]
+      pf_j <- if (is.null(sigma2_j)) {
+        dNormal(mu = mu_j, Sigma = Sigma_b)
+      } else {
+        dNormal(mu = mu_j, Sigma = Sigma_b, dispersion = sigma2_j)
+      }
+      fit_j <- rglmb(
+        n       = 1L,
+        y       = y_j,
+        x       = Z_j,
+        family  = family,
+        pfamily = pf_j,
+        verbose = FALSE
+      )
+      b_mean[jj, ] <- fit_j$coef.mode
+    }
+
+    fixef_new <- vector("list", p_re)
+    names(fixef_new) <- re_names
+
+    for (k in re_names) {
+      X_k      <- design$W[[k]]
+      b_k      <- b_mean[, k]
+      tau2_k   <- tau2[[k]]
+      P_gam_k  <- P_gamma[[k]]
+      mu_gam_k <- mu_gamma[[k]]
+
+      post_v_k <- crossprod(X_k, b_k) / tau2_k + P_gam_k %*% mu_gam_k
+      gam_k    <- as.vector(solve(post_P_list[[k]], post_v_k))
+      names(gam_k) <- colnames(X_k)
+      fixef_new[[k]] <- gam_k
+    }
+
+    delta <- sqrt(max(vapply(re_names, function(k) {
+      d <- fixef_new[[k]] - fixef[[k]]
+      as.numeric(crossprod(d, post_P_list[[k]] %*% d))
+    }, numeric(1L))))
+
+    fixef <- fixef_new
+
+    if (delta < tol) {
+      converged <- TRUE
+      break
+    }
+  }
+
+  if (!converged) {
+    warning(
+      "glmerb_posterior_mode() did not converge in ", maxit, " iterations ",
+      "(final delta = ", signif(delta, 3L), "). ",
+      "Consider increasing 'maxit' or checking model identifiability.",
+      call. = FALSE
+    )
+  }
+
+  list(
+    fixef      = fixef,
+    b_mean     = b_mean,
+    converged  = converged,
+    iterations = iter,
+    delta      = delta
+  )
+}
+
 #' @noRd
 .lmerb_validate_measurement_prior_list <- function(mpl) {
   if (!is.list(mpl)) {

@@ -58,6 +58,9 @@
 }
 
 .onLoad <- function(libname, pkgname) {
+  if (!"glmbayesCore.rwt_lambda_max" %in% names(options())) {
+    options(glmbayesCore.rwt_lambda_max = 0.99)
+  }
   register_glmbayesCore_ccallables_cpp_export()
 }
 
