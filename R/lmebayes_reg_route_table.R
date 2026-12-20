@@ -1,18 +1,21 @@
-## Routing table for the Gaussian LMM matrix engines rlmerb() calls.
-## The non-Gaussian glmm_* routes stay in lmebayesCore with rglmerb().
+## Routing table for the matrix engines rlmerb() and known-variance rglmerb() call.
+## Estimated-variance GLMM routes stay in lmebayesCore.
 
 #' Route key for REG_ROUTE_TABLE lookup
 #' @noRd
 .lmebayes_reg_route_key <- function(family, disp_mode, any_non_normal) {
   is_gaussian <- is.null(family) || identical(family$family, "gaussian")
-  if (!is_gaussian) {
-    stop(
-      "rlmerb() only fits gaussian() responses. Non-Gaussian families ",
-      "use rglmerb() in lmebayesCore.",
-      call. = FALSE
-    )
-  }
   est_suffix <- if (isTRUE(any_non_normal)) "estimated" else "known"
+  if (!is_gaussian) {
+    if (isTRUE(any_non_normal)) {
+      stop(
+        "Non-Gaussian models with estimated between-group variances ",
+        "stay in lmebayesCore.",
+        call. = FALSE
+      )
+    }
+    return("glmm_known")
+  }
   if (disp_mode %in% c("gamma", "gamma_list")) {
     paste0("lmm_gamma_", est_suffix)
   } else {
@@ -42,6 +45,11 @@ REG_ROUTE_TABLE <- list(
     export            = "rLMMindepNormalGamma_reg_estimated_vcov",
     needs_pilot       = TRUE,
     draw_engine_label = "rGLMM_sweep"
+  ),
+  glmm_known = list(
+    export            = "rGLMM_reg_known_vcov",
+    needs_pilot       = FALSE,
+    draw_engine_label = "rGLMM_sweep_cpp"
   )
 )
 

@@ -214,11 +214,11 @@ Posterior draws for Bayesian generalized linear mixed models, given
 design matrices \code{y}, \code{D}, \code{W} and population priors
 \code{pfamily_list}. The model is the two-stage structure documented in
 \code{\link{rLMM_reg}} with a link function applied within groups; see
-\code{rglmerb()} in \pkg{lmebayesCore} for the model statement and for how to read the
+\code{\link{rglmerb}} for the model statement and for how to read the
 returned draws.
 
 These are the engine-level entry points, normally reached through
-\code{rglmerb()} in \pkg{lmebayesCore} (or \code{glmerb()} in \pkg{lmebayes}). Gaussian
+\code{\link{rglmerb}} (or \code{glmerb()} in \pkg{lmebayes}). Gaussian
 responses use the \code{\link{rLMM_reg}} engines instead. Each returned
 draw is one replicate chain's state at its final sweep.
 }
@@ -268,7 +268,7 @@ See \code{vignette("Chapter-B03", package = "lmebayesCore")} and
 
 \seealso{
 \code{\link{rGLMM_sweep}}, \code{\link{rLMM_reg}},
-\code{rglmerb()} in \pkg{lmebayesCore}, \code{\link{print_groupef}}
+\code{\link{rglmerb}}, \code{\link{print_groupef}}
 
 glmbayes Simulation Functions
 \code{\link{multi_rNormal_reg}()},

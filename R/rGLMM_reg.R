@@ -5,11 +5,11 @@
 #' design matrices \code{y}, \code{D}, \code{W} and population priors
 #' \code{pfamily_list}. The model is the two-stage structure documented in
 #' \code{\link{rLMM_reg}} with a link function applied within groups; see
-#' \code{rglmerb()} in \pkg{lmebayesCore} for the model statement and for how to read the
+#' \code{\link{rglmerb}} for the model statement and for how to read the
 #' returned draws.
 #'
 #' These are the engine-level entry points, normally reached through
-#' \code{rglmerb()} in \pkg{lmebayesCore} (or \code{glmerb()} in \pkg{lmebayes}). Gaussian
+#' \code{\link{rglmerb}} (or \code{glmerb()} in \pkg{lmebayes}). Gaussian
 #' responses use the \code{\link{rLMM_reg}} engines instead. Each returned
 #' draw is one replicate chain's state at its final sweep.
 #'
@@ -234,7 +234,7 @@
 #' @param ... further arguments passed to or from other methods.
 #' @family simfuncs
 #' @seealso \code{\link{rGLMM_sweep}}, \code{\link{rLMM_reg}},
-#'   \code{rglmerb()} in \pkg{lmebayesCore}, \code{\link{print_groupef}}
+#'   \code{\link{rglmerb}}, \code{\link{print_groupef}}
 #' @name rGLMM_reg
 #' @order 1
 NULL
@@ -2918,7 +2918,7 @@ NULL
 #' @inheritParams rGLMM_reg
 #' @return An object of class \code{c("rGLMM_reg_known_vcov", "rGLMM_reg", "list")}.
 #'   See the return description above for the components.
-#' @noRd
+#' @export
 rGLMM_reg_known_vcov <- function(
     n,
     y,
