@@ -14,14 +14,11 @@
 #' draw is one replicate chain's state at its final sweep.
 #'
 #' @section What the prior choices mean:
-#' Callers never name a route. Given a non-Gaussian \code{family}, the only
-#' remaining modelling decision is whether the between-group variances
-#' \eqn{\tau^2_k} are known or estimated:
-#' \tabular{ll}{
-#'   \strong{\eqn{\tau^2_k}} \tab \strong{Engine} \cr
-#'   all known (every component \code{dNormal}) \tab \code{rGLMM_reg_known_vcov} \cr
-#'   any estimated (an \code{dIndependent_Normal_Gamma} component) \tab \code{rGLMM_reg_estimated_vcov} \cr
-#' }
+#' Callers never name a route. Given a non-Gaussian \code{family}, every
+#' population component must be \code{dNormal}, so the between-group
+#' variances \eqn{\tau^2_k} are known. The engine is
+#' \code{rGLMM_reg_known_vcov}. A component that is not \code{dNormal} is
+#' rejected. Estimated between-group variances stay in \pkg{lmebayesCore}.
 #' A \code{gaussian()} family is handled by the \code{\link{rLMM_reg}}
 #' engines instead.
 #'
@@ -73,11 +70,11 @@
 #'   \code{attr(group, "group_name") <- "school_id"}.
 #' @param W Named list of group-level design matrices (\code{J x q_k}),
 #'   one per column of \code{D}.
-#' @param pfamily_list Named list of population \code{pfamily} objects. One
-#'   \eqn{\tau^2_k} plug-in per component (fixed \code{dispersion} for
-#'   \code{dNormal}, prior mean \eqn{rate/(shape - 1)} for
-#'   \code{dIndependent_Normal_Gamma}) is assembled into the diagonal group
-#'   random-effect prior precision.
+#' @param pfamily_list Named list of population \code{pfamily} objects. Every
+#'   component must be \code{dNormal}. The fixed \code{dispersion}
+#'   \eqn{\tau^2_k} of each component is assembled into the diagonal group
+#'   random-effect prior precision. Estimated between-group variances stay
+#'   in \pkg{lmebayesCore}.
 #' @param dispprior_list Observation-dispersion prior container:
 #'   \code{dispersion} (required for \code{gaussian()}), optional \code{ddef}.
 #'   For non-Gaussian families this is often an empty list. The group
@@ -118,8 +115,7 @@
 #'   sweep) the group likelihood in both stages is raised to the power
 #'   \code{1 - rwt}; for Poisson, binomial and Gamma the ridge term at the
 #'   posterior mode is added to the group prior.
-#'   \code{rwt} must be below 1 there. \code{rGLMM_reg_estimated_vcov}
-#'   leaves the likelihood unchanged. For a non-Gaussian family the weight
+#'   \code{rwt} must be below 1 there. For a non-Gaussian family the weight
 #'   is raised above this value when \code{lambda*_ridge} at it exceeds
 #'   \code{rwt_lambda_max}, up to option \code{glmbayesCore.rwt_max}
 #'   (default \code{0.5}).
@@ -156,8 +152,7 @@
 #' @param collect_block1 Collect \code{groupef} draws from main chains.
 #'
 #' @return An object of class \code{c("<route>", "rGLMM_reg", "list")}, where
-#'   \code{<route>} is \code{"rGLMM_reg_known_vcov"} or
-#'   \code{"rGLMM_reg_estimated_vcov"}. Components use package
+#'   \code{<route>} is \code{"rGLMM_reg_known_vcov"}. Components use package
 #'   \strong{group}/\strong{population} names (see \file{inst/notation.md}),
 #'   in glm/glmbayes-style order:
 #'   \describe{
@@ -190,8 +185,7 @@
 #'     \item{\code{convergence_info}}{Theorem~3 / UB calibration details,
 #'       including \code{draw_engine} and \code{icm_info}.
 #'       \code{draw_engine} is \code{"rGLMM_sweep_cpp"} on
-#'       \code{rGLMM_reg_known_vcov} (compiled sweep) and
-#'       \code{"rGLMM_sweep"} on \code{rGLMM_reg_estimated_vcov}. For a non-Gaussian
+#'       \code{rGLMM_reg_known_vcov} (compiled sweep). For a non-Gaussian
 #'       family, \code{ridge} holds the joint-mode-start count at curvature
 #'       weights scaled by \code{rwt} (\code{lambda_star}, \code{q},
 #'       \code{sum_q}, gradient bound \code{G}, starting constant \code{D},
@@ -215,7 +209,7 @@
 #'       that fit fails),
 #'       and the diagnostics \code{tv}, \code{ess}, \code{n} and \code{k_hat}
 #'       reported by the \code{[ridge]} message. \code{NULL} when no ridge
-#'       term is used (Gaussian family, \code{rGLMM_reg_estimated_vcov}).}
+#'       term is used (Gaussian family).}
 #'     \item{\code{gradient}, \code{newton}, \code{mc_alpha},
 #'       \code{mc_target_pct}}{The Monte Carlo certificate arguments as
 #'       used (\code{gradient} is \code{TRUE} when \code{newton} is;

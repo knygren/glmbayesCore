@@ -65,16 +65,16 @@ calibration line. Default \code{TRUE}.}
 table. The convergence calibration line from the Core sampler still follows
 \code{verbose}. Default \code{TRUE}.}
 
-\item{gap_tol}{Legacy mode--mean gap tolerance for the pilot stage when
-any population component uses \code{dIndependent_Normal_Gamma} and
-\code{tv_tol} is \code{NULL}. Ignored for all-\code{dNormal} models.
+\item{gap_tol}{Legacy mode--mean gap tolerance for the pilot stage.
+Ignored when every population component is \code{dNormal} and residual
+dispersion is fixed or one pooled \code{dGamma()} prior.
 Ignored when \code{simulate = FALSE}.}
 
-\item{mode_gap_max}{Pilot inner-sweep calibration for ING population models
-(default \code{1.0}). Ignored for all-\code{dNormal} models.
-Ignored when \code{simulate = FALSE}.}
+\item{mode_gap_max}{Pilot inner-sweep calibration
+(default \code{1.0}). Used when residual dispersion is a per-group
+\code{dGamma_list()} prior. Ignored when \code{simulate = FALSE}.}
 
-\item{diag_sweeps}{Diagnostic flag for ING population models with a pilot stage.
+\item{diag_sweeps}{Diagnostic flag for routes that run a pilot stage.
 When \code{TRUE}, auto-print one combined population chain-mean table per
 stage when each stage finishes; \code{sweep_history} is always stored on
 the fit. Default \code{FALSE}. Ignored when \code{simulate = FALSE}.}
@@ -86,13 +86,13 @@ known-variance-components route (scalar or per-group fixed
 draws directly from the exact multivariate-normal posterior via
 \code{\link{rLMMNormal_reg_known_vcov_iid}} (no Gibbs sweeps, no
 burn-in); \code{"TWO_BLOCK_GIBBS"} forces two-block Gibbs sampling
-(\code{\link{rLMMNormal_reg_known_vcov_two_bg}}) instead. Every other
-route (\code{dGamma()}/\code{dIndependent_Normal_Gamma} components,
-variance components estimated, including per-group \code{dGamma_list()}
-residual dispersion) only supports two-block Gibbs, so both
-values behave identically there. Pooled \code{dGamma()} residual
+(\code{\link{rLMMNormal_reg_known_vcov_two_bg}}) instead. Per-group
+\code{dGamma_list()} residual dispersion only supports two-block Gibbs,
+so both values behave identically there. Pooled \code{dGamma()} residual
 dispersion with all \code{dNormal} population priors uses the
 independent marginal sampler and ignores \code{sim_method}.
+Every population component must be \code{dNormal}. Estimated
+between-group variances stay in \pkg{lmebayesCore}.
 Ignored when \code{simulate = FALSE}.}
 
 \item{simulate}{Logical (default \code{TRUE}). When \code{TRUE}, draw
@@ -130,9 +130,9 @@ modes, rows named by group level.}
 \strong{Variance components}:
 \describe{
 \item{\code{popef.dispersion}}{\code{n} \eqn{\times p_{re}} matrix of
-between-group variance draws \eqn{\tau^2_k}. Constant down a column
-for a \code{dNormal} component (the value was treated as known);
-varying for an \code{dIndependent_Normal_Gamma} component.
+between-group variance draws \eqn{\tau^2_k}. Constant down a column,
+because every population component is \code{dNormal} and the value
+was treated as known.
 \code{popef.dispersion.mean} is the column mean.}
 \item{\code{group.dispersion}}{Residual variance \eqn{\sigma^2}: a
 fixed scalar or per-group vector, or draws when a \code{dGamma}
@@ -224,11 +224,10 @@ Three arguments carry the statistical content; the rest are controls.
 \eqn{\mathcal{W}_j}. It also reports whether the data can identify
 the model at all (lmebayesCore vignette Chapter-B08).}
 \item{\code{pfamily_list}}{The prior on the population level, one
-component per random-effect coefficient. This is where you declare
-whether the between-group variance \eqn{\tau^2_k} is
-\strong{known} (\code{dNormal}, treating the supplied dispersion as
-fixed) or \strong{estimated} (\code{dIndependent_Normal_Gamma},
-placing a Gamma prior on the precision \eqn{1/\tau^2_k}).}
+component per random-effect coefficient. Every component must be
+\code{dNormal}, which treats the between-group variance
+\eqn{\tau^2_k} as known. Estimated between-group variances stay in
+\pkg{lmebayesCore}.}
 \item{\code{dispprior_list}}{The prior on the residual variance
 \eqn{\sigma^2}: a fixed value (scalar, or one per group), a single
 \code{\link[glmbayesCore]{dGamma}()} to estimate one pooled
@@ -353,9 +352,7 @@ print_groupef(fit, draws = 1:5, groups = 1:3)
 \seealso{
 \code{rglmerb()} in \pkg{lmebayesCore}, \code{\link{rlmerb_point}},
 \code{\link{rLMMNormal_reg_known_vcov}},
-\code{\link{rLMMNormal_reg_estimated_vcov}},
 \code{\link{rLMMindepNormalGamma_reg_known_vcov}},
-\code{\link{rLMMindepNormalGamma_reg_estimated_vcov}},
 \code{\link{Prior_Setup_GLMM}},
 \code{\link[glmbayesCore]{rlmb}}
 }

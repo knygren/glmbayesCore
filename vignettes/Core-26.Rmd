@@ -80,9 +80,9 @@ Each sweep, after the groups update, `.two_block_block2_all_chains()` calls
    \(W_k\) (`two_block_align_b_to_xhyper_cpp()`);
 2. calls `rglmb()` once per random-effect component, with that component's
    `pfamily`;
-3. writes the new \(\gamma_k\), and, for an
-   `dIndependent_Normal_Gamma` component, the new \(\tau^2_k\) and the
-   envelope iteration count.
+3. writes the new \(\gamma_k\). Live engines in this package pass
+   `dNormal` components, so \(\tau^2_k\) stays at the known value.
+   Estimated between-group variances stay in **lmebayesCore**.
 
 `two_block_gaussian_family_r()`, `two_block_coef_draw_from_rglmb()`,
 `two_block_update_fixef_row()`, and `two_block_rglmb_iter_count_r()` are

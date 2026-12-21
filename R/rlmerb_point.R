@@ -173,6 +173,13 @@ rlmerb_point <- function(
   prior <- prep$prior
   disp_info <- prep$disp_info
   re_names <- prep$re_names
+  if (isTRUE(prior$any_non_normal)) {
+    stop(
+      "rlmerb(): all population components must be dNormal(); ",
+      "estimated between-group variances stay in lmebayesCore.",
+      call. = FALSE
+    )
+  }
 
   icm <- .rlmerb_icm_at_fixed_vc(
     design = design,

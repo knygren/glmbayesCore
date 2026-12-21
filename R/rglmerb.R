@@ -191,8 +191,8 @@
 #'       scale. \code{groupef.mode} is the \eqn{J \times p_{re}} mode matrix.
 #'       Collected only when \code{collect_block1 = TRUE}.}
 #'     \item{\code{popef.dispersion}}{Draws of the between-group variances
-#'       \eqn{\tau^2_k}; constant for \code{dNormal} components, varying for
-#'       estimated ones. \code{popef.dispersion.mean} is the column mean.}
+#'       \eqn{\tau^2_k}; constant because every population component is
+#'       \code{dNormal}. \code{popef.dispersion.mean} is the column mean.}
 #'     \item{\code{group.dispersion}}{Residual variance, Gaussian responses
 #'       only; absent for \code{poisson()} and \code{binomial()}.}
 #'     \item{\code{m_convergence}, \code{convergence_info}}{Sweeps run per
@@ -218,14 +218,14 @@
 #'       \code{loo::psis()}), \code{tv}, \code{ess}, \code{n} and
 #'       \code{k_hat}. Entry \code{i} goes with row \code{i} of each
 #'       \code{popef} matrix and the \code{groupef} rows with
-#'       \code{draw == i}. \code{NULL} for \code{gaussian()}, for ING
-#'       population components and when \code{simulate = FALSE}.}
+#'       \code{draw == i}. \code{NULL} for \code{gaussian()} and when
+#'       \code{simulate = FALSE}.}
 #'     \item{\code{gradient}, \code{newton}, \code{mc_alpha},
 #'       \code{mc_target_pct}}{The Monte Carlo certificate arguments as
 #'       used (\code{gradient} is \code{TRUE} when \code{newton} is;
 #'       \code{mc_target_pct} is \code{NULL} for a fixed number of draws).
-#'       With the default certificate arguments, estimated-variance (ING)
-#'       population components report \code{gradient = newton = FALSE}.}
+#'       Known-variance population components use the certificate arguments
+#'       supplied to the call.}
 #'     \item{Top-up}{When a top-up ran (see \code{topup}), every draw
 #'       component, \code{popef.means} and \code{ridge_weights} hold the
 #'       pooled draws, and \code{convergence$topup} records

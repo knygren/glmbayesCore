@@ -96,19 +96,16 @@
 #' \code{\link[glmbayesCore]{dGamma}()} prior --- one pooled, or a
 #' \code{\link{dGamma_list}} with one per group --- \strong{estimates} it.
 #'
-#' \strong{2. Are the between-group variances \eqn{\tau^2_k} known or
-#' estimated?} A \code{dNormal} component treats \eqn{\tau^2_k} as
-#' \strong{known}; a single \code{dIndependent_Normal_Gamma} component
-#' anywhere in \code{pfamily_list} makes that variance a parameter to be
-#' \strong{estimated}.
+#' \strong{2. Are the between-group variances \eqn{\tau^2_k} known?}
+#' Every population component must be \code{dNormal}, which treats
+#' \eqn{\tau^2_k} as known. A component that is not \code{dNormal} is
+#' rejected. Estimated between-group variances stay in \pkg{lmebayesCore}.
 #'
-#' The cross of the two selects one of four engines:
-#' \tabular{lll}{
-#'   \strong{\eqn{\sigma^2}} \tab \strong{\eqn{\tau^2_k}} \tab \strong{Engine} \cr
-#'   known \tab all known \tab \code{rLMMNormal_reg_known_vcov} \cr
-#'   known \tab any estimated \tab \code{rLMMNormal_reg_estimated_vcov} \cr
-#'   estimated \tab all known \tab \code{rLMMindepNormalGamma_reg_known_vcov} \cr
-#'   estimated \tab any estimated \tab \code{rLMMindepNormalGamma_reg_estimated_vcov} \cr
+#' Residual dispersion then selects the engine:
+#' \tabular{ll}{
+#'   \strong{\eqn{\sigma^2}} \tab \strong{Engine} \cr
+#'   known \tab \code{rLMMNormal_reg_known_vcov} \cr
+#'   estimated \tab \code{rLMMindepNormalGamma_reg_known_vcov} \cr
 #' }
 #'
 #' The consequence that shows up in the output is exactness. When both
@@ -119,8 +116,8 @@
 #' draws are also independent: \eqn{\sigma^2} is drawn from its marginal
 #' posterior on \eqn{(0, \infty)} and the coefficients are then drawn from
 #' the exact Gaussian posterior at that \eqn{\sigma^2}. That route also
-#' reports \code{m_convergence = 1} and runs no pilot. Any other estimated
-#' variance leaves a non-Gaussian target that is sampled by the final
+#' reports \code{m_convergence = 1} and runs no pilot. Per-group residual
+#' dispersion leaves a non-Gaussian target that is sampled by the final
 #' sweep of a calibrated chain, with a short pilot stage first.
 #'
 #' \code{sim_method} is therefore meaningful only in the fully-known case,
@@ -165,25 +162,24 @@
 #'   one per column of \code{D}; this is \eqn{\mathcal{W}} in \dQuote{Model
 #'   and notation} below: \code{W[[k]]} is \eqn{W_k} and \code{W[[k]][j, ]}
 #'   is the block \eqn{W_{kj}} of \eqn{\mathcal{W}_j}.
-#' @param pfamily_list Named list of population \code{pfamily} objects. The
-#'   group random-effect prior precision (formerly a separate \code{P}
-#'   argument) is always derived internally from \code{pfamily_list}: one
-#'   \eqn{\tau^2_k} plug-in per component (fixed \code{dispersion} for
-#'   \code{dNormal}, prior mean \eqn{rate/(shape - 1)} for
-#'   \code{dIndependent_Normal_Gamma}), assembled into a diagonal precision
+#' @param pfamily_list Named list of population \code{pfamily} objects. Every
+#'   component must be \code{dNormal}. The group random-effect prior
+#'   precision (formerly a separate \code{P} argument) is always derived
+#'   internally from \code{pfamily_list}: the fixed \code{dispersion}
+#'   \eqn{\tau^2_k} of each component, assembled into a diagonal precision
 #'   matrix -- this is \eqn{\Psi^{-1}} in \dQuote{Model and notation} below.
 #'   There is no way to supply a precision inconsistent with
-#'   \code{pfamily_list}.
+#'   \code{pfamily_list}. Estimated between-group variances stay in
+#'   \pkg{lmebayesCore}.
 #' @param dispprior_list Observation-dispersion prior:
 #'   \code{list(dispersion = sigma2)} for fixed \eqn{\sigma^2} routes
 #'   (\code{sigma2} a single positive scalar, pooled across groups, or -- for
-#'   \code{rLMMNormal_reg}/\code{rLMMNormal_reg_known_vcov}/
-#'   \code{rLMMNormal_reg_estimated_vcov} only -- a numeric vector of length
-#'   \code{nlevels(group)} giving one fixed, known dispersion per group,
-#'   matched to \code{levels(group)} either positionally or by name);
+#'   \code{rLMMNormal_reg}/\code{rLMMNormal_reg_known_vcov} only -- a numeric
+#'   vector of length \code{nlevels(group)} giving one fixed, known
+#'   dispersion per group, matched to \code{levels(group)} either
+#'   positionally or by name);
 #'   \code{dGamma()} fields for legacy \code{rLMMindepNormalGamma_reg}; or,
-#'   for \code{rLMMindepNormalGamma_reg_known_vcov}/
-#'   \code{rLMMindepNormalGamma_reg_estimated_vcov}, one of three shapes for
+#'   for \code{rLMMindepNormalGamma_reg_known_vcov}, one of three shapes for
 #'   the ING observation-dispersion prior: (1) a single
 #'   \code{\link[glmbayesCore]{dGamma}()} pfamily (pooled \eqn{\sigma^2}
 #'   shared across groups) or (2) a named list of \code{dGamma()} pfamilies,
@@ -211,7 +207,7 @@
 #' @param progbar Show a text progress bar during sampling.
 #' @param verbose Print convergence calibration / ICM lines.
 #' @param gap_tol,mode_gap_max,diag_sweeps,stage_verbose Pilot-stage controls for
-#'   \code{rLMMNormal_reg_estimated_vcov} and ING estimated routes (see route docs).
+#'   per-group residual-dispersion routes (see route docs).
 #'
 #' @return An object of class \code{c("<route>", "rLMMNormal_reg", "list")}
 #'   (or \code{c("rLMMindepNormalGamma_reg", "list")} for the legacy outer-loop
@@ -883,12 +879,12 @@ NULL
 #' (recomputed every sweep from \code{pfamily_list}'s own Block~2 hyper-prior,
 #' never a fixed input), and \code{Sigma} -- the shared random-effects
 #' covariance every group's \eqn{\beta_j} prior uses -- is filled in by the
-#' caller (\code{rLMMindepNormalGamma_reg_known_vcov()}/
-#' \code{_estimated_vcov()}) as \code{solve(P)} immediately after this
-#' function returns, once \code{P} has been derived from \code{pfamily_list}
-#' (see those functions' bodies); this guarantees \code{Sigma} can never
-#' drift out of sync with \code{pfamily_list}'s own implied precision, which
-#' requiring it here (and trusting whatever the caller supplied) could not.
+#' caller (\code{rLMMindepNormalGamma_reg_known_vcov()}) as \code{solve(P)}
+#' immediately after this function returns, once \code{P} has been derived
+#' from \code{pfamily_list} (see that function's body); this guarantees
+#' \code{Sigma} can never drift out of sync with \code{pfamily_list}'s own
+#' implied precision, which requiring it here (and trusting whatever the
+#' caller supplied) could not.
 #' @noRd
 .rLMM_validate_ing_measurement_prior_list <- function(
     prior_list,
@@ -1872,10 +1868,10 @@ NULL
     gap_tol       = 0.0196,
     mode_gap_max  = 1.0,
     diag_sweeps   = FALSE,
-    any_non_normal = TRUE,
+    any_non_normal = FALSE,
     random_measurement = TRUE,
-    engine_label  = "rLMMindepNormalGamma_reg_estimated_vcov",
-    result_class  = "rLMMindepNormalGamma_reg_estimated_vcov",
+    engine_label  = "rLMMindepNormalGamma_reg_known_vcov",
+    result_class  = "rLMMindepNormalGamma_reg_known_vcov",
     cl
 ) {
   re_names         <- inp$re_names
@@ -2494,8 +2490,8 @@ NULL
     group_name    = inp$group_name
   )
 
-  ## Consistent with the other sweep-outer engines (.rLMMNormal_reg_run_with_pilot(),
-  ## .rGLMM_sweep_ing_block1()): 'verbose' alone also enables the progress bar.
+  ## Consistent with .rGLMM_sweep_ing_block1(): 'verbose' alone also enables
+  ## the progress bar.
   progbar_use <- isTRUE(progbar) || isTRUE(verbose)
 
   ## Known vcov: tau2 is fixed at the pfamily plug-in values throughout (all
@@ -2638,17 +2634,14 @@ NULL
   )
 }
 
-#' @describeIn rLMM_reg Dispatcher for fixed \eqn{\sigma^2}: routes to
-#'   \code{\link{rLMMNormal_reg_known_vcov}} or
-#'   \code{\link{rLMMNormal_reg_estimated_vcov}} by population \code{pfamily_list}.
+#' @describeIn rLMM_reg Dispatcher for fixed \eqn{\sigma^2}. Every population
+#'   component must be \code{dNormal}; the call then uses
+#'   \code{\link{rLMMNormal_reg_known_vcov}}.
 #' @param sim_method Simulation method for \code{rLMMNormal_reg_known_vcov}:
 #'   \code{"DEFAULT"} (exact iid draws, see
 #'   \code{\link{rLMMNormal_reg_known_vcov_iid}}) or
 #'   \code{"TWO_BLOCK_GIBBS"} (two-block Gibbs sweeps, see
-#'   \code{\link{rLMMNormal_reg_known_vcov_two_bg}}). Accepted but has no
-#'   effect on \code{rLMMNormal_reg_estimated_vcov} (only \code{TWO_BLOCK_GIBBS}
-#'   is implemented there): kept as a formal purely so callers may pass the
-#'   same argument to either route without branching.
+#'   \code{\link{rLMMNormal_reg_known_vcov_two_bg}}).
 #' @export
 rLMMNormal_reg <- function(
     n,
@@ -2686,14 +2679,16 @@ rLMMNormal_reg <- function(
     pfamily_list, inp$re_names, J = length(inp$group_levels)
   )
   pf_summary <- .two_block_summarize_pfamily_list(pfamily_list)
-
-  route_fn <- if (pf_summary$all_dNormal) {
-    rLMMNormal_reg_known_vcov
-  } else {
-    rLMMNormal_reg_estimated_vcov
+  if (!pf_summary$all_dNormal) {
+    stop(
+      "rLMMNormal_reg(): all population components must be dNormal(); ",
+      "estimated between-group variances stay in lmebayesCore.",
+      call. = FALSE
+    )
   }
+
   mc <- match.call(expand.dots = FALSE)
-  mc[[1L]] <- route_fn
+  mc[[1L]] <- rLMMNormal_reg_known_vcov
   out <- eval(mc, parent.frame())
   out$call <- cl
   out
@@ -2706,8 +2701,7 @@ rLMMNormal_reg <- function(
 #'   sweeps, no burn-in, no autocorrelation between draws);
 #'   \code{"TWO_BLOCK_GIBBS"} runs
 #'   \code{\link{rLMMNormal_reg_known_vcov_two_bg}} instead (two-block Gibbs
-#'   with Theorem~3 rate calibration -- the only option available for
-#'   \code{rLMMNormal_reg_estimated_vcov} and the GLMM routes).
+#'   with Theorem~3 rate calibration).
 #' @export
 rLMMNormal_reg_known_vcov <- function(
     n,
@@ -2788,7 +2782,7 @@ rLMMNormal_reg_known_vcov_iid <- function(
   if (!pf_summary$all_dNormal) {
     stop(
       fn_name, "(): all population components must be dNormal(); ",
-      "use rLMMNormal_reg_estimated_vcov() or rLMMNormal_reg().",
+      "estimated between-group variances stay in lmebayesCore.",
       call. = FALSE
     )
   }
@@ -2852,7 +2846,7 @@ rLMMNormal_reg_known_vcov_two_bg <- function(
   if (!pf_summary$all_dNormal) {
     stop(
       fn_name, "(): all population components must be dNormal(); ",
-      "use rLMMNormal_reg_estimated_vcov() or rLMMNormal_reg().",
+      "estimated between-group variances stay in lmebayesCore.",
       call. = FALSE
     )
   }
@@ -2876,89 +2870,10 @@ rLMMNormal_reg_known_vcov_two_bg <- function(
   )
 }
 
-#' @describeIn rLMM_reg Fixed \eqn{\sigma^2}; ING population components
-#'   (estimated \eqn{\tau^2_k}). Optional pilot stage; conservative
-#'   \code{disp_lower} rate bound. \code{sim_method} is accepted but has no
-#'   effect: variance components are estimated here, so the joint posterior
-#'   is not exactly Gaussian and only two-block Gibbs sampling is
-#'   implemented.
-#' @export
-rLMMNormal_reg_estimated_vcov <- function(
-    n,
-    y,
-    D,
-    group,
-    W,
-    pfamily_list,
-    dispprior_list,
-    offset          = NULL,
-    weights         = 1,
-    icm_tol         = 1e-10,
-    icm_maxit       = 200L,
-    tv_tol          = 0.01,
-    progbar         = TRUE,
-    verbose         = FALSE,
-    gap_tol         = 0.0196,
-    mode_gap_max    = 1.0,
-    diag_sweeps     = FALSE,
-    stage_verbose   = FALSE,
-    sim_method      = "DEFAULT"
-) {
-  cl <- match.call()
-  fn_name <- "rLMMNormal_reg_estimated_vcov"
-  .rLMM_validate_sim_method(sim_method, fn_name = fn_name)
-
-  group_name <- .lmebayes_resolve_group_name(
-    group, substitute(group), fn_name = fn_name
-  )
-
-  inp <- .rLMM_validate_matrix_inputs(
-    n, y, D, W, tv_tol,
-    group_name, group
-  )
-  inp$offset <- offset
-  inp$weights <- weights
-  dispersion <- .rLMM_validate_fixed_dispersion_prior_list(
-    dispprior_list, fn_name = fn_name, group_levels = inp$group_levels
-  )
-  pfamily_list <- .two_block_validate_pfamily_list(
-    pfamily_list, inp$re_names, J = length(inp$group_levels)
-  )
-  P <- .rLMM_P_from_pfamily_list(pfamily_list, inp$re_names)
-  pf_summary <- .two_block_summarize_pfamily_list(pfamily_list)
-  if (pf_summary$all_dNormal) {
-    stop(
-      fn_name, "(): at least one population component must not be dNormal(); ",
-      "use rLMMNormal_reg_known_vcov() or rLMMNormal_reg().",
-      call. = FALSE
-    )
-  }
-
-  .rLMMNormal_reg_run_with_pilot(
-    inp            = inp,
-    group          = group,
-    P              = P,
-    dispersion     = dispersion,
-    pfamily_list   = pfamily_list,
-    pf_summary     = pf_summary,
-    icm_tol        = icm_tol,
-    icm_maxit      = icm_maxit,
-    progbar        = progbar,
-    verbose        = verbose,
-    stage_verbose  = stage_verbose,
-    gap_tol        = gap_tol,
-    mode_gap_max   = mode_gap_max,
-    diag_sweeps    = diag_sweeps,
-    engine_label   = fn_name,
-    result_class   = "rLMMNormal_reg_estimated_vcov",
-    cl             = cl
-  )
-}
-
 #' @describeIn rLMM_reg Legacy outer-loop sampler: draws \eqn{\sigma^2} via
 #'   \code{\link[glmbayesCore]{rGamma_reg}}, then calls \code{\link{rLMMNormal_reg}} each
-#'   replicate. Prefer \code{\link{rLMMindepNormalGamma_reg_known_vcov}} or
-#'   \code{\link{rLMMindepNormalGamma_reg_estimated_vcov}} for the ING
+#'   replicate. Every population component must be \code{dNormal}. Prefer
+#'   \code{\link{rLMMindepNormalGamma_reg_known_vcov}} for the ING
 #'   observation-dispersion path used by \code{\link{rlmerb}}.
 #' @export
 rLMMindepNormalGamma_reg <- function(
@@ -2999,6 +2914,13 @@ rLMMindepNormalGamma_reg <- function(
   )
   P <- .rLMM_P_from_pfamily_list(pfamily_list, inp$re_names)
   pf_summary <- .two_block_summarize_pfamily_list(pfamily_list)
+  if (!pf_summary$all_dNormal) {
+    stop(
+      "rLMMindepNormalGamma_reg(): all population components must be dNormal(); ",
+      "estimated between-group variances stay in lmebayesCore.",
+      call. = FALSE
+    )
+  }
 
   prior_list_block1_cal <- list(
     P          = P,
@@ -3096,11 +3018,7 @@ rLMMindepNormalGamma_reg <- function(
     sigma2_i <- as.numeric(gamma_out$dispersion[1L])
     dispersion_ranef_draws[i] <- sigma2_i
 
-    draw_engine <- if (pf_summary$all_dNormal) {
-      "two_block_rNormal_reg_known_vcov"
-    } else {
-      "two_block_rNormal_reg_estimated_vcov"
-    }
+    draw_engine <- "two_block_rNormal_reg_known_vcov"
     inp_i <- inp
     inp_i$n <- 1L
     lmm_i <- .rLMMNormal_reg_run(
@@ -3253,7 +3171,7 @@ rLMMindepNormalGamma_reg_known_vcov <- function(
   if (!pf_summary$all_dNormal) {
     stop(
       fn_name, "(): all population components must be dNormal(); ",
-      "use rLMMindepNormalGamma_reg_estimated_vcov().",
+      "estimated between-group variances stay in lmebayesCore.",
       call. = FALSE
     )
   }
@@ -3302,91 +3220,6 @@ rLMMindepNormalGamma_reg_known_vcov <- function(
     random_measurement = TRUE,
     engine_label       = fn_name,
     result_class       = "rLMMindepNormalGamma_reg_known_vcov",
-    cl                 = cl
-  )
-}
-
-#' @describeIn rLMM_reg Random \eqn{\sigma^2} (pooled or per-group ING
-#'   observation prior, drawn jointly with group coefficients); ING population
-#'   components. Pilot/UB calibration via the sweep-outer sampler. Default path
-#'   for \code{\link{rlmerb}} with \code{dGamma()} / \code{dGamma_list()}
-#'   \code{group.dispersion} and ING population priors.
-#' @export
-rLMMindepNormalGamma_reg_estimated_vcov <- function(
-    n,
-    y,
-    D,
-    group,
-    W,
-    pfamily_list,
-    dispprior_list,
-    offset          = NULL,
-    weights         = 1,
-    icm_tol         = 1e-10,
-    icm_maxit       = 200L,
-    tv_tol          = 0.01,
-    progbar         = TRUE,
-    verbose         = FALSE,
-    gap_tol         = 0.0196,
-    mode_gap_max    = 1.0,
-    diag_sweeps     = FALSE,
-    stage_verbose   = FALSE
-) {
-  cl <- match.call()
-  fn_name <- "rLMMindepNormalGamma_reg_estimated_vcov"
-
-  group_name <- .lmebayes_resolve_group_name(
-    group, substitute(group), fn_name = fn_name
-  )
-
-  inp <- .rLMM_validate_matrix_inputs(
-    n, y, D, W, tv_tol,
-    group_name, group
-  )
-  inp$offset <- offset
-  inp$weights <- weights
-  ing_prior_list <- .rLMM_validate_ing_measurement_prior_list(
-    dispprior_list, length(inp$re_names), fn_name = fn_name,
-    group_levels = inp$group_levels
-  )
-
-  pfamily_list <- .two_block_validate_pfamily_list(
-    pfamily_list, inp$re_names, J = length(inp$group_levels)
-  )
-  P <- .rLMM_P_from_pfamily_list(pfamily_list, inp$re_names)
-  ## The shared random-effects covariance every group's beta_j prior uses is
-  ## always Psi = solve(P) -- P already derived above from pfamily_list --
-  ## never a value read from 'dispprior_list' (see
-  ## .rLMM_validate_ing_measurement_prior_list()'s header comment).
-  ing_prior_list$Sigma <- solve(P)
-  pf_summary <- .two_block_summarize_pfamily_list(pfamily_list)
-  if (pf_summary$all_dNormal) {
-    stop(
-      fn_name, "(): at least one population component must not be dNormal(); ",
-      "use rLMMindepNormalGamma_reg_known_vcov().",
-      call. = FALSE
-    )
-  }
-
-  .rLMMIngNormal_reg_run_with_pilot(
-    inp                = inp,
-    group              = group,
-    P                  = P,
-    ing_prior_list     = ing_prior_list,
-    pfamily_list       = pfamily_list,
-    pf_summary         = pf_summary,
-    icm_tol            = icm_tol,
-    icm_maxit          = icm_maxit,
-    progbar            = progbar,
-    verbose            = verbose,
-    stage_verbose      = stage_verbose,
-    gap_tol            = gap_tol,
-    mode_gap_max       = mode_gap_max,
-    diag_sweeps        = diag_sweeps,
-    any_non_normal     = TRUE,
-    random_measurement = TRUE,
-    engine_label       = fn_name,
-    result_class       = "rLMMindepNormalGamma_reg_estimated_vcov",
     cl                 = cl
   )
 }
