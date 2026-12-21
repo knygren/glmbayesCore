@@ -198,9 +198,6 @@ Theorem~3 at the ICM population start; pilot chain counts likewise.}
 \code{\link{rLMMNormal_reg_known_vcov_iid}}) or
 \code{"TWO_BLOCK_GIBBS"} (two-block Gibbs sweeps, see
 \code{\link{rLMMNormal_reg_known_vcov_two_bg}}).}
-
-\item{gap_tol, mode_gap_max, diag_sweeps, stage_verbose}{Pilot-stage controls for
-per-group residual-dispersion routes (see route docs).}
 }
 \value{
 An object of class \code{c("<route>", "rLMMNormal_reg", "list")}

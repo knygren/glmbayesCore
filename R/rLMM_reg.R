@@ -206,8 +206,6 @@
 #'   Theorem~3 at the ICM population start; pilot chain counts likewise.
 #' @param progbar Show a text progress bar during sampling.
 #' @param verbose Print convergence calibration / ICM lines.
-#' @param gap_tol,mode_gap_max,diag_sweeps,stage_verbose Pilot-stage controls for
-#'   per-group residual-dispersion routes (see route docs).
 #'
 #' @return An object of class \code{c("<route>", "rLMMNormal_reg", "list")}
 #'   (or \code{c("rLMMindepNormalGamma_reg", "list")} for the legacy outer-loop
