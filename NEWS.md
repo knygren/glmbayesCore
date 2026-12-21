@@ -1,5 +1,13 @@
 # glmbayesCore 0.6.0
 
+## Known between-group variances
+
+* `rlmerb()`, `rLMMNormal_reg()`, and `rLMMindepNormalGamma_reg()` require
+  every population component to be `dNormal()`. Estimated between-group
+  variances stay in lmebayesCore. The engines
+  `rLMMNormal_reg_estimated_vcov()` and
+  `rLMMindepNormalGamma_reg_estimated_vcov()` are no longer in this package.
+
 ## Pooled residual dispersion
 
 * Pooled `dGamma()` residual dispersion with known between-group variances
@@ -8,8 +16,7 @@
   coefficients from the exact Gaussian posterior at that `sigma^2`. This
   route reports `m_convergence = 1` and does not run a pilot or apply the
   mixed-model truncation window. Per-group `dGamma_list()` residual
-  dispersion, and any route that estimates a between-group variance, still
-  use the calibrated two-block sweep.
+  dispersion still uses the calibrated two-block sweep.
 
 ## Independent Normal-Gamma sampler
 
@@ -30,8 +37,8 @@
   case. If `options(glmbayesCore.ing_sampler = "envelope")` is set and
   `n_prior > n_w`, the call switches to the default sampler and reports
   the switch with `message()`. The envelope sampler still requires
-  `n_prior <= n_w` when that bound holds. The estimated-variance two-block
-  check `n_prior <= J` is unchanged.
+  `n_prior <= n_w` when that bound holds. The two-block check
+  `n_prior <= J` remains for prior construction.
 
 ## New function
 

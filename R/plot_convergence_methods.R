@@ -52,9 +52,8 @@
 #' *both* the observation dispersion and the Block~2 hyperparameter vcov
 #' fixed (not sampled): \code{rLMMNormal_reg_known_vcov()} (and
 #' \code{rlmerb()}/\code{rglmerb()} routed there) qualify;
-#' \code{rLMMNormal_reg_estimated_vcov()} (vcov estimated),
-#' \code{rLMMindepNormalGamma_reg_*()} (dispersion always estimated per
-#' group), and \code{rGLMM_reg_*()} (non-Gaussian in every real
+#' \code{rLMMindepNormalGamma_reg_known_vcov()} (residual dispersion
+#' estimated), and \code{rGLMM_reg_known_vcov()} (non-Gaussian in every real
 #' \code{glmerb()} call path -- \code{gaussian()} routes to
 #' \code{rLMMNormal_reg_*()}/\code{rLMMindepNormalGamma_reg_*()} instead) do
 #' not. \code{rlmerb()}/\code{rglmerb()} lose the informative

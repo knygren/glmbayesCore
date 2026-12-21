@@ -124,7 +124,7 @@ dGamma_list.Prior_Setup_GLMM <- function(
   ## into window_diagnostics above (shape_ING/rate/disp_lower/disp_upper),
   ## reshaped as named-by-group-level vectors instead of data-frame columns
   ## -- ready to pass straight through as 'prior_list' to
-  ## rLMMindepNormalGamma_reg_known_vcov()/_estimated_vcov() (which now
+  ## rLMMindepNormalGamma_reg_known_vcov() (which now
   ## accept this list argument-name-for-argument-name; note 'mu'/'Sigma' are
   ## deliberately NOT included here: 'mu' is never read by those routes --
   ## each group's mean is always W_j %*% gamma, recomputed every sweep -- and

@@ -6,10 +6,8 @@
 \alias{rLMMNormal_reg_known_vcov}
 \alias{rLMMNormal_reg_known_vcov_iid}
 \alias{rLMMNormal_reg_known_vcov_two_bg}
-\alias{rLMMNormal_reg_estimated_vcov}
 \alias{rLMMindepNormalGamma_reg}
 \alias{rLMMindepNormalGamma_reg_known_vcov}
-\alias{rLMMindepNormalGamma_reg_estimated_vcov}
 \title{Simulation Functions for Linear Mixed Models}
 \usage{
 rLMMNormal_reg(
@@ -82,28 +80,6 @@ rLMMNormal_reg_known_vcov_two_bg(
   verbose = FALSE
 )
 
-rLMMNormal_reg_estimated_vcov(
-  n,
-  y,
-  D,
-  group,
-  W,
-  pfamily_list,
-  dispprior_list,
-  offset = NULL,
-  weights = 1,
-  icm_tol = 1e-10,
-  icm_maxit = 200L,
-  tv_tol = 0.01,
-  progbar = TRUE,
-  verbose = FALSE,
-  gap_tol = 0.0196,
-  mode_gap_max = 1,
-  diag_sweeps = FALSE,
-  stage_verbose = FALSE,
-  sim_method = "DEFAULT"
-)
-
 rLMMindepNormalGamma_reg(
   n,
   y,
@@ -137,27 +113,6 @@ rLMMindepNormalGamma_reg_known_vcov(
   progbar = TRUE,
   verbose = FALSE
 )
-
-rLMMindepNormalGamma_reg_estimated_vcov(
-  n,
-  y,
-  D,
-  group,
-  W,
-  pfamily_list,
-  dispprior_list,
-  offset = NULL,
-  weights = 1,
-  icm_tol = 1e-10,
-  icm_maxit = 200L,
-  tv_tol = 0.01,
-  progbar = TRUE,
-  verbose = FALSE,
-  gap_tol = 0.0196,
-  mode_gap_max = 1,
-  diag_sweeps = FALSE,
-  stage_verbose = FALSE
-)
 }
 \arguments{
 \item{n}{Number of stored draws. If \code{length(n) > 1}, the length is used.}
@@ -187,26 +142,25 @@ one per column of \code{D}; this is \eqn{\mathcal{W}} in \dQuote{Model
 and notation} below: \code{W[[k]]} is \eqn{W_k} and \code{W[[k]][j, ]}
 is the block \eqn{W_{kj}} of \eqn{\mathcal{W}_j}.}
 
-\item{pfamily_list}{Named list of population \code{pfamily} objects. The
-group random-effect prior precision (formerly a separate \code{P}
-argument) is always derived internally from \code{pfamily_list}: one
-\eqn{\tau^2_k} plug-in per component (fixed \code{dispersion} for
-\code{dNormal}, prior mean \eqn{rate/(shape - 1)} for
-\code{dIndependent_Normal_Gamma}), assembled into a diagonal precision
+\item{pfamily_list}{Named list of population \code{pfamily} objects. Every
+component must be \code{dNormal}. The group random-effect prior
+precision (formerly a separate \code{P} argument) is always derived
+internally from \code{pfamily_list}: the fixed \code{dispersion}
+\eqn{\tau^2_k} of each component, assembled into a diagonal precision
 matrix -- this is \eqn{\Psi^{-1}} in \dQuote{Model and notation} below.
 There is no way to supply a precision inconsistent with
-\code{pfamily_list}.}
+\code{pfamily_list}. Estimated between-group variances stay in
+\pkg{lmebayesCore}.}
 
 \item{dispprior_list}{Observation-dispersion prior:
 \code{list(dispersion = sigma2)} for fixed \eqn{\sigma^2} routes
 (\code{sigma2} a single positive scalar, pooled across groups, or -- for
-\code{rLMMNormal_reg}/\code{rLMMNormal_reg_known_vcov}/
-\code{rLMMNormal_reg_estimated_vcov} only -- a numeric vector of length
-\code{nlevels(group)} giving one fixed, known dispersion per group,
-matched to \code{levels(group)} either positionally or by name);
+\code{rLMMNormal_reg}/\code{rLMMNormal_reg_known_vcov} only -- a numeric
+vector of length \code{nlevels(group)} giving one fixed, known
+dispersion per group, matched to \code{levels(group)} either
+positionally or by name);
 \code{dGamma()} fields for legacy \code{rLMMindepNormalGamma_reg}; or,
-for \code{rLMMindepNormalGamma_reg_known_vcov}/
-\code{rLMMindepNormalGamma_reg_estimated_vcov}, one of three shapes for
+for \code{rLMMindepNormalGamma_reg_known_vcov}, one of three shapes for
 the ING observation-dispersion prior: (1) a single
 \code{\link[glmbayesCore]{dGamma}()} pfamily (pooled \eqn{\sigma^2}
 shared across groups) or (2) a named list of \code{dGamma()} pfamilies,
@@ -243,13 +197,7 @@ Theorem~3 at the ICM population start; pilot chain counts likewise.}
 \code{"DEFAULT"} (exact iid draws, see
 \code{\link{rLMMNormal_reg_known_vcov_iid}}) or
 \code{"TWO_BLOCK_GIBBS"} (two-block Gibbs sweeps, see
-\code{\link{rLMMNormal_reg_known_vcov_two_bg}}). Accepted but has no
-effect on \code{rLMMNormal_reg_estimated_vcov} (only \code{TWO_BLOCK_GIBBS}
-is implemented there): kept as a formal purely so callers may pass the
-same argument to either route without branching.}
-
-\item{gap_tol, mode_gap_max, diag_sweeps, stage_verbose}{Pilot-stage controls for
-\code{rLMMNormal_reg_estimated_vcov} and ING estimated routes (see route docs).}
+\code{\link{rLMMNormal_reg_known_vcov_two_bg}}).}
 }
 \value{
 An object of class \code{c("<route>", "rLMMNormal_reg", "list")}
@@ -317,9 +265,9 @@ the draws are exact.
 }
 \section{Functions}{
 \itemize{
-\item \code{rLMMNormal_reg()}: Dispatcher for fixed \eqn{\sigma^2}: routes to
-\code{\link{rLMMNormal_reg_known_vcov}} or
-\code{\link{rLMMNormal_reg_estimated_vcov}} by population \code{pfamily_list}.
+\item \code{rLMMNormal_reg()}: Dispatcher for fixed \eqn{\sigma^2}. Every population
+component must be \code{dNormal}; the call then uses
+\code{\link{rLMMNormal_reg_known_vcov}}.
 
 \item \code{rLMMNormal_reg_known_vcov()}: Fixed \eqn{\sigma^2}; all population components
 \code{dNormal} (known \eqn{\tau^2_k}). Dispatches on \code{sim_method}:
@@ -328,8 +276,7 @@ posterior via \code{\link{rLMMNormal_reg_known_vcov_iid}} (no Gibbs
 sweeps, no burn-in, no autocorrelation between draws);
 \code{"TWO_BLOCK_GIBBS"} runs
 \code{\link{rLMMNormal_reg_known_vcov_two_bg}} instead (two-block Gibbs
-with Theorem~3 rate calibration -- the only option available for
-\code{rLMMNormal_reg_estimated_vcov} and the GLMM routes).
+with Theorem~3 rate calibration).
 
 \item \code{rLMMNormal_reg_known_vcov_iid()}: Fixed \eqn{\sigma^2}; all population components
 \code{dNormal}; exact iid draws from the closed-form multivariate-normal
@@ -342,17 +289,10 @@ posterior via \code{\link{rLMMNormal_joint_iid}}
 two-block Gibbs sweeps (\code{sim_method = "TWO_BLOCK_GIBBS"} route of
 \code{\link{rLMMNormal_reg_known_vcov}}).
 
-\item \code{rLMMNormal_reg_estimated_vcov()}: Fixed \eqn{\sigma^2}; ING population components
-(estimated \eqn{\tau^2_k}). Optional pilot stage; conservative
-\code{disp_lower} rate bound. \code{sim_method} is accepted but has no
-effect: variance components are estimated here, so the joint posterior
-is not exactly Gaussian and only two-block Gibbs sampling is
-implemented.
-
 \item \code{rLMMindepNormalGamma_reg()}: Legacy outer-loop sampler: draws \eqn{\sigma^2} via
 \code{\link[glmbayesCore]{rGamma_reg}}, then calls \code{\link{rLMMNormal_reg}} each
-replicate. Prefer \code{\link{rLMMindepNormalGamma_reg_known_vcov}} or
-\code{\link{rLMMindepNormalGamma_reg_estimated_vcov}} for the ING
+replicate. Every population component must be \code{dNormal}. Prefer
+\code{\link{rLMMindepNormalGamma_reg_known_vcov}} for the ING
 observation-dispersion path used by \code{\link{rlmerb}}.
 
 \item \code{rLMMindepNormalGamma_reg_known_vcov()}: Random \eqn{\sigma^2} with all population components
@@ -363,12 +303,6 @@ A per-group \code{dGamma_list()} prior stays on the calibrated
 two-block sweep. Used by \code{\link{rlmerb}} when
 \code{group.dispersion} is \code{dGamma()} / \code{dGamma_list()} and
 population priors are all \code{dNormal}.
-
-\item \code{rLMMindepNormalGamma_reg_estimated_vcov()}: Random \eqn{\sigma^2} (pooled or per-group ING
-observation prior, drawn jointly with group coefficients); ING population
-components. Pilot/UB calibration via the sweep-outer sampler. Default path
-for \code{\link{rlmerb}} with \code{dGamma()} / \code{dGamma_list()}
-\code{group.dispersion} and ING population priors.
 
 }}
 \section{Model and notation}{
@@ -457,19 +391,16 @@ Supplying a positive scalar (or one value per group) treats it as
 \code{\link[glmbayesCore]{dGamma}()} prior --- one pooled, or a
 \code{\link{dGamma_list}} with one per group --- \strong{estimates} it.
 
-\strong{2. Are the between-group variances \eqn{\tau^2_k} known or
-estimated?} A \code{dNormal} component treats \eqn{\tau^2_k} as
-\strong{known}; a single \code{dIndependent_Normal_Gamma} component
-anywhere in \code{pfamily_list} makes that variance a parameter to be
-\strong{estimated}.
+\strong{2. Are the between-group variances \eqn{\tau^2_k} known?}
+Every population component must be \code{dNormal}, which treats
+\eqn{\tau^2_k} as known. A component that is not \code{dNormal} is
+rejected. Estimated between-group variances stay in \pkg{lmebayesCore}.
 
-The cross of the two selects one of four engines:
-\tabular{lll}{
-\strong{\eqn{\sigma^2}} \tab \strong{\eqn{\tau^2_k}} \tab \strong{Engine} \cr
-known \tab all known \tab \code{rLMMNormal_reg_known_vcov} \cr
-known \tab any estimated \tab \code{rLMMNormal_reg_estimated_vcov} \cr
-estimated \tab all known \tab \code{rLMMindepNormalGamma_reg_known_vcov} \cr
-estimated \tab any estimated \tab \code{rLMMindepNormalGamma_reg_estimated_vcov} \cr
+Residual dispersion then selects the engine:
+\tabular{ll}{
+\strong{\eqn{\sigma^2}} \tab \strong{Engine} \cr
+known \tab \code{rLMMNormal_reg_known_vcov} \cr
+estimated \tab \code{rLMMindepNormalGamma_reg_known_vcov} \cr
 }
 
 The consequence that shows up in the output is exactness. When both
@@ -480,8 +411,8 @@ draws are exact, \code{popef.mode} is the true posterior \emph{mean}, and
 draws are also independent: \eqn{\sigma^2} is drawn from its marginal
 posterior on \eqn{(0, \infty)} and the coefficients are then drawn from
 the exact Gaussian posterior at that \eqn{\sigma^2}. That route also
-reports \code{m_convergence = 1} and runs no pilot. Any other estimated
-variance leaves a non-Gaussian target that is sampled by the final
+reports \code{m_convergence = 1} and runs no pilot. Per-group residual
+dispersion leaves a non-Gaussian target that is sampled by the final
 sweep of a calibrated chain, with a short pilot stage first.
 
 \code{sim_method} is therefore meaningful only in the fully-known case,

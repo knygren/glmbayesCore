@@ -27,7 +27,8 @@ Part 4 (Core-20 through Core-20-S04) builds the design and the priors.
 Part 5 is the sampler that consumes them. `lmerb()` and `rlmerb()` are still
 in **lmebayes** / **lmebayesCore**. The matrix engines they call
 (`rLMMNormal_reg()`, `rLMMindepNormalGamma_reg()`, `rLMMNormal_joint_iid()`,
-and the known-variance and estimated-variance routes) are in this package.
+and the known-variance routes) are in this package. Estimated
+between-group variances stay in **lmebayesCore**.
 
 Block 1 is the within-group update (the group coefficients \(b\) and, when
 it is random, \(\sigma^2\)). Block 2 is the population update (\(\gamma\) and
@@ -71,10 +72,6 @@ rLMMNormal_reg
                 .two_block_tau2_start_from_pfamily
                 .rLMM_format_sweep_out
                 .lmebayes_assemble_reg_result
-    rLMMNormal_reg_estimated_vcov                     sim_method accepted; Gibbs only
-        .rLMMNormal_reg_run_with_pilot
-            rGLMM_sweep
-            .lmebayes_assemble_reg_result
 
 rLMMNormal_joint_iid
     .two_block_measurement_prior_list
@@ -95,7 +92,6 @@ rLMMindepNormalGamma_reg                              legacy outer loop
     .lmebayes_assemble_reg_result
 
 rLMMindepNormalGamma_reg_known_vcov                   rlmerb route, all dNormal
-rLMMindepNormalGamma_reg_estimated_vcov               rlmerb route, some ING
     .rLMM_validate_ing_measurement_prior_list
         .rLMM_ing_measurement_prior_from_dGamma_pooled
         .rLMM_ing_measurement_prior_from_dGamma_group
@@ -128,7 +124,8 @@ rLMMindepNormalGamma_reg_estimated_vcov               rlmerb route, some ING
 
 `sim_method = "DEFAULT"` on a fully Gaussian model with fixed variance
 components draws independent replicates from the exact normal posterior.
-Every estimated-variance route uses `rGLMM_sweep()`.
+Per-group residual dispersion, with every population component `dNormal`,
+uses `rGLMM_sweep()`.
 
 ## 2. The sweep
 
@@ -183,14 +180,10 @@ dimnames on the group-coefficient array after each groups update.
 |------|-------------------|
 | `R/rGLMM_sweep.R` | `rGLMM_sweep()` |
 | `R/two_block_batch_gibbs.R` | Batch state, groups update, population dispatch, snapshots |
-| `R/two_block_lmm_staged_sweep_outer.R` | `.rLMMNormal_reg_run_with_pilot()`, `.rLMM_format_sweep_out()` |
+| `R/two_block_lmm_staged_sweep_outer.R` | `.rLMM_format_sweep_out()` |
 | `R/build_mu_all.R` | `build_mu_all()`, `build_mu_all_r()`, `.lmerb_validate_design()` |
 | `R/rcpp_wrappers_two_block.R` | `.two_block_build_mu_all_cpp()`, `.two_block_block2_one_chain_cpp()` |
 | `R/two_block_sweep_history.R` | History object and `print.two_block_sweep_history()` |
-
-`.rLMMNormal_reg_run_with_pilot()` is the estimated-variance wrapper: an
-optional pilot stage, then a main `rGLMM_sweep()`, then
-`.rLMM_format_sweep_out()`.
 
 ### Sweep history
 

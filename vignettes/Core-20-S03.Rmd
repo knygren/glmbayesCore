@@ -61,7 +61,7 @@ For a `Prior_Setup_GLMM` object, component \(k\) is built from
 | `ptypes[k]` | Constructor call | Effect in the sampler |
 |-------------|------------------|-----------------------|
 | `"dNormal"` | `dNormal(mu, Sigma, dispersion = tau2_k)` | \(\tau^2_k\) fixed at the calibrated centre |
-| `"dIndependent_Normal_Gamma"` | `dIndependent_Normal_Gamma(mu, Sigma, shape, rate, disp_lower, disp_upper)` | \(\tau^2_k\) also sampled, with a truncated Gamma prior on \(1/\tau^2_k\) |
+| `"dIndependent_Normal_Gamma"` | `dIndependent_Normal_Gamma(mu, Sigma, shape, rate, disp_lower, disp_upper)` | Prior that samples \(\tau^2_k\). Mixed-model samplers in this package reject it; estimated between-group variances stay in **lmebayesCore**. |
 
 The independent Normal–Gamma choice requires \(n_0 \le J\)
 (`pop.dispersion.nprior` at most the number of groups, or equivalently

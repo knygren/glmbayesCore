@@ -63,11 +63,11 @@ works when \code{group} is passed as a bare variable (e.g.
 \item{W}{Named list of group-level design matrices (\code{J x q_k}),
 one per column of \code{D}.}
 
-\item{pfamily_list}{Named list of population \code{pfamily} objects. One
-\eqn{\tau^2_k} plug-in per component (fixed \code{dispersion} for
-\code{dNormal}, prior mean \eqn{rate/(shape - 1)} for
-\code{dIndependent_Normal_Gamma}) is assembled into the diagonal group
-random-effect prior precision.}
+\item{pfamily_list}{Named list of population \code{pfamily} objects. Every
+component must be \code{dNormal}. The fixed \code{dispersion}
+\eqn{\tau^2_k} of each component is assembled into the diagonal group
+random-effect prior precision. Estimated between-group variances stay
+in \pkg{lmebayesCore}.}
 
 \item{dispprior_list}{Observation-dispersion prior container:
 \code{dispersion} (required for \code{gaussian()}), optional \code{ddef}.
@@ -129,8 +129,7 @@ starts at the mode; otherwise the pilot stays on the Theorem~3 schedule. In
 sweep) the group likelihood in both stages is raised to the power
 \code{1 - rwt}; for Poisson, binomial and Gamma the ridge term at the
 posterior mode is added to the group prior.
-\code{rwt} must be below 1 there. \code{rGLMM_reg_estimated_vcov}
-leaves the likelihood unchanged. For a non-Gaussian family the weight
+\code{rwt} must be below 1 there. For a non-Gaussian family the weight
 is raised above this value when \code{lambda*_ridge} at it exceeds
 \code{rwt_lambda_max}, up to option \code{glmbayesCore.rwt_max}
 (default \code{0.5}).}

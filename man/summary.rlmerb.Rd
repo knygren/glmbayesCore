@@ -44,10 +44,12 @@ list of matrices \code{coefficients0} (\code{Prior Mean},
 The same three tables stacked across components, with rows named
 \code{component::parameter}.}
 \item{tau2_prior_overview, tau2_overview, tau2_percentiles_overview}{
-Block~2 variance components \eqn{\tau^2_k}{tau^2_k}: prior family and
-moments against the \code{lmer} estimate, posterior summaries, and
-posterior percentiles. A \code{Residual} row for the observation
-variance \eqn{\sigma^2}{sigma^2} is appended when it is pooled.}
+Block~2 variance components \eqn{\tau^2_k}{tau^2_k}. In this package
+every population component is \code{dNormal}, so these values are
+the known variances. The prior overview compares them with the
+\code{lmer} estimate. A \code{Residual} row for the observation
+variance \eqn{\sigma^2}{sigma^2} is appended when it is pooled.
+Estimated between-group variances stay in \pkg{lmebayesCore}.}
 \item{sigma2_group_overview}{Per-group \eqn{\sigma^2}{sigma^2} table when
 the measurement dispersion is per-group, otherwise \code{NULL}.}
 \item{groupef_overview}{Distribution of the Block~1 posterior modes
@@ -55,7 +57,8 @@ across groups, per component.}
 \item{groupef_groups}{Per-group detail for the levels named in
 \code{groups}, or \code{NULL}.}
 \item{any_non_normal}{\code{TRUE} when any Block~2 component uses a
-non-\code{dNormal} prior.}
+non-\code{dNormal} prior. Mixed-model fits from this package keep
+this \code{FALSE}.}
 \item{ridge_weights, weighting}{For an \code{rglmerb} fit summarized with
 importance weights (see \code{\link{summary.rglmerb}}): the weighting
 mode (\code{"psis"}, \code{"raw"}

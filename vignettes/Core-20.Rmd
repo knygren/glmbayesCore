@@ -91,7 +91,9 @@ functions, `lmerb_posterior_mean()`) are documented in
 update and independent-block envelopes in
 `vignette("Core-26", package = "glmbayesCore")`. The matrix engines
 (`rLMMNormal_reg()`, `rLMMindepNormalGamma_reg()`, `rLMMNormal_joint_iid()`)
-are in this package. `rlmerb()`, `rglmerb()`, and `rGLMM_reg*()` are still
+are in this package, and they require every population component to be
+`dNormal()`. Estimated between-group variances stay in **lmebayesCore**.
+`rlmerb()`, `rglmerb()`, and `rGLMM_reg*()` are still
 in **lmebayesCore**.
 
 ## 2. The two-block structure
@@ -161,6 +163,8 @@ Prior_Setup_GLMM()                                            [S02]
 
 pfamily_list(<Prior_Setup_GLMM>)                              [S03]
  └─ dNormal() / dIndependent_Normal_Gamma()   one per RE coefficient
+    Mixed-model samplers in this package require dNormal().
+    Estimated between-group variances stay in lmebayesCore.
 dGamma_list(<Prior_Setup_GLMM>)                               [S03]
  └─ dGamma()                                  one per group
 

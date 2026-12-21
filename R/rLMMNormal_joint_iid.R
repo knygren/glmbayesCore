@@ -149,9 +149,8 @@ rLMMNormal_joint_iid <- function(
   if (!pf_summary$all_dNormal) {
     stop(
       "rLMMNormal_joint_iid(): all Block~2 components must be dNormal() ",
-      "(known/fixed variance components). Use ",
-      "rLMMNormal_reg_estimated_vcov() when a component is ",
-      "dIndependent_Normal_Gamma().",
+      "(known/fixed variance components). ",
+      "Estimated between-group variances stay in lmebayesCore.",
       call. = FALSE
     )
   }

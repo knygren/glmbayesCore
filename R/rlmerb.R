@@ -63,11 +63,10 @@
 #'     \eqn{\mathcal{W}_j}. It also reports whether the data can identify
 #'     the model at all (lmebayesCore vignette Chapter-B08).}
 #'   \item{\code{pfamily_list}}{The prior on the population level, one
-#'     component per random-effect coefficient. This is where you declare
-#'     whether the between-group variance \eqn{\tau^2_k} is
-#'     \strong{known} (\code{dNormal}, treating the supplied dispersion as
-#'     fixed) or \strong{estimated} (\code{dIndependent_Normal_Gamma},
-#'     placing a Gamma prior on the precision \eqn{1/\tau^2_k}).}
+#'     component per random-effect coefficient. Every component must be
+#'     \code{dNormal}, which treats the between-group variance
+#'     \eqn{\tau^2_k} as known. Estimated between-group variances stay in
+#'     \pkg{lmebayesCore}.}
 #'   \item{\code{dispprior_list}}{The prior on the residual variance
 #'     \eqn{\sigma^2}: a fixed value (scalar, or one per group), a single
 #'     \code{\link[glmbayesCore]{dGamma}()} to estimate one pooled
@@ -167,13 +166,13 @@
 #'   used for convergence calibration. Default \code{0.01}.
 #'   Inner Gibbs sweeps per stored draw are derived from Theorem~3.
 #'   Ignored when \code{simulate = FALSE}.
-#' @param gap_tol Legacy mode--mean gap tolerance for the pilot stage when
-#'   any population component uses \code{dIndependent_Normal_Gamma} and
-#'   \code{tv_tol} is \code{NULL}. Ignored for all-\code{dNormal} models.
+#' @param gap_tol Legacy mode--mean gap tolerance for the pilot stage.
+#'   Ignored when every population component is \code{dNormal} and residual
+#'   dispersion is fixed or one pooled \code{dGamma()} prior.
 #'   Ignored when \code{simulate = FALSE}.
-#' @param mode_gap_max Pilot inner-sweep calibration for ING population models
-#'   (default \code{1.0}). Ignored for all-\code{dNormal} models.
-#'   Ignored when \code{simulate = FALSE}.
+#' @param mode_gap_max Pilot inner-sweep calibration
+#'   (default \code{1.0}). Used when residual dispersion is a per-group
+#'   \code{dGamma_list()} prior. Ignored when \code{simulate = FALSE}.
 #' @param progbar Logical. Show a text progress bar during sampling.
 #'   Default \code{TRUE}. Ignored when \code{simulate = FALSE}.
 #' @param verbose Logical. Print the reference-vs-ICM table and the convergence
@@ -181,7 +180,7 @@
 #' @param print_icm_table Logical. When \code{FALSE}, skip the reference-vs-ICM
 #'   table. The convergence calibration line from the Core sampler still follows
 #'   \code{verbose}. Default \code{TRUE}.
-#' @param diag_sweeps Diagnostic flag for ING population models with a pilot stage.
+#' @param diag_sweeps Diagnostic flag for routes that run a pilot stage.
 #'   When \code{TRUE}, auto-print one combined population chain-mean table per
 #'   stage when each stage finishes; \code{sweep_history} is always stored on
 #'   the fit. Default \code{FALSE}. Ignored when \code{simulate = FALSE}.
@@ -192,13 +191,13 @@
 #'   draws directly from the exact multivariate-normal posterior via
 #'   \code{\link{rLMMNormal_reg_known_vcov_iid}} (no Gibbs sweeps, no
 #'   burn-in); \code{"TWO_BLOCK_GIBBS"} forces two-block Gibbs sampling
-#'   (\code{\link{rLMMNormal_reg_known_vcov_two_bg}}) instead. Every other
-#'   route (\code{dGamma()}/\code{dIndependent_Normal_Gamma} components,
-#'   variance components estimated, including per-group \code{dGamma_list()}
-#'   residual dispersion) only supports two-block Gibbs, so both
-#'   values behave identically there. Pooled \code{dGamma()} residual
+#'   (\code{\link{rLMMNormal_reg_known_vcov_two_bg}}) instead. Per-group
+#'   \code{dGamma_list()} residual dispersion only supports two-block Gibbs,
+#'   so both values behave identically there. Pooled \code{dGamma()} residual
 #'   dispersion with all \code{dNormal} population priors uses the
 #'   independent marginal sampler and ignores \code{sim_method}.
+#'   Every population component must be \code{dNormal}. Estimated
+#'   between-group variances stay in \pkg{lmebayesCore}.
 #'   Ignored when \code{simulate = FALSE}.
 #' @param simulate Logical (default \code{TRUE}). When \code{TRUE}, draw
 #'   posterior samples. When \code{FALSE}, return point estimates only via
@@ -233,9 +232,9 @@
 #'   \strong{Variance components}:
 #'   \describe{
 #'     \item{\code{popef.dispersion}}{\code{n} \eqn{\times p_{re}} matrix of
-#'       between-group variance draws \eqn{\tau^2_k}. Constant down a column
-#'       for a \code{dNormal} component (the value was treated as known);
-#'       varying for an \code{dIndependent_Normal_Gamma} component.
+#'       between-group variance draws \eqn{\tau^2_k}. Constant down a column,
+#'       because every population component is \code{dNormal} and the value
+#'       was treated as known.
 #'       \code{popef.dispersion.mean} is the column mean.}
 #'     \item{\code{group.dispersion}}{Residual variance \eqn{\sigma^2}: a
 #'       fixed scalar or per-group vector, or draws when a \code{dGamma}
@@ -264,9 +263,7 @@
 #'   \code{NULL} and only the mode fields are populated.
 #' @seealso \code{rglmerb()} in \pkg{lmebayesCore}, \code{\link{rlmerb_point}},
 #'   \code{\link{rLMMNormal_reg_known_vcov}},
-#'   \code{\link{rLMMNormal_reg_estimated_vcov}},
 #'   \code{\link{rLMMindepNormalGamma_reg_known_vcov}},
-#'   \code{\link{rLMMindepNormalGamma_reg_estimated_vcov}},
 #'   \code{\link{Prior_Setup_GLMM}},
 #'   \code{\link[glmbayesCore]{rlmb}}
 #' @example inst/examples/Ex_rlmerb.R
@@ -343,6 +340,14 @@ rlmerb <- function(
   disp_info <- prep$disp_info
   re_names <- prep$re_names
   block1_prior <- prep$block1_prior
+
+  if (isTRUE(prior$any_non_normal)) {
+    stop(
+      "rlmerb(): all population components must be dNormal(); ",
+      "estimated between-group variances stay in lmebayesCore.",
+      call. = FALSE
+    )
+  }
 
   if (!is.numeric(tv_tol) || length(tv_tol) != 1L ||
       !is.finite(tv_tol) || tv_tol <= 0 || tv_tol >= 1) {

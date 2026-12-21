@@ -38,9 +38,8 @@ export.}
 
 \item{progbar, verbose}{Passed through to the routed export.}
 
-\item{gap_tol, mode_gap_max, diag_sweeps}{Pilot-stage controls, added to the
-argument list only when \code{prior$any_non_normal} is \code{TRUE}
-(i.e. an ING route).}
+\item{gap_tol, mode_gap_max, diag_sweeps}{Pilot-stage controls. They are
+not added for a known-variance \code{dNormal} population prior.}
 
 \item{sim_method}{Sampling engine (\code{"DEFAULT"} or
 \code{"TWO_BLOCK_GIBBS"}), added to the argument list only on the
@@ -79,15 +78,11 @@ from \code{.lmebayes_ing_measurement_prior_list_group()}.}
 \item{\code{progbar}, \code{verbose}}{The \code{progbar}/\code{verbose}
 arguments, unchanged.}
 \item{\code{gap_tol}, \code{mode_gap_max}, \code{diag_sweeps},
-\code{stage_verbose}}{Present \strong{only} when
-\code{prior$any_non_normal} is \code{TRUE} (an ING/estimated-vcov
-route that needs a pilot chain): the \code{gap_tol}/
-\code{mode_gap_max}/\code{diag_sweeps} arguments unchanged, and
-\code{stage_verbose} set to \code{verbose}. Absent for
-\code{"none"}/\code{"fixed"}/\code{"fixed_vector"} dispersion
-modes.}
-\item{\code{sim_method}}{Present \strong{only} when
-\code{prior$any_non_normal} is \code{FALSE} \emph{and}
+\code{stage_verbose}}{Absent on the known-variance routes this
+package runs. A population component that is not \code{dNormal}
+is rejected before this helper builds an argument list.}
+\item{\code{sim_method}}{Present \strong{only} when every population
+component is \code{dNormal} \emph{and}
 \code{disp_info$mode} is not \code{"gamma"}/\code{"gamma_list"}
 (i.e. only on the route that resolves to
 \code{\link{rLMMNormal_reg_known_vcov}}, the only export with a
@@ -103,13 +98,14 @@ returned by \code{.priors_from_pfamily_list} + \code{disp_info}
 (from \code{.lmebayes_resolve_group_dispersion()}) into the flat,
 named argument list passed via \code{do.call()} to whichever
 \code{rLMM_reg} export \code{.lmebayes_reg_route_fn()} resolves to. There
-are exactly four possible targets, chosen by \code{disp_info$mode} and
-\code{prior$any_non_normal}: \code{\link{rLMMNormal_reg_known_vcov}},
-\code{rLMMNormal_reg_estimated_vcov}, \code{rLMMindepNormalGamma_reg_known_vcov},
-or \code{rLMMindepNormalGamma_reg_estimated_vcov} (the actual dispatch
-happens one level up, in \code{.lmebayes_run_lmm_engine()} via
-\code{.lmebayes_reg_route_key()}/\code{.lmebayes_reg_route_fn()} --
-this function only builds the argument list, it does not pick the route).
+are two known-variance targets, chosen by \code{disp_info$mode}:
+\code{\link{rLMMNormal_reg_known_vcov}} or
+\code{\link{rLMMindepNormalGamma_reg_known_vcov}}. A population component
+that is not \code{dNormal} is rejected before this helper runs.
+The actual dispatch happens one level up, in
+\code{.lmebayes_run_lmm_engine()} via
+\code{.lmebayes_reg_route_key()}/\code{.lmebayes_reg_route_fn()}.
+This function only builds the argument list; it does not pick the route.
 }
 \details{
 Concretely, this function does three things:
@@ -129,12 +125,11 @@ whose \emph{shape} depends on \code{disp_info$mode}: a plain known
 (built by \code{.lmebayes_ing_measurement_prior_list()}/
 \code{.lmebayes_ing_measurement_prior_list_group()}) for
 \code{"gamma"}/\code{"gamma_list"}.
-\item Conditionally adds route-specific controls: pilot-stage controls
-(\code{gap_tol}, \code{mode_gap_max}, \code{diag_sweeps},
-\code{stage_verbose}) when \code{prior$any_non_normal} is
-\code{TRUE} (an ING route, which needs a pilot chain), or
-\code{sim_method} when the route is fixed \emph{and} known-vcov
-(the only route with more than one sampling engine).
+\item Conditionally adds route-specific controls: \code{sim_method}
+when residual dispersion is fixed and every population component is
+\code{dNormal} (the only route with more than one sampling engine).
+A population component that is not \code{dNormal} is rejected before
+this helper runs.
 }
 It currently combines all of the above (base argument assembly,
 route-specific \code{dispprior_list} branching, and conditional pilot-stage/

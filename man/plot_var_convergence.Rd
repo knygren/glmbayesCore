@@ -99,12 +99,9 @@ plot_var_convergence(hist, ...)
 \code{\link{print.two_block_sweep_history}}). For \code{whitened = TRUE},
 \code{hist} must also carry \code{cov_by_sweep}/\code{coef_index}, which
 are only populated by sweeps-outer/chains-inner engines -- i.e. every
-engine driven by \code{\link{rGLMM_sweep}}: the \verb{_run_with_pilot()}
-family (\code{rLMMNormal_reg_estimated_vcov()},
-\code{rLMMindepNormalGamma_reg_known_vcov()},
-\code{rLMMindepNormalGamma_reg_estimated_vcov()}) and, as of the
-\code{rGLMM_sweep()}-based rewrite of its engine,
-\code{rLMMNormal_reg_known_vcov(sim_method = "TWO_BLOCK_GIBBS")} as well.}
+engine driven by \code{\link{rGLMM_sweep}}:
+\code{rLMMindepNormalGamma_reg_known_vcov()} and
+\code{rLMMNormal_reg_known_vcov(sim_method = "TWO_BLOCK_GIBBS")}.}
 
 \item{...}{Passed to methods (e.g. \code{coef_focus}, \code{design},
 \code{whitened}, \code{n_chains}, ...; see below). Ignored by
@@ -120,10 +117,11 @@ fixed-effects/hyperparameter series described above. \code{"precision"}
 instead plots the estimated random-effects \emph{precision}
 (\eqn{1/\tau^2_k}, i.e. the diagonal of \eqn{\Sigma_{ranef}^{-1}}) for
 every ING (\code{dIndependent_Normal_Gamma}) Block~2 component --
-requires \code{hist$disp_table} (populated whenever at least one
-Block~2 component has an estimated, not fixed, variance -- see
-\code{fit$any_non_normal}); errors if that is empty (e.g. a
-known-vcov fit) or if \code{whitened = TRUE} (only the cross-chain
+requires \code{hist$disp_table}. glmbayesCore mixed-model fits keep
+every population component \code{dNormal}, so this component is empty
+there. Estimated between-group variances stay in \pkg{lmebayesCore}.
+Errors if \code{disp_table} is empty or if \code{whitened = TRUE}
+(only the cross-chain
 \emph{variance} of each component's precision is captured so far, not
 its covariance with other components/fixed effects, so whitening is
 not yet possible -- see \code{inst/BLOCK_GIBBS_ERGODICITY.md} for the
@@ -144,8 +142,8 @@ reference covariance is resolved automatically via
 \code{\link{lmerb_posterior_covariance}} and used as the denominator --
 this is not an opt-in toggle, it is used whenever the ingredients for it
 exist. Only valid when dispersion and the RE variance-covariance are
-both fixed (not sampled). When omitted (the only option for estimated
-dispersion or estimated-vcov models), the denominator falls back to the
+both fixed (not sampled). When omitted (the option for estimated
+residual dispersion), the denominator falls back to the
 empirical last-sweep cross-chain variance/covariance ("Var_final").}
 
 \item{whitened}{When \code{FALSE} (default), plots \code{Var(l) / Var_ref}
@@ -360,7 +358,7 @@ which requires at least one ING Block 2 component.
 supplied from the fitted object that produced it: for the main-stage
 history (\code{fit$sweep_history}) use \code{nrow(fit$popef[[k]])} for
 any RE component \code{k} (all have the same number of rows, the \code{n}
-passed to the \verb{_run_with_pilot()} call); for the pilot-stage history
+passed to the sampler call); for the pilot-stage history
 (\code{fit$pilot$draws$sweep_history}) use \code{fit$pilot$n}.
 }
 }

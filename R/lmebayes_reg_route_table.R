@@ -1,25 +1,24 @@
 ## Routing table for the matrix engines rlmerb() and known-variance rglmerb() call.
-## Estimated-variance GLMM routes stay in lmebayesCore.
+## Estimated between-group variances stay in lmebayesCore.
 
 #' Route key for REG_ROUTE_TABLE lookup
 #' @noRd
 .lmebayes_reg_route_key <- function(family, disp_mode, any_non_normal) {
   is_gaussian <- is.null(family) || identical(family$family, "gaussian")
-  est_suffix <- if (isTRUE(any_non_normal)) "estimated" else "known"
+  if (isTRUE(any_non_normal)) {
+    stop(
+      "All population components must be dNormal(); ",
+      "estimated between-group variances stay in lmebayesCore.",
+      call. = FALSE
+    )
+  }
   if (!is_gaussian) {
-    if (isTRUE(any_non_normal)) {
-      stop(
-        "Non-Gaussian models with estimated between-group variances ",
-        "stay in lmebayesCore.",
-        call. = FALSE
-      )
-    }
     return("glmm_known")
   }
   if (disp_mode %in% c("gamma", "gamma_list")) {
-    paste0("lmm_gamma_", est_suffix)
+    "lmm_gamma_known"
   } else {
-    paste0("lmm_fixed_", est_suffix)
+    "lmm_fixed_known"
   }
 }
 
@@ -31,19 +30,9 @@ REG_ROUTE_TABLE <- list(
     needs_pilot       = FALSE,
     draw_engine_label = "rGLMM_sweep"
   ),
-  lmm_fixed_estimated = list(
-    export            = "rLMMNormal_reg_estimated_vcov",
-    needs_pilot       = TRUE,
-    draw_engine_label = "rGLMM_sweep"
-  ),
   lmm_gamma_known = list(
     export            = "rLMMindepNormalGamma_reg_known_vcov",
     needs_pilot       = FALSE,
-    draw_engine_label = "rGLMM_sweep"
-  ),
-  lmm_gamma_estimated = list(
-    export            = "rLMMindepNormalGamma_reg_estimated_vcov",
-    needs_pilot       = TRUE,
     draw_engine_label = "rGLMM_sweep"
   ),
   glmm_known = list(
