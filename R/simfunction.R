@@ -146,7 +146,11 @@
 #'   that precision (see vignette
 #'   \insertCite{glmbayesIndNormGammaVignette}{glmbayesCore}).
 #'   \code{options(glmbayesCore.ing_sampler = "envelope")} selects the earlier
-#'   multivariate envelope sampler. \code{options(glmbayesCore.ing_truncate)}
+#'   multivariate envelope sampler. The envelope sampler requires the implied
+#'   prior sample size \code{n_prior} to be at most \code{n_w = sum(weights)}.
+#'   If that option is set and \code{n_prior > n_w}, the call uses the default
+#'   precision sampler and reports the switch with \code{message()}.
+#'   \code{options(glmbayesCore.ing_truncate)}
 #'   selects \code{"package"}, \code{"caller"}, or \code{"none"}. The default
 #'   package window follows \code{prior_list$max_disp_perc}: the default
 #'   value \code{1} uses the full support \eqn{(0, \infty)}, and a value
@@ -1241,25 +1245,6 @@ rBeta_reg <- function(
   stopifnot(nrow(x) == length(y))
   stopifnot(length(mu) == ncol(x))
   
-  ## Prior-vs-data balance guard. The dispersion envelope caps the log-tilt
-  ## at n_w/2 (the data contribution to shape2; see Remark 4.1.3 of the ING
-  ## vignette), which presumes a likelihood-dominated regime. Under the
-  ## Prior_Setup ING calibration shape = (n_prior + 1 + p)/2, so the implied
-  ## effective prior sample size must not exceed the weighted observation
-  ## count n_w = sum(wt) (equivalently pwt <= 0.5).
-  if (!is.null(shape)) {
-    .ing_stop_if_prior_exceeds_data(
-      shape       = shape,
-      p           = ncol(x),
-      n_w         = sum(wt),
-      detail      = paste0(
-        "the data supply only n_w = sum(weights) = ",
-        signif(sum(wt), 4)
-      ),
-      limit_label = "n_w"
-    )
-  }
-  
   # Reconstruct P from Sigma and enforce SPD
   R    <- chol(Sigma)
   Pinv <- chol2inv(R)
@@ -1294,6 +1279,23 @@ rBeta_reg <- function(
   )
 
   choice <- .ing_sampler_choice()
+  ## The envelope sampler still requires n_prior <= n_w. The default
+  ## precision sampler does not. An envelope request with a larger implied
+  ## prior sample size uses that default sampler instead.
+  if (!is.null(shape) && identical(choice$sampler, "envelope")) {
+    n_w <- sum(wt)
+    n_prior_implied <- .ing_n_prior_from_shape(shape, ncol(x))
+    if (n_prior_implied > n_w) {
+      message(
+        "The envelope sampler requires n_prior <= n_w. ",
+        "This prior implies n_prior = ", signif(n_prior_implied, 4),
+        ", but the data supply only n_w = sum(weights) = ",
+        signif(n_w, 4),
+        ". This call uses the default precision sampler."
+      )
+      choice$sampler <- "phi1d"
+    }
+  }
   if (identical(choice$sampler, "envelope") && identical(choice$truncate, "none")) {
     stop(
       "The envelope sampler needs a finite dispersion window; ",

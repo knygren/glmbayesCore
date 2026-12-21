@@ -304,3 +304,59 @@ test_that("rindepNormalGamma_reg defaults to phi1d and keeps the envelope option
   expect_true(any(grepl("sampler = phi1d", one_msg, fixed = TRUE)))
   expect_equal(nrow(fit_one$coefficients), 1L)
 })
+
+test_that("rindepNormalGamma_reg uses phi1d when the prior exceeds the data", {
+  set.seed(1)
+  n <- 8L
+  x <- cbind(1, rnorm(n))
+  y <- rnorm(n)
+  ## shape = 8 and p = 2 imply n_prior = 13, above n_w = 8.
+  prior_list <- dIndependent_Normal_Gamma(
+    mu = c(0, 0), Sigma = diag(2), shape = 8, rate = 2
+  )$prior_list
+  old <- options(
+    glmbayesCore.ing_sampler = NULL,
+    glmbayesCore.ing_truncate = NULL
+  )
+  on.exit(options(old), add = TRUE)
+
+  default_msg <- character()
+  withCallingHandlers(
+    fit_default <- rindepNormalGamma_reg(
+      n = 12L, y = y, x = x, prior_list = prior_list,
+      use_parallel = FALSE, verbose = FALSE, progbar = FALSE
+    ),
+    message = function(m) {
+      default_msg <<- c(default_msg, conditionMessage(m))
+      invokeRestart("muffleMessage")
+    }
+  )
+  expect_false(any(grepl("envelope sampler requires", default_msg, fixed = TRUE)))
+  expect_equal(nrow(fit_default$coefficients), 12L)
+  expect_true(all(is.finite(fit_default$dispersion)))
+  expect_equal(fit_default$sim_bounds$low, 0)
+  expect_equal(fit_default$sim_bounds$upp, Inf)
+
+  options(glmbayesCore.ing_sampler = "envelope")
+  envelope_msg <- character()
+  withCallingHandlers(
+    fit_env <- rindepNormalGamma_reg(
+      n = 12L, y = y, x = x, prior_list = prior_list,
+      use_parallel = FALSE, verbose = FALSE, progbar = FALSE
+    ),
+    message = function(m) {
+      envelope_msg <<- c(envelope_msg, conditionMessage(m))
+      invokeRestart("muffleMessage")
+    }
+  )
+  expect_true(any(grepl(
+    "envelope sampler requires n_prior <= n_w",
+    envelope_msg,
+    fixed = TRUE
+  )))
+  expect_true(any(grepl("default precision sampler", envelope_msg, fixed = TRUE)))
+  expect_equal(nrow(fit_env$coefficients), 12L)
+  expect_true(all(is.finite(fit_env$dispersion)))
+  expect_equal(fit_env$sim_bounds$low, 0)
+  expect_equal(fit_env$sim_bounds$upp, Inf)
+})

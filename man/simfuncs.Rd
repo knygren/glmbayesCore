@@ -202,7 +202,11 @@ precision margin in one dimension and then draws the coefficients given
 that precision (see vignette
 \insertCite{glmbayesIndNormGammaVignette}{glmbayesCore}).
 \code{options(glmbayesCore.ing_sampler = "envelope")} selects the earlier
-multivariate envelope sampler. \code{options(glmbayesCore.ing_truncate)}
+multivariate envelope sampler. The envelope sampler requires the implied
+prior sample size \code{n_prior} to be at most \code{n_w = sum(weights)}.
+If that option is set and \code{n_prior > n_w}, the call uses the default
+precision sampler and reports the switch with \code{message()}.
+\code{options(glmbayesCore.ing_truncate)}
 selects \code{"package"}, \code{"caller"}, or \code{"none"}. The default
 package window follows \code{prior_list$max_disp_perc}: the default
 value \code{1} uses the full support \eqn{(0, \infty)}, and a value

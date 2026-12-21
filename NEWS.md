@@ -25,6 +25,13 @@
   `max_disp_perc < 1` or finite `disp_lower` and `disp_upper`.
   `options(glmbayesCore.ing_truncate = "none")` remains available for the
   default sampler.
+* `rindepNormalGamma_reg()` accepts an implied prior sample size larger
+  than `n_w = sum(weights)`. The default precision sampler is used in that
+  case. If `options(glmbayesCore.ing_sampler = "envelope")` is set and
+  `n_prior > n_w`, the call switches to the default sampler and reports
+  the switch with `message()`. The envelope sampler still requires
+  `n_prior <= n_w` when that bound holds. The estimated-variance two-block
+  check `n_prior <= J` is unchanged.
 
 ## New function
 
