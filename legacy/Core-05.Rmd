@@ -3,7 +3,7 @@ title: "Core 05: Accept–Reject Sampling for gaussian Regression models with in
 author: "Kjell Nygren"
 date: "`r Sys.Date()`"
 output: rmarkdown::html_vignette
-bibliography: REFERENCES.bib
+bibliography: ../vignettes/REFERENCES.bib
 reference-section-title: References
 vignette: >
   %\VignetteIndexEntry{Core 05: Accept–Reject Sampling for gaussian Regression models with independent normal-gamma priors}

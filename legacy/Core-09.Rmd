@@ -7,7 +7,7 @@ vignette: >
   %\VignetteIndexEntry{Core 09: Implementation Companion for Independent Normal-Gamma}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
-bibliography: REFERENCES.bib
+bibliography: ../vignettes/REFERENCES.bib
 reference-section-title: References
 ---
 

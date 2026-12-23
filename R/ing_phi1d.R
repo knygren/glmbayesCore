@@ -43,7 +43,7 @@
   if (R0 < 1e-10 * sum(weights * r^2)) R0 <- 0
 
   pos <- lambda > 0
-  ## Assumption A (Core-05B, Section 3): every envelope piece takes its Gamma
+  ## Assumption A (Core-05, Section 3): every envelope piece takes its Gamma
   ## shape from V'(psi) > shape + (n_w - r)/2, so this bound must be positive.
   ## r is the number of identified directions, rank(W^{1/2} X).
   rank_w <- sum(pos)
@@ -311,7 +311,7 @@
   K <- length(pts)
 
   ## Each piece carries the loss bound of its cell (Lemma 8), or NA for a
-  ## tail piece. The guaranteed acceptance (Core-05B, Corollary 1) is
+  ## tail piece. The guaranteed acceptance (Core-05, Corollary 1) is
   ##   sum over interior pieces of exp(-loss) * mass / total envelope mass,
   ## because log-posterior >= envelope - loss on every interior cell.
   left <- .ing_phi1d_left_piece(pts[[1L]], pre)

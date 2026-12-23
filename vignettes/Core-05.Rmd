@@ -1,12 +1,12 @@
 ---
-title: "Core 05B: Exact one-dimensional precision sampling for gaussian Regression models with independent normal-gamma priors"
+title: "Core 05: Accept–Reject Sampling for gaussian Regression models with independent normal-gamma priors"
 author: "Kjell Nygren"
 date: "`r Sys.Date()`"
 output: rmarkdown::html_vignette
 bibliography: REFERENCES.bib
 reference-section-title: References
 vignette: >
-  %\VignetteIndexEntry{Core 05B: Exact one-dimensional precision sampling for gaussian Regression models with independent normal-gamma priors}
+  %\VignetteIndexEntry{Core 05: Accept–Reject Sampling for gaussian Regression models with independent normal-gamma priors}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -128,9 +128,9 @@ truncated gamma distributions built once per call.
   scale is used), Appendix B the longer proofs, and Appendix C the helper
   functions used for the figures.
 
-## Relation to Core 05
+## Relation to the legacy Core 05 vignette
 
-Core 05 documents the earlier sampler for the same model: a joint envelope
+The legacy Core 05 vignette documents the earlier sampler for the same model: a joint envelope
 over \((\beta, \tau)\) built from likelihood subgradients [@Nygren2006] on a
 grid of \(3^p\) tangent points. The method here targets the same posterior but
 never builds an envelope over \(\beta\). In consequence:
@@ -146,11 +146,11 @@ never builds an envelope over \(\beta\). In consequence:
 The method requires a Gaussian likelihood with the identity link, because the
 argument depends on \(\beta \mid \tau\) being exactly normal. It is selected
 with `options(glmbayesCore.ing_sampler = "phi1d")`, which is the default;
-`options(glmbayesCore.ing_sampler = "envelope")` selects the Core 05 sampler.
+`options(glmbayesCore.ing_sampler = "envelope")` selects the legacy Core 05 sampler.
 
 # 1. Model and notation
 
-The model and prior are those of Core 05, Sections 1–2. With observation
+The model and prior are those of the legacy Core 05 vignette, Sections 1–2. With observation
 weights \(w_i > 0\), offsets \(o_i\), dispersion \(\phi\) and precision
 \(\tau = 1/\phi\),
 
@@ -163,7 +163,7 @@ y_i \mid \beta, \tau \;\sim\; N\!\left(x_i^\top\beta + o_i,\; \frac{1}{\tau w_i}
 \]
 
 with \(\beta\) and \(\tau\) independent a priori, shape \(a_0 > 0\) and rate
-\(b_0 > 0\). As in Core 05, the data contribute \(n_w/2\) to the precision
+\(b_0 > 0\). As in the legacy Core 05 vignette, the data contribute \(n_w/2\) to the precision
 shape, where \(n_w = \sum_i w_i\); with unit weights \(n_w = n\). The
 precision may be truncated to a window (Section 4).
 
@@ -728,7 +728,7 @@ mixture weights \(M_k/Z_U\). A draw from \(q\):
 
 ## 3.4 The main result
 
-As for the envelope sampler of Core 05, correctness rests on two results: an
+As for the envelope sampler of the legacy Core 05 vignette, correctness rests on two results: an
 exact decomposition of the log-posterior into a proposal part and a correction
 part, and a sign property of the correction part. For piece \(k\), write
 \(T_{(k)}\) and \(B_k\) for the tangent and the conflict bound in its row of
@@ -853,7 +853,7 @@ because each gamma kernel decays on both sides by itself.
 
 This section supplies the segment-specific part of Proposition 4: that each
 conflict bound in the table of Section 3.3 lies above \(D\) on its piece.
-Lemmas 4–6 play the role of the supporting claims of Core 05.
+Lemmas 4–6 play the role of the supporting claims of the legacy Core 05 vignette.
 
 **Why the three kinds of segment are bounded differently.** The rate term is
 kept exactly on every segment, and the shape term is handled the same way on
@@ -1308,7 +1308,7 @@ A dispersion window \([\phi_{\min}, \phi_{\max}]\) corresponds to
 with that interval, so the two tails become finite segments, and Lemma 3
 applies with the clipped endpoints. Theorem 2 then gives exact draws from the
 truncated marginal, and Theorem 1 exact draws from the truncated joint
-posterior. Unlike the Core 05 sampler, this method needs no finite window, so
+posterior. Unlike the legacy Core 05 sampler, this method needs no finite window, so
 `"none"` is available only for it.
 
 # 5. The algorithm and its cost
@@ -1441,14 +1441,14 @@ of the two bounded parts of the likelihood.
   least-squares fit is exact, so \(R_0 = 0\) and \(c = b_0\): the posterior for
   small dispersions is driven by the prior on \(\tau\), and a truncation window
   bounding the dispersion away from 0 (Section 4) is a natural safeguard.
-- **Weights.** The precision shape uses \(n_w = \sum_i w_i\), as in Core 05.
+- **Weights.** The precision shape uses \(n_w = \sum_i w_i\), as in the legacy Core 05 vignette.
   For a model in which \(w_i\) are precision weights,
   \(y_i \sim N(\cdot, 1/(\tau w_i))\), the likelihood contributes
   \(\tau^{n/2}\) with \(n\) the number of observations with positive weight;
   the two conventions agree for unit weights.
 - **Scope.** The construction needs \(\beta \mid \tau\) to be exactly normal.
   It does not extend to Gamma regression or other dispersion families, where
-  the Core 04 and Core 05 envelopes remain the methods of choice.
+  the Core 04 envelopes and the legacy Core 05 envelopes remain the methods of choice.
 
 # Appendix A: Structure of the log-marginal
 
