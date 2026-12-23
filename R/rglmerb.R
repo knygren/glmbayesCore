@@ -176,6 +176,9 @@
 #'   Ignored when \code{simulate = FALSE}.
 #' @param simulate Logical (default \code{TRUE}). When \code{TRUE}, draw
 #'   posterior samples. When \code{FALSE}, return the joint mode only.
+#' @param x For \code{print.rglmerb}, an object of class \code{"rglmerb"}.
+#' @param digits Number of significant digits to use when printing.
+#' @param \ldots Further arguments passed to or from other methods.
 #' @return An object of class \code{c("rglmerb", "list")}, with the same
 #'   layout as \code{\link{rlmerb}}. Each draw slot holds one row per
 #'   replicate chain, taken at that chain's final sweep.
@@ -252,6 +255,7 @@
 NULL
 
 #' @rdname rglmerb
+#' @order 1
 #' @export
 rglmerb <- function(
     n,
@@ -506,4 +510,19 @@ rglmerb <- function(
     offset_missing  = missing(offset),
     weights_missing = missing(weights)
   )
+}
+
+#' @rdname rglmerb
+#' @order 2
+#' @method print rglmerb
+#' @export
+#' @return \code{print.rglmerb} returns \code{x} invisibly. It prints the
+#'   call and the simulated population coefficients in \code{popef}, one
+#'   draw matrix per random-effect component, in the style of
+#'   \code{\link{print.rglmb}}. Group draws are displayed with
+#'   \code{\link{print_groupef}}. When \code{simulate = FALSE}, it prints
+#'   \code{popef.mode}. Posterior means, percentiles, and variance tables
+#'   are printed by \code{\link{print.summary.rlmerb}}.
+print.rglmerb <- function(x, digits = max(3, getOption("digits") - 3), ...) {
+  .lmebayes_print_mixed_sampler(x, digits = digits)
 }
