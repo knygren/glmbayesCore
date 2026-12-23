@@ -136,9 +136,9 @@
 #'
 #' @section Dispatchers:
 #' \code{\link{rLMMNormal_reg}} and \code{\link{rLMMindepNormalGamma_reg}}
-#' validate inputs and delegate to the appropriate route (or, for the legacy
-#' outer-loop \code{rLMMindepNormalGamma_reg}, draw \eqn{\sigma^2} then call
-#' \code{rLMMNormal_reg}).
+#' validate inputs and delegate to the known-variance route. A population
+#' component that is not \code{dNormal} is rejected. Estimated between-group
+#' variances stay in \pkg{lmebayesCore}.
 #'
 #' @param n Number of stored draws. If \code{length(n) > 1}, the length is used.
 #' @param y Response vector of length \code{l2} (\code{= nrow(D)}).
@@ -177,9 +177,9 @@
 #'   \code{rLMMNormal_reg}/\code{rLMMNormal_reg_known_vcov} only -- a numeric
 #'   vector of length \code{nlevels(group)} giving one fixed, known
 #'   dispersion per group, matched to \code{levels(group)} either
-#'   positionally or by name);
-#'   \code{dGamma()} fields for legacy \code{rLMMindepNormalGamma_reg}; or,
-#'   for \code{rLMMindepNormalGamma_reg_known_vcov}, one of three shapes for
+#'   positionally or by name); or,
+#'   for \code{rLMMindepNormalGamma_reg} and
+#'   \code{rLMMindepNormalGamma_reg_known_vcov}, one of three shapes for
 #'   the ING observation-dispersion prior: (1) a single
 #'   \code{\link[glmbayesCore]{dGamma}()} pfamily (pooled \eqn{\sigma^2}
 #'   shared across groups) or (2) a named list of \code{dGamma()} pfamilies,
@@ -207,10 +207,12 @@
 #' @param progbar Show a text progress bar during sampling.
 #' @param verbose Print convergence calibration / ICM lines.
 #'
-#' @return An object of class \code{c("<route>", "rLMMNormal_reg", "list")}
-#'   (or \code{c("rLMMindepNormalGamma_reg", "list")} for the legacy outer-loop
-#'   engine), where \code{<route>} is the specific export that ran (e.g.
-#'   \code{"rLMMNormal_reg_known_vcov"}). Components use package
+#' @return An object of class \code{c("<route>", "<parent>", "list")}, where
+#'   \code{<route>} is the specific export that ran (e.g.
+#'   \code{"rLMMNormal_reg_known_vcov"} or
+#'   \code{"rLMMindepNormalGamma_reg_known_vcov"}) and \code{<parent>} is
+#'   \code{"rLMMNormal_reg"} or \code{"rLMMindepNormalGamma_reg"}.
+#'   Components use package
 #'   \strong{group}/\strong{population} names (see \file{inst/notation.md}),
 #'   in glm/glmbayes-style order:
 #'   \describe{
@@ -465,61 +467,6 @@ NULL
   stats::setNames(as.numeric(d), group_levels)
 }
 
-#' @noRd
-.rLMM_validate_dGamma_dispersion_prior_list <- function(
-    prior_list,
-    fn_name = "rLMMindepNormalGamma_reg"
-) {
-  if (!is.list(prior_list)) {
-    stop(fn_name, "(): 'dispprior_list' must be a list.", call. = FALSE)
-  }
-  req <- c("shape", "rate", "beta", "Inv_Dispersion")
-  miss <- req[!req %in% names(prior_list)]
-  if (length(miss)) {
-    stop(
-      fn_name, "(): 'dispprior_list' must contain ",
-      paste(req, collapse = ", "), " (from dGamma()).",
-      call. = FALSE
-    )
-  }
-  if (!isTRUE(prior_list$Inv_Dispersion)) {
-    stop(
-      fn_name, "(): dGamma() observation-dispersion prior requires ",
-      "Inv_Dispersion = TRUE.",
-      call. = FALSE
-    )
-  }
-  shape <- prior_list$shape
-  rate  <- prior_list$rate
-  if (!is.numeric(shape) || length(shape) != 1L || !is.finite(shape) ||
-      shape <= 0) {
-    stop(fn_name, "(): 'dispprior_list$shape' must be a positive scalar.",
-         call. = FALSE)
-  }
-  if (!is.numeric(rate) || length(rate) != 1L || !is.finite(rate) ||
-      rate <= 0) {
-    stop(fn_name, "(): 'dispprior_list$rate' must be a positive scalar.",
-         call. = FALSE)
-  }
-  beta <- as.matrix(prior_list$beta)
-  if (nrow(beta) != 1L || ncol(beta) != 1L) {
-    stop(
-      fn_name, "(): 'dispprior_list$beta' must be a 1 x 1 matrix for ",
-      "observation-level dispersion.",
-      call. = FALSE
-    )
-  }
-  if (!is.null(prior_list$disp_lower) && !is.null(prior_list$disp_upper)) {
-    if (prior_list$disp_upper <= prior_list$disp_lower) {
-      stop(
-        fn_name, "(): 'dispprior_list$disp_upper' must exceed 'disp_lower'.",
-        call. = FALSE
-      )
-    }
-  }
-  prior_list
-}
-
 #' Plug-in observation \eqn{\sigma^2} from a dGamma / ING measurement \code{prior_list}
 #' @noRd
 .rLMM_dispersion_fix_from_prior_list <- function(
@@ -561,43 +508,6 @@ NULL
     )
   }
   as.numeric(shape / rate)
-}
-
-#' Observation-level linear predictor from group random effects
-#' @noRd
-.rLMM_observation_mu <- function(D, group, b_mat, group_levels) {
-  g_chr <- as.character(group)
-  g_idx <- match(g_chr, group_levels)
-  if (anyNA(g_idx)) {
-    stop("group levels not found in 'group_levels'.", call. = FALSE)
-  }
-  b_obs <- b_mat[g_idx, , drop = FALSE]
-  rowSums(D * b_obs)
-}
-
-#' Group-level random-effect matrix from \code{coefficients} output
-#' @noRd
-.rLMM_b_matrix_from_coefficients <- function(
-    coef_df,
-    re_names,
-    group_levels,
-    group_name
-) {
-  b_mat <- matrix(
-    NA_real_,
-    nrow = length(group_levels),
-    ncol = length(re_names),
-    dimnames = list(group_levels, re_names)
-  )
-  for (lev in group_levels) {
-    rows <- coef_df[[group_name]] == lev
-    if (!any(rows)) {
-      stop("coefficients missing group level: ", lev, call. = FALSE)
-    }
-    hit <- which(rows)[1L]
-    b_mat[lev, ] <- as.numeric(coef_df[hit, re_names, drop = TRUE])
-  }
-  b_mat
 }
 
 #' ICM start for matrix-level LMM engines
@@ -2467,8 +2377,8 @@ NULL
   convergence_info$draw_engine <- draw_engine
 
   if (is.null(ranef_mode)) {
-    ## fixef_start supplied directly (e.g. legacy rLMMindepNormalGamma_reg()
-    ## outer loop): no ICM b-mode available. Block~1 draws b from its exact
+    ## fixef_start supplied directly, with no ICM b-mode available. Block~1
+    ## draws b from its exact
     ## full conditional given fixef/tau2 each sweep, so any placeholder here
     ## only matters for array shape/dimnames, not for the sampled values.
     ranef_mode <- matrix(
@@ -2868,11 +2778,9 @@ rLMMNormal_reg_known_vcov_two_bg <- function(
   )
 }
 
-#' @describeIn rLMM_reg Legacy outer-loop sampler: draws \eqn{\sigma^2} via
-#'   \code{\link[glmbayesCore]{rGamma_reg}}, then calls \code{\link{rLMMNormal_reg}} each
-#'   replicate. Every population component must be \code{dNormal}. Prefer
-#'   \code{\link{rLMMindepNormalGamma_reg_known_vcov}} for the ING
-#'   observation-dispersion path used by \code{\link{rlmerb}}.
+#' @describeIn rLMM_reg Dispatcher for random \eqn{\sigma^2}. Every population
+#'   component must be \code{dNormal}; the call then uses
+#'   \code{\link{rLMMindepNormalGamma_reg_known_vcov}}.
 #' @export
 rLMMindepNormalGamma_reg <- function(
     n,
@@ -2891,9 +2799,10 @@ rLMMindepNormalGamma_reg <- function(
     verbose         = FALSE
 ) {
   cl <- match.call()
+  fn_name <- "rLMMindepNormalGamma_reg"
 
   group_name <- .lmebayes_resolve_group_name(
-    group, substitute(group), fn_name = "rLMMindepNormalGamma_reg"
+    group, substitute(group), fn_name = fn_name
   )
 
   inp <- .rLMM_validate_matrix_inputs(
@@ -2902,224 +2811,33 @@ rLMMindepNormalGamma_reg <- function(
   )
   inp$offset <- offset
   inp$weights <- weights
-  dispprior_list <- .rLMM_validate_dGamma_dispersion_prior_list(dispprior_list)
-  dispersion_fix <- .rLMM_dispersion_fix_from_prior_list(
-    dispprior_list, fn_name = "rLMMindepNormalGamma_reg"
-  )
 
   pfamily_list <- .two_block_validate_pfamily_list(
     pfamily_list, inp$re_names, J = length(inp$group_levels)
   )
-  P <- .rLMM_P_from_pfamily_list(pfamily_list, inp$re_names)
   pf_summary <- .two_block_summarize_pfamily_list(pfamily_list)
   if (!pf_summary$all_dNormal) {
     stop(
-      "rLMMindepNormalGamma_reg(): all population components must be dNormal(); ",
+      fn_name, "(): all population components must be dNormal(); ",
       "estimated between-group variances stay in lmebayesCore.",
       call. = FALSE
     )
   }
 
-  prior_list_block1_cal <- list(
-    P          = P,
-    dispersion = dispersion_fix,
-    ddef       = FALSE
-  )
-  .two_block_validate_block1_prior(prior_list_block1_cal, family = gaussian())
-
-  icm <- .rLMM_icm_at_start(
-    y                     = inp$y,
-    D                     = inp$D,
-    group                 = group,
-    W                     = inp$W,
-    prior_list_block1     = prior_list_block1_cal,
-    pfamily_list          = pfamily_list,
-    re_names              = inp$re_names,
-    group_levels          = inp$group_levels,
-    group_name            = inp$group_name,
-    icm_tol               = icm_tol,
-    icm_maxit             = icm_maxit,
-    verbose               = verbose,
-    engine_label          = "rLMMindepNormalGamma_reg"
-  )
-  fixef_start <- icm$start
-  ranef_mode  <- icm$b_start
-  icm_info    <- icm$icm
-
-  calib <- .rLMM_calibrate_m_convergence(
-    D                 = inp$D,
-    group             = group,
-    W                 = inp$W,
-    prior_list_block1 = prior_list_block1_cal,
-    pfamily_list      = pfamily_list,
-    group_levels      = inp$group_levels,
-    tv_tol            = inp$tv_tol,
-    any_non_normal    = pf_summary$any_non_normal,
-    engine_label      = "rLMMindepNormalGamma_reg",
-    verbose           = verbose
-  )
-  m_convergence    <- calib$m_convergence
-  convergence_info <- calib$convergence_info
-  convergence_info$draw_engine <- "rLMMindepNormalGamma_reg_outer"
-
-  if (is.null(ranef_mode)) {
-    ranef_mode <- matrix(
-      0,
-      nrow = length(inp$group_levels),
-      ncol = length(inp$re_names),
-      dimnames = list(inp$group_levels, inp$re_names)
-    )
-  }
-  b_mat <- ranef_mode
-
-  n_obs <- length(inp$y)
-  x_disp <- matrix(1, nrow = n_obs, ncol = 1L)
-  wt     <- rep(1, n_obs)
-
-  fixef_cur <- fixef_start
-  re_names  <- inp$re_names
-  n         <- inp$n
-
-  fixef_draws <- stats::setNames(
-    lapply(re_names, function(k) {
-      q_k <- length(fixef_cur[[k]])
-      matrix(NA_real_, nrow = n, ncol = q_k,
-             dimnames = list(NULL, names(fixef_cur[[k]])))
-    }),
-    re_names
-  )
-  dispersion_ranef_draws <- numeric(n)
-  coef_parts             <- vector("list", n)
-  disp_fixef_draws       <- NULL
-  iters_fixef_draws      <- NULL
-
-  if (isTRUE(progbar) && n > 1L) {
-    pb <- utils::txtProgressBar(min = 0, max = n, style = 3)
-    on.exit(close(pb), add = TRUE)
-  }
-
-  for (i in seq_len(n)) {
-    mu_hat <- .rLMM_observation_mu(
-      inp$D, group, b_mat, inp$group_levels
-    )
-    gamma_out <- glmbayesCore::rGamma_reg(
-      n           = 1L,
-      y           = inp$y,
-      x           = x_disp,
-      prior_list  = dispprior_list,
-      offset      = mu_hat,
-      weights     = wt,
-      family      = gaussian(),
-      progbar     = FALSE,
-      verbose     = FALSE
-    )
-    sigma2_i <- as.numeric(gamma_out$dispersion[1L])
-    dispersion_ranef_draws[i] <- sigma2_i
-
-    draw_engine <- "two_block_rNormal_reg_known_vcov"
-    inp_i <- inp
-    inp_i$n <- 1L
-    lmm_i <- .rLMMNormal_reg_run(
-      inp            = inp_i,
-      group          = group,
-      P              = P,
-      dispersion     = sigma2_i,
-      pfamily_list   = pfamily_list,
-      pf_summary     = pf_summary,
-      icm_tol        = icm_tol,
-      icm_maxit      = icm_maxit,
-      progbar        = FALSE,
-      verbose        = FALSE,
-      engine_label   = "rLMMindepNormalGamma_reg",
-      any_non_normal = pf_summary$any_non_normal,
-      draw_engine    = draw_engine,
-      result_class   = "rLMMNormal_reg",
-      cl             = NULL,
-      fixef_start    = fixef_cur
-    )
-
-    for (k in re_names) {
-      fixef_draws[[k]][i, ] <- lmm_i$popef[[k]][1L, ]
-    }
-    coef_parts[[i]] <- lmm_i$groupef
-    fixef_cur <- lapply(lmm_i$popef, function(m) {
-      stats::setNames(m[1L, ], colnames(m))
-    })
-    b_mat <- .rLMM_b_matrix_from_coefficients(
-      lmm_i$groupef,
-      re_names,
-      inp$group_levels,
-      inp$group_name
-    )
-    if (i == 1L) {
-      disp_fixef_draws  <- lmm_i$popef.dispersion
-      iters_fixef_draws <- lmm_i$popef.iters
-    } else {
-      disp_fixef_draws  <- rbind(disp_fixef_draws, lmm_i$popef.dispersion)
-      iters_fixef_draws <- rbind(iters_fixef_draws, lmm_i$popef.iters)
-    }
-
-    if (isTRUE(progbar) && n > 1L) {
-      utils::setTxtProgressBar(pb, i / n)
-    }
-  }
-
-  coefficients <- do.call(rbind, coef_parts)
-  rownames(coefficients) <- NULL
-
-  v2_out <- list(
-    fixef_draws            = fixef_draws,
-    coefficients           = coefficients,
-    dispersion_fixef_draws = disp_fixef_draws,
-    iters_fixef_draws      = iters_fixef_draws,
-    mu_all_last            = build_mu_all(
-      list(
-        W             = inp$W,
-        groupef.names = re_names,
-        group         = factor(group, levels = inp$group_levels)
-      ),
-      fixef_cur,
+  if (.rLMM_is_pooled_dgamma_prior(dispprior_list)) {
+    .rLMM_validate_pooled_dgamma_prior(dispprior_list, fn_name)
+  } else {
+    .rLMM_validate_ing_measurement_prior_list(
+      dispprior_list, length(inp$re_names), fn_name = fn_name,
       group_levels = inp$group_levels
-    )$mu_all
-  )
+    )
+  }
 
-  staged <- .rLMM_format_v2_out(
-    v2_out       = v2_out,
-    n            = n,
-    re_names     = re_names,
-    group_levels = inp$group_levels,
-    fixef_mode   = fixef_start,
-    fixef_init   = fixef_start
-  )
-  staged[["group.dispersion"]] <- dispersion_ranef_draws
-  staged[["group.dispersion.mean"]] <- mean(dispersion_ranef_draws)
-
-  .lmebayes_assemble_reg_result(
-    staged           = staged,
-    call             = cl,
-    m_convergence    = m_convergence,
-    convergence_info = convergence_info,
-    pfamily_list     = pfamily_list,
-    dispprior_list   = dispprior_list,
-    family           = gaussian(),
-    groupef.mode     = ranef_mode,
-    any_non_normal   = pf_summary$any_non_normal,
-    design           = list(
-      y             = inp$y,
-      D             = inp$D,
-      group         = factor(group, levels = inp$group_levels),
-      W             = inp$W,
-      groupef.names = re_names,
-      group_name    = inp$group_name
-    ),
-    result_class     = "rLMMindepNormalGamma_reg",
-    parent_class     = "rLMMindepNormalGamma_reg",
-    draw_engine      = "rLMMindepNormalGamma_reg_outer",
-    sim_method_used  = "TWO_BLOCK_GIBBS",
-    icm_info         = icm_info,
-    offset              = inp$offset,
-    weights             = if (is.null(inp$weights)) 1 else inp$weights
-  )
+  mc <- match.call(expand.dots = FALSE)
+  mc[[1L]] <- rLMMindepNormalGamma_reg_known_vcov
+  out <- eval(mc, parent.frame())
+  out$call <- cl
+  out
 }
 
 #' @describeIn rLMM_reg Random \eqn{\sigma^2} with all population components

@@ -158,9 +158,9 @@ There is no way to supply a precision inconsistent with
 \code{rLMMNormal_reg}/\code{rLMMNormal_reg_known_vcov} only -- a numeric
 vector of length \code{nlevels(group)} giving one fixed, known
 dispersion per group, matched to \code{levels(group)} either
-positionally or by name);
-\code{dGamma()} fields for legacy \code{rLMMindepNormalGamma_reg}; or,
-for \code{rLMMindepNormalGamma_reg_known_vcov}, one of three shapes for
+positionally or by name); or,
+for \code{rLMMindepNormalGamma_reg} and
+\code{rLMMindepNormalGamma_reg_known_vcov}, one of three shapes for
 the ING observation-dispersion prior: (1) a single
 \code{\link[glmbayesCore]{dGamma}()} pfamily (pooled \eqn{\sigma^2}
 shared across groups) or (2) a named list of \code{dGamma()} pfamilies,
@@ -200,10 +200,12 @@ Theorem~3 at the ICM population start; pilot chain counts likewise.}
 \code{\link{rLMMNormal_reg_known_vcov_two_bg}}).}
 }
 \value{
-An object of class \code{c("<route>", "rLMMNormal_reg", "list")}
-(or \code{c("rLMMindepNormalGamma_reg", "list")} for the legacy outer-loop
-engine), where \code{<route>} is the specific export that ran (e.g.
-\code{"rLMMNormal_reg_known_vcov"}). Components use package
+An object of class \code{c("<route>", "<parent>", "list")}, where
+\code{<route>} is the specific export that ran (e.g.
+\code{"rLMMNormal_reg_known_vcov"} or
+\code{"rLMMindepNormalGamma_reg_known_vcov"}) and \code{<parent>} is
+\code{"rLMMNormal_reg"} or \code{"rLMMindepNormalGamma_reg"}.
+Components use package
 \strong{group}/\strong{population} names (see \file{inst/notation.md}),
 in glm/glmbayes-style order:
 \describe{
@@ -289,11 +291,9 @@ posterior via \code{\link{rLMMNormal_joint_iid}}
 two-block Gibbs sweeps (\code{sim_method = "TWO_BLOCK_GIBBS"} route of
 \code{\link{rLMMNormal_reg_known_vcov}}).
 
-\item \code{rLMMindepNormalGamma_reg()}: Legacy outer-loop sampler: draws \eqn{\sigma^2} via
-\code{\link[glmbayesCore]{rGamma_reg}}, then calls \code{\link{rLMMNormal_reg}} each
-replicate. Every population component must be \code{dNormal}. Prefer
-\code{\link{rLMMindepNormalGamma_reg_known_vcov}} for the ING
-observation-dispersion path used by \code{\link{rlmerb}}.
+\item \code{rLMMindepNormalGamma_reg()}: Dispatcher for random \eqn{\sigma^2}. Every population
+component must be \code{dNormal}; the call then uses
+\code{\link{rLMMindepNormalGamma_reg_known_vcov}}.
 
 \item \code{rLMMindepNormalGamma_reg_known_vcov()}: Random \eqn{\sigma^2} with all population components
 \code{dNormal}. A pooled \code{dGamma()} prior uses independent draws:
@@ -433,9 +433,9 @@ exact route.
 \section{Dispatchers}{
 
 \code{\link{rLMMNormal_reg}} and \code{\link{rLMMindepNormalGamma_reg}}
-validate inputs and delegate to the appropriate route (or, for the legacy
-outer-loop \code{rLMMindepNormalGamma_reg}, draw \eqn{\sigma^2} then call
-\code{rLMMNormal_reg}).
+validate inputs and delegate to the known-variance route. A population
+component that is not \code{dNormal} is rejected. Estimated between-group
+variances stay in \pkg{lmebayesCore}.
 }
 
 \examples{

@@ -7,6 +7,11 @@
   variances stay in lmebayesCore. The engines
   `rLMMNormal_reg_estimated_vcov()` and
   `rLMMindepNormalGamma_reg_estimated_vcov()` are no longer in this package.
+* `rLMMindepNormalGamma_reg()` is the dispatcher for random residual
+  dispersion. It checks the inputs and calls
+  `rLMMindepNormalGamma_reg_known_vcov()`. The earlier outer loop, which
+  drew `sigma^2` with `rGamma_reg()` and then called `rLMMNormal_reg()`
+  once per replicate, is no longer used.
 
 ## Pooled residual dispersion
 
