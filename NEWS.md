@@ -1,146 +1,77 @@
 # glmbayesCore 0.6.0
 
-## Total-variation bound
+This release adds Bayesian linear and generalized linear mixed models to
+glmbayesCore. It covers all changes since the CRAN release 0.5.4.
 
-* `two_block_tv_bound()` and `two_block_l_for_tv()` are exported. Their
-  help topic is listed in the package manual.
+## Bayesian mixed models (new)
 
-## Print methods for mixed-model draws
+* `rlmerb()` and `rglmerb()` simulate from the posterior of linear and
+  generalized linear mixed models with a single grouping factor and known
+  between-group variances (`dNormal()` population priors). They come with
+  `print()` and `summary()` methods, and `print_groupef()` shows the
+  group-level draws. These are the engines behind the formula interfaces in
+  **lmebayes**. Estimated between-group variances are not yet supported in
+  this package.
+* A setup pipeline prepares the model and its priors: `model_setup()` (an
+  `lmer`-style formula, including `dispformula` for Gaussian models),
+  `check_identifiability()`, `Prior_Setup_GLMM()`, `pfamily_list()`,
+  `dGamma_list()`, `Prior_SetupGroup()` and `normalize_group()`. The groupwise
+  samplers `rNormal_reg_group()` and `rNormalGLM_reg_group()` provide the
+  group-level building block.
+* The underlying engines are exported for developers:
+  `rLMMNormal_reg()`, `rLMMindepNormalGamma_reg()` (with their `_known_vcov`
+  variants) and `rGLMM_reg_known_vcov()`.
+* New dependencies: **lme4**, **Matrix**, **reformulas** and **glmmTMB** for
+  model setup and reference fits (public APIs only), and **loo** for Pareto
+  smoothed importance sampling.
 
-* `print.rlmerb()` and `print.rglmerb()` print the call and the simulated
-  population coefficients, in the style of `print.rglmb()`. Group draws
-  remain available through `print_groupef()`.
+## Sampling algorithms for mixed models
 
-## Known between-group variances
+* Gaussian models with a fixed residual variance, or a single pooled
+  `dGamma()` residual dispersion, are sampled with independent draws from the
+  exact posterior; no Markov chain is run. Per-group residual dispersions use
+  a two-block Gibbs sampler whose run length is set from the total-variation
+  bounds of Nygren (2020).
+* Non-Gaussian models use a two-block Gibbs sampler started at the joint
+  posterior mode. The number of sweeps is certified by explicit convergence
+  bounds for a ridge-modified posterior (Nygren 2026), and Pareto smoothed
+  importance weights carry the draws to the true posterior.
+* `two_block_rate()`, `two_block_tv_bound()` and `two_block_l_for_tv()`
+  compute the convergence rate and the sweep count for a target accuracy.
+  `plot_mean_convergence()` and `plot_var_convergence()` show convergence
+  across replicate chains.
 
-* `rlmerb()`, `rLMMNormal_reg()`, and `rLMMindepNormalGamma_reg()` require
-  every population component to be `dNormal()`. Estimated between-group
-  variances stay in lmebayesCore. The engines
-  `rLMMNormal_reg_estimated_vcov()` and
-  `rLMMindepNormalGamma_reg_estimated_vcov()` are no longer in this package.
-* `rLMMindepNormalGamma_reg()` is the dispatcher for random residual
-  dispersion. It checks the inputs and calls
-  `rLMMindepNormalGamma_reg_known_vcov()`. The earlier outer loop, which
-  drew `sigma^2` with `rGamma_reg()` and then called `rLMMNormal_reg()`
-  once per replicate, is no longer used.
+## Regression samplers
 
-## Pooled residual dispersion
+* `rindepNormalGamma_reg()` (independent Normal–Gamma prior) now uses a new
+  one-dimensional sampler for the precision by default and, with the default
+  `max_disp_perc = 1`, samples the full dispersion support rather than a
+  truncated window. The earlier envelope sampler remains available through
+  `options(glmbayesCore.ing_sampler = "envelope")`.
+* New prior simulation functions `rNormal_prior()`, `rGamma_prior()`,
+  `rGamma_Conjugate_prior()`, `rNormal_Gamma_prior()`,
+  `rIndependent_Normal_Gamma_prior()` and `rBeta_prior()` draw from a
+  `prior_list`. `pfamily` objects now carry the matching function as `pfun`,
+  for prior predictive checks.
+* Binomial likelihoods are computed with the new `dbinom_raw()`, which is more
+  accurate when fitted probabilities are near 0 or 1. Non-integer weights are
+  now used as given instead of being rounded; results for integer counts are
+  unchanged.
 
-* Pooled `dGamma()` residual dispersion with known between-group variances
-  now uses independent draws. Each draw samples `sigma^2` from its mixed-model
-  marginal posterior on `(0, Inf)`, then draws the population and group
-  coefficients from the exact Gaussian posterior at that `sigma^2`. This
-  route reports `m_convergence = 1` and does not run a pilot or apply the
-  mixed-model truncation window. Per-group `dGamma_list()` residual
-  dispersion still uses the calibrated two-block sweep.
+## Documentation
 
-## Independent Normal-Gamma sampler
-
-* `rindepNormalGamma_reg()` now uses the one-dimensional precision sampler
-  by default. The earlier envelope sampler remains available with
-  `options(glmbayesCore.ing_sampler = "envelope")`. The default dispersion
-  window follows `max_disp_perc`. One-draw calls, including `n = 1` with
-  `progbar = FALSE`, use the same default.
-* `dIndependent_Normal_Gamma()` now accepts `max_disp_perc = 1` and uses
-  that value by default. The default samples the full dispersion support
-  `(0, Inf)`. A value in `(0.5, 1)` still truncates the package window.
-  The envelope sampler still needs a finite window, so it requires
-  `max_disp_perc < 1` or finite `disp_lower` and `disp_upper`.
-  `options(glmbayesCore.ing_truncate = "none")` remains available for the
-  default sampler.
-* `rindepNormalGamma_reg()` accepts an implied prior sample size larger
-  than `n_w = sum(weights)`. The default precision sampler is used in that
-  case. If `options(glmbayesCore.ing_sampler = "envelope")` is set and
-  `n_prior > n_w`, the call switches to the default sampler and reports
-  the switch with `message()`. The envelope sampler still requires
-  `n_prior <= n_w` when that bound holds. The two-block check
-  `n_prior <= J` remains for prior construction.
-
-## New function
-
-* **`dbinom_raw()`**: binomial density through Rmath's C-level `dbinom_raw()`,
-  allowing non-integer `x` and `n` (matches `stats::dbinom()` for integers).
-* Binomial likelihoods (`glmbfamfunc()` `f1`/`f2`/`f4` and the serial C++
-  `f1`/`f2`/`f2_f3` for logit, probit and cloglog) now use `dbinom_raw` with
-  success and failure probabilities computed directly from the linear
-  predictor, as the parallel path already did. This is more accurate when
-  `p` is near 0 or 1 (the logit `f1`/`f2` previously gave `NaN` for very
-  large linear predictors).
-* Binomial likelihoods no longer round `wt * y` and `wt` to integers (R
-  closures, serial and parallel C++, and the OpenCL `f2_f3_binomial_*`
-  kernels). Results are unchanged for integer counts; non-integer weights,
-  such as tempered weights `(1 - rwt) * wt`, are now used as given instead of
-  being silently rounded.
-
-## Mixed-model design (Steps 1–3 migration)
-
-* **`Imports: lme4, Matrix, reformulas, glmmTMB`** for experimental mixed-model
-  setup (public APIs only).
-* Internal design stack copied from **lmebayesCore** (originals retained there):
-  **`lme4_design_utilities.R`**, **`mer_design_support.R`**, **`mer_family.R`**,
-  **`check_identifiability()`**, **`model_setup()`**, **`glmmtmb_reference_helpers.R`**.
-* **`model_setup()`** supports full **`dispformula`** (pooled and per-group via
-  **glmmTMB** reference fits for Gaussian models).
-
-## Mixed-model prior setup (Step 4 migration)
-
-* **`Prior_Setup_GLMM()`**, **`dGamma_list()`** (generic + GLMM method), and
-  **`pfamily_list.Prior_Setup_GLMM`** copied from **lmebayesCore** (originals
-  retained there).
-* Supporting helpers: **`mer_prior_helpers.R`**, **`pwt_measurement_group_calibration.R`**;
-  **`inst/DGAMMA_LIST_MARGINAL_AND_BOUNDS.md`**, **`inst/ING_TRUNCATION_WINDOW.md`**.
-
-* **`inst/COPYRIGHTS`** and **`Authors@R`** updated for dependency API credit.
-
-## Vignettes
-
-* **Renamed engine vignettes** to consecutive **`Core-01`** … **`Core-11`**
-  (replacing **`Chapter-A*`** appendix names and backend **`Chapter-16`**).
-  **`Core-01`** is a new package overview; **`Chapter-A*`** numbering remains on
-  **glmbayes** Part 5 only.
-
-| Former vignette (glmbayesCore) | New vignette |
-|--------------------------------|--------------|
-| *(new)* | `Core-01` |
-| `Chapter-A02` | `Core-02` |
-| `Chapter-A05` | `Core-03` |
-| `Chapter-A06` | `Core-04` |
-| `Chapter-A07` | `Core-05` |
-| `Chapter-A08` | `Core-06` |
-| `Chapter-A09` | `Core-07` |
-| `Chapter-A10` | `Core-08` |
-| `Chapter-A11` | `Core-09` |
-| `Chapter-A12` | `Core-10` |
-| `Chapter-16` (backend install) | `Core-11` |
-
-* **Cross-references** in roxygen, README, and vignette sources now use
-  `vignette("Core-NN", package = "glmbayesCore")`. The **glmbayes** formula
-  OpenCL tutorial remains **`vignette("Chapter-16", package = "glmbayes")`**.
-
-# glmbayesCore 0.5.5
-
-## Changes
-
-* **Prior simulation API (`prior_simfuncs`):** New exports **`rNormal_prior()`**,
-  **`rGamma_prior()`**, **`rGamma_Conjugate_prior()`**, **`rNormal_Gamma_prior()`**,
-  **`rIndependent_Normal_Gamma_prior()`**, and **`rBeta_prior()`** for i.i.d. draws
-  from a **`prior_list`**, mirroring the posterior **`simfuncs`** naming pattern.
-
-* **`pfamily` objects:** Each **`d*()`** constructor (and **`pfamily`** objects
-  attached by **`rNormal_reg()`**, **`rNormalGamma_reg()`**, and related reg
-  samplers) now includes **`pfun`**, the paired prior-simulation function, alongside
-  **`simfun`**. Downstream packages (e.g. **glmbayes** / **bayestestR**) can call
-  **`pfun(n, prior_list, params)`** for prior predictive checks without reimplementing
-  the draw logic.
-
-* **Tests:** **`test-prior_simfunction.R`**; optional OpenCL smoke tests for
-  **`rglmb()`** and **`rlmb()`** when **`glmbayesCore_has_opencl()`** is true
-  (skipped on CRAN).
-
-* **Vignettes:** Appendix chapters **A02**, **A05–A12**, and install guide
-  **Chapter 16** (OpenCL) are included in the source bundle and built with
-  **`VignetteBuilder: knitr`** (for R-universe / GitHub inspection; CRAN manual
-  update later).
+* Vignettes are renamed to a single `Core-NN` series (the former
+  `Chapter-A02` to `Chapter-A12` become `Core-02` to `Core-10`), with a new
+  package overview in `Core-01` and the OpenCL installation guide in
+  `Core-11`.
+* New vignettes cover the mixed models: mixed-model design and priors
+  (`Core-20` and its supplements S01–S04), the two-block Gibbs implementation
+  (`Core-25`, `Core-26`), convergence theory and implementation for Gaussian
+  models (`Core-27`, `Core-28` with S01–S03) and for log-concave models
+  (`Core-29` with S01–S03, `Core-30`).
+* Help pages are grouped into families (modeling, simulation, mixed-model
+  setup, mixed-model distribution and simulation functions, two-block
+  convergence tools) and point to the vignettes that derive each method.
 
 # glmbayesCore 0.5.4
 

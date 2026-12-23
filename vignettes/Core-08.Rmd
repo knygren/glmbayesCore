@@ -62,32 +62,34 @@ OpenCL kernels are not stored as single monolithic files. Instead, the package b
 The full program string is:
 
 ```
-all_src = OPENCL.cl
-        + rmath (opencltools::load_kernel_library("rmath", package = "glmbayesCore"))
-        + dpq   (opencltools::load_kernel_library("dpq", package = "glmbayesCore"))
-        + nmath (opencltools::load_kernel_library("nmath", package = "glmbayesCore"))
-        + kernel file (opencltools::load_kernel_source(...), e.g. "src/f2_f3_binomial_logit.cl")
+all_src = preload     (opencltools::load_program_preload("program_preload_manifest.tsv",
+                                                       source_package = "nmathopencl"))
+        + nmath       (opencltools::load_library_for_kernel_cross_package(kernel_file,
+                                                       "glmbayesCore", "nmath", "nmathopencl",
+                                                       "all_depends_nmath"))
+        + kernel file (opencltools::load_kernel_source("src/f2_f3_binomial_logit.cl",
+                                                       package = "glmbayesCore"))
 ```
 
-1. **OPENCL.cl** – Global configuration: extensions (`cl_khr_fp64`, `cl_khr_printf`), IEEE constants (`ML_NAN`, `ML_POSINF`), feature detection for `expm1`/`log1p`, and utility macros.
-2. **rmath** – Mathematical constants (M_E, M_PI, etc.) and distribution function declarations.
-3. **dpq** – R-style density/CDF macros (`R_D__0`, `R_DT_val`, etc.) used in give_log/lower_tail logic.
-4. **nmath** – Ported numerical routines (bd0, stirlerr, lgamma, dbinom, dpois, pnorm, etc.).
-5. **Kernel file** – The model-specific kernel (e.g., `f2_f3_binomial_logit.cl`) that computes f2 and f3 for each grid point.
+1. **Preload** (from **nmathopencl**) – `OPENCL.cl` (extensions such as `cl_khr_fp64`, IEEE constants such as `ML_NAN` and `ML_POSINF`, feature detection for `expm1`/`log1p`, utility macros) followed by the R header shims listed in its `program_preload_manifest.tsv`.
+2. **nmath** (from **nmathopencl**) – Only the ported numerical routines that the kernel names in its `@all_depends_nmath` tag (for example bd0, stirlerr, lgamma, dbinom, dpois, pnorm), with their dependencies, in dependency order.
+3. **Kernel file** (from **glmbayesCore**, `inst/cl/src/`) – The model-specific kernel (e.g., `f2_f3_binomial_logit.cl`) that computes f2 and f3 for each grid point.
+
+This assembly is done in C++ by `load_likelihood_subgradient_program()` in `kernel_loader.cpp`. The entry kernels are the only OpenCL sources shipped by glmbayesCore.
 
 ### 3.2 load_kernel_source and load_kernel_library
 
 Generic loaders live in **opencltools** (not re-exported from glmbayesCore):
 
-- **`opencltools::load_kernel_source(relative_path, package = "glmbayesCore")`** – Loads a single `.cl` file from `inst/cl/`.
-- **`opencltools::load_kernel_library(subdir, package = "glmbayesCore")`** – Loads all `.cl` files in a subdirectory (e.g., `"nmath"`, `"rmath"`, `"dpq"`), parses `@provides` and `@depends` annotations, performs a **dependency-aware topological sort**, and concatenates the files so that dependents appear after their dependencies.
+- **`opencltools::load_kernel_source(relative_path, package)`** – Loads a single `.cl` file from a package's `inst/cl/` (here, the entry kernels in glmbayesCore).
+- **`opencltools::load_kernel_library(subdir, package)`** – Loads all `.cl` files in a subdirectory of a package's `inst/cl/` (e.g., `"nmath"` in nmathopencl), parses `@provides` and `@depends` annotations, performs a **dependency-aware topological sort**, and concatenates the files so that dependents appear after their dependencies.
 
 The `@provides` and `@depends` tags allow modular, maintainable kernel code: each file declares what it provides and what it needs. See `?opencltools::load_kernel_library` for details.
 
 
-## 4. Ported Math Libraries (nmath / rmath / dpq)
+## 4. Ported Math Libraries (from nmathopencl)
 
-The likelihood and gradient computations require statistical functions that match R's behavior. Because OpenCL C does not include these, the package **ports** a core set from R's nmath and rmath libraries to OpenCL C.
+The likelihood and gradient computations require statistical functions that match R's behavior. OpenCL C does not include these, so they are **ported** from R's nmath library to OpenCL C. The ports are maintained in the **nmathopencl** package, which glmbayesCore imports; the modules the entry kernels use are listed below.
 
 ### 4.1 nmath
 
@@ -111,11 +113,11 @@ The likelihood and gradient computations require statistical functions that matc
 
 ### 4.2 rmath
 
-`Rmath.cl` provides additional constants (M_E, M_PI, M_LN2, etc.) and distribution functions consistent with R's `Rmath` library.
+`Rmath.cl` (in nmathopencl's `nmath/`) provides additional constants (M_E, M_PI, M_LN2, etc.) and distribution functions consistent with R's `Rmath` library.
 
 ### 4.3 dpq
 
-`dpq.cl` and `dpq_prelude.cl` provide macros for density and CDF handling with `give_log` and `lower_tail`, matching R's DPQ (density, probability, quantile) conventions.
+`dpq.cl` (in nmathopencl's `nmath/`) provides macros for density and CDF handling with `give_log` and `lower_tail`, matching R's DPQ (density, probability, quantile) conventions.
 
 These ports ensure that the OpenCL kernels produce results **numerically consistent** with the CPU path and with R itself.
 
@@ -152,7 +154,7 @@ The wrapper `f2_f3_opencl` in `kernel_wrappers.cpp` performs:
 
 1. **Input flattening** – Convert R matrices/vectors (x, b, mu, P, alpha, y, wt) to contiguous C++ vectors in the layout expected by the runner.
 2. **Kernel selection** – Map `(family, link)` to `kernel_name` and `kernel_file` (e.g., binomial + logit → `f2_f3_binomial_logit`, `src/f2_f3_binomial_logit.cl`).
-3. **Program assembly** – Load OPENCL.cl, rmath, nmath, dpq, and the kernel file; concatenate into `all_src`.
+3. **Program assembly** – Load the preload and the needed nmath routines from nmathopencl and the kernel file from glmbayesCore; concatenate into `all_src`.
 4. **Runner call** – Invoke `f2_f3_kernel_runner(all_src, kernel_name, l1, l2, m1, ...)` with flattened inputs and output buffers.
 5. **Output reshaping** – Copy `qf_flat` into an R vector; wrap `grad_flat` as an Armadillo matrix (m1 × l2) for return.
 

@@ -17,6 +17,8 @@ It supplies the **OpenCL C** sources used for GPU evaluation of **standard-form 
 | **`nmath/kernel_dependency_index.tsv`** | Stem load order for selective inclusion of `nmath/*.cl` files. |
 | **`src/`** | Entry kernels `f2_f3_*.cl` (one **\_\_kernel** per family/link). Each file lists **`@all_depends_nmath`** so only the needed `nmath` stems are concatenated. |
 
+Only **`src/`** and this README are included in the built package. The other entries (and **`cpp/`**, reference C++ for parity checks) are a development copy kept in the source repository and excluded by `.Rbuildignore`; the versions used at runtime come from **nmathopencl**.
+
 Legacy layouts (`rmath/`, `dpq/` as separate trees for old concatenation) are **not** used by the current default GPU path.
 
 ---

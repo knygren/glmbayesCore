@@ -3,9 +3,10 @@
 #' @title glmbayesCore: Core C++ Sampling Engine for 'glmbayes'
 #'
 #' @description
-#' Core C++ engine for envelope-based iid GLM/LM samplers, prior-family
-#' routing, and optional OpenCL acceleration. Developer backend for
-#' \pkg{glmbayes}. End users should install \pkg{glmbayes} for
+#' Core C++ engine for envelope-based iid GLM/LM samplers, posterior
+#' samplers for Bayesian linear and generalized linear mixed models,
+#' prior-family routing, and optional OpenCL acceleration. Developer backend
+#' for \pkg{glmbayes}. End users should install \pkg{glmbayes} for
 #' formula-based modelling and S3 methods.
 #'
 #' @details
@@ -15,8 +16,22 @@
 #' \code{\link{rIndepNormalGammaReg_std}}), matrix-input samplers
 #' (\code{\link{rglmb}}, \code{\link{rlmb}}), and OpenCL kernel loaders.
 #' Formula interfaces \code{glmb} and \code{lmb} live in \pkg{glmbayes};
-#' \pkg{glmbayesCore} supplies the sampling engine. Mixed-model (LMM/GLMM)
-#' engines are planned for a future release.
+#' \pkg{glmbayesCore} supplies the sampling engine.
+#'
+#' Mixed models with one grouping factor and known between-group variances
+#' are simulated by \code{\link{rlmerb}} and \code{\link{rglmerb}}, after
+#' setup with \code{\link{model_setup}} and \code{\link{Prior_Setup_GLMM}}.
+#' Gaussian models use exact iid draws where possible; otherwise a two-block
+#' Gibbs sampler \insertCite{GelfandEtAl1990}{glmbayesCore} is run for a
+#' number of sweeps set by explicit total-variation bounds
+#' \insertCite{Nygren2020,Nygren2026}{glmbayesCore}, and for non-Gaussian
+#' models Pareto smoothed importance weights
+#' \insertCite{VehtariEtAl2024}{glmbayesCore}, computed with \pkg{loo}, carry
+#' the draws from the ridge-modified to the true posterior. Model formulas,
+#' design matrices and reference fits use \pkg{lme4}
+#' \insertCite{BatesEtAl2015}{glmbayesCore}, \pkg{reformulas},
+#' \pkg{Matrix} and \pkg{glmmTMB} \insertCite{BrooksEtAl2017}{glmbayesCore}.
+#' The derivations are in vignettes \code{Core-27} to \code{Core-30}.
 #'
 #' IID posterior simulation for non-Gaussian GLMs and several non-conjugate
 #' linear-model setups uses the likelihood-subgradient envelope method of

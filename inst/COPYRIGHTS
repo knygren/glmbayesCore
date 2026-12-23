@@ -7,13 +7,17 @@ R Mathlib and R Source Code
 ---------------------------
 
 CPU-side C++ code calls R’s libR Mathlib at link time (no vendored CPU nmath
-sources). The package ships OpenCL ports or adaptations of selected R Mathlib
-and related routines under inst/cl/ (for example inst/cl/nmath/, inst/cl/dpq/,
-and inst/cl/rmath/). These files retain the original copyright and license
-notices where present.
+sources). The OpenCL ports of R Mathlib routines and the supporting R header
+shims used by the GPU path are supplied at runtime by the imported nmathopencl
+package; their authorship and copyright are governed by that package. The
+built glmbayesCore package ships only its own OpenCL entry kernels
+(inst/cl/src/).
 
-Relevant copyright holders and contributors include The R Core Team, The R
-Foundation, Ross Ihaka, Robert Gentleman, Morten Welinder, and Martin Maechler.
+The C++ helper hessian_replica() in src/group_mode_vmmin.cpp follows the steps
+and arithmetic of optimhess() in R's src/library/stats/src/optim.c (copyright
+The R Core Team and The R Foundation), so that the mode-finding results match
+optim() exactly. The BFGS routine itself (vmmin) is called through R's C API
+and is not copied.
 The applicable licenses are GPL-2-or-later and/or LGPL-2.1-or-later as
 indicated in the individual source file headers.
 
@@ -63,7 +67,8 @@ Package Dependencies
 
 The package links to or imports external R packages including Rcpp,
 RcppArmadillo, RcppParallel, MASS, Rdpack, opencltools, nmathopencl, lme4,
-Matrix, reformulas, and glmmTMB. These packages are not bundled in glmbayesCore; their
+Matrix, reformulas, glmmTMB, and loo (Pareto smoothed importance sampling for
+the generalized linear mixed-model sampler). These packages are not bundled in glmbayesCore; their
 authorship and copyright are governed by their own package metadata and
 licenses. Additional OpenCL Mathlib sources used at runtime may come from the
 imported nmathopencl package.

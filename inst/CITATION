@@ -1,4 +1,13 @@
-citHeader("To cite glmbayesCore in publications use the first entry for software; cite Nygren and Nygren (2006) for likelihood subgradient methodology. End-user modelling interfaces live in the glmbayes package (cite separately if used).")
+citHeader(paste(
+  "To cite glmbayesCore in publications use the first entry for the software.",
+  "Cite Nygren and Nygren (2006) for the likelihood subgradient samplers,",
+  "Nygren (2020) and Nygren (2026) for the two-block Gibbs convergence bounds,",
+  "and Vehtari et al. (2024) for Pareto smoothed importance sampling.",
+  "The mixed-model samplers also rely on the lme4, glmmTMB and loo packages;",
+  "please cite them as well (see citation(\"lme4\"), citation(\"glmmTMB\")",
+  "and citation(\"loo\")). End-user modelling interfaces live in the glmbayes",
+  "package (cite separately if used)."
+))
 
 year <- sub("-.*", "", meta$Date)
 if (!nzchar(year)) {
@@ -27,5 +36,36 @@ c(
     pages    = "1144--1156",
     year     = "2006",
     doi      = "10.1198/016214506000000357"
+  ),
+  bibentry(
+    bibtype  = "Unpublished",
+    title    = "On the Total Variation Distance Between Multivariate Normal Densities with Applications to Two-Block {G}ibbs Samplers",
+    author   = person("Kjell N.", "Nygren"),
+    year     = "2020",
+    note     = "Working manuscript; results reproduced in the package vignette Core-27"
+  ),
+  bibentry(
+    bibtype  = "Unpublished",
+    title    = "Explicit Convergence Bounds for Two-Block {G}ibbs Samplers in Hierarchical Models with Log-Concave Likelihoods",
+    author   = person("Kjell N.", "Nygren"),
+    year     = "2026",
+    note     = "Working paper; results reproduced in the package vignettes Core-29 and Core-29-S01 to Core-29-S03"
+  ),
+  bibentry(
+    bibtype  = "Article",
+    title    = "Pareto Smoothed Importance Sampling",
+    author   = c(
+      person("Aki", "Vehtari"),
+      person("Daniel", "Simpson"),
+      person("Andrew", "Gelman"),
+      person("Yuling", "Yao"),
+      person("Jonah", "Gabry")
+    ),
+    journal  = "Journal of Machine Learning Research",
+    volume   = "25",
+    number   = "72",
+    pages    = "1--58",
+    year     = "2024",
+    url      = "https://jmlr.org/papers/v25/19-556.html"
   )
 )

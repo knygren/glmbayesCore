@@ -37,4 +37,13 @@
 ^inst/DESIGN_RGLM_BLOCKS\.md$
 ^inst/DESIGN_RNORMALREG_BLOCKS\.md$
 ^src/backup$
+^inst/cl/OPENCL\.cl$
+^inst/cl/libR_shims$
+^inst/cl/R_ext_types$
+^inst/cl/R_shims$
+^inst/cl/R_ext_runtime$
+^inst/cl/R_ext_internals$
+^inst/cl/System$
+^inst/cl/nmath$
+^inst/cl/cpp$
 ^_install_test$

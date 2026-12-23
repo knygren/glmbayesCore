@@ -2,47 +2,37 @@ Package: glmbayesCore
 Type: Package
 Title: Core C++ Sampling Engine for 'glmbayes'
 Version: 0.6.0
-Date: 2026-10-02
+Date: 2026-12-23
 Authors@R: c(
     person("Kjell", "Nygren", role = c("aut", "cre"),
            email = "kjell.a.nygren@gmail.com"),
     person("The R Core Team", role = c("ctb", "cph"),
-           comment = "R Mathlib sources, R stats modeling code, and derived/adapted routines"),
+           comment = "R stats modeling code and derived/adapted routines (glm conventions, optimhess)"),
     person("The R Foundation", role = "cph",
-           comment = "Portions of R Mathlib and R source code"),
+           comment = "Portions of R source code"),
     person("Ross", "Ihaka", role = c("ctb", "cph"),
-           comment = "R Mathlib and original R modeling infrastructure"),
-    person("Robert", "Gentleman", role = c("ctb", "cph"),
-           comment = "Portions of R Mathlib"),
+           comment = "Original R modeling infrastructure"),
     person("Simon", "Davies", role = "ctb",
-           comment = "Original R glm implementation"),
-    person("Morten", "Welinder", role = c("ctb", "cph"),
-           comment = "Portions of R Mathlib"),
-    person("Martin", "Maechler", role = "ctb",
-           comment = "Portions of R Mathlib"),
-    person("Douglas", "Bates", role = "ctb",
-           comment = "mixed-model formula and reference-fit conventions via the lme4 API"),
-    person("Ben", "Bolker", role = "ctb",
-           comment = "lme4/reformulas mixed-model APIs; glmmTMB reference fits (dispformula)"),
-    person("Steven", "Walker", role = "ctb",
-           comment = "mixed-model formula module via the lme4 API"),
-    person("Anna", "Ly", role = "ctb",
-           comment = "random-effects formula parsing via the reformulas API"),
-    person("Mollie", "Brooks", role = "ctb",
-           comment = "glmmTMB reference-fit API for per-group dispersion (dispformula)"),
-    person("Kasper", "Kristensen", role = "ctb",
-           comment = "glmmTMB reference-fit API for per-group dispersion (dispformula)")
+           comment = "Original R glm implementation")
     )
-Description: Core C++ engine for 'glmbayes': envelope-based iid linear and
-    generalized linear model samplers, prior-family routing, and optional
-    'OpenCL' acceleration. Sampling for supported non-conjugate models uses
-    accept-reject methods based on likelihood subgradients as in Nygren and
-    Nygren (2006) <doi:10.1198/016214506000000357>. Intended as a developer
-    backend for the 'glmbayes' formula interface; end users should use
-    'glmbayes' for modelling with interfaces analogous to 'lm' and 'glm'.
-    Experimental mixed-model design utilities use the 'lme4', 'Matrix',
-    'reformulas', and 'glmmTMB' packages (API only; no bundled third-party
-    source).
+Description: Core C++ sampling engine for 'glmbayes'. Provides iid
+    posterior samplers for Bayesian linear and generalized linear models,
+    prior-family routing, and optional 'OpenCL' acceleration. Non-conjugate
+    models are sampled with accept-reject methods based on likelihood
+    subgradients as in Nygren and Nygren (2006)
+    <doi:10.1198/016214506000000357>. Also provides posterior samplers for
+    Bayesian linear and generalized linear mixed models with one grouping
+    factor and known between-group variances: exact iid draws for Gaussian
+    models, and two-block Gibbs samplers as in Gelfand et al. (1990)
+    <doi:10.1080/01621459.1990.10474968>, whose run lengths are set by
+    explicit total-variation bounds derived in the package vignettes, combined
+    with Pareto smoothed importance sampling as in Vehtari et al. (2024)
+    <arXiv:1507.02646>, computed with 'loo'. Mixed-model formulas, design
+    matrices and reference fits use 'lme4' (Bates et al., 2015)
+    <doi:10.18637/jss.v067.i01>, 'reformulas', 'Matrix' and 'glmmTMB'
+    (Brooks et al., 2017) <doi:10.32614/RJ-2017-066>. Intended as a developer
+    backend: end users should use 'glmbayes' for modelling with interfaces
+    analogous to 'lm' and 'glm'.
 License: GPL-2
 Copyright: see file COPYRIGHTS
 URL: https://github.com/knygren/glmbayesCore

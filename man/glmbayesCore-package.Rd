@@ -6,9 +6,10 @@
 \alias{glmbayesCore}
 \title{glmbayesCore: Core C++ Sampling Engine for 'glmbayes'}
 \description{
-Core C++ engine for envelope-based iid GLM/LM samplers, prior-family
-routing, and optional OpenCL acceleration. Developer backend for
-\pkg{glmbayes}. End users should install \pkg{glmbayes} for
+Core C++ engine for envelope-based iid GLM/LM samplers, posterior
+samplers for Bayesian linear and generalized linear mixed models,
+prior-family routing, and optional OpenCL acceleration. Developer backend
+for \pkg{glmbayes}. End users should install \pkg{glmbayes} for
 formula-based modelling and S3 methods.
 }
 \details{
@@ -18,8 +19,22 @@ registered simulation pipelines (\code{\link{rNormalGLM_std}},
 \code{\link{rIndepNormalGammaReg_std}}), matrix-input samplers
 (\code{\link{rglmb}}, \code{\link{rlmb}}), and OpenCL kernel loaders.
 Formula interfaces \code{glmb} and \code{lmb} live in \pkg{glmbayes};
-\pkg{glmbayesCore} supplies the sampling engine. Mixed-model (LMM/GLMM)
-engines are planned for a future release.
+\pkg{glmbayesCore} supplies the sampling engine.
+
+Mixed models with one grouping factor and known between-group variances
+are simulated by \code{\link{rlmerb}} and \code{\link{rglmerb}}, after
+setup with \code{\link{model_setup}} and \code{\link{Prior_Setup_GLMM}}.
+Gaussian models use exact iid draws where possible; otherwise a two-block
+Gibbs sampler \insertCite{GelfandEtAl1990}{glmbayesCore} is run for a
+number of sweeps set by explicit total-variation bounds
+\insertCite{Nygren2020,Nygren2026}{glmbayesCore}, and for non-Gaussian
+models Pareto smoothed importance weights
+\insertCite{VehtariEtAl2024}{glmbayesCore}, computed with \pkg{loo}, carry
+the draws from the ridge-modified to the true posterior. Model formulas,
+design matrices and reference fits use \pkg{lme4}
+\insertCite{BatesEtAl2015}{glmbayesCore}, \pkg{reformulas},
+\pkg{Matrix} and \pkg{glmmTMB} \insertCite{BrooksEtAl2017}{glmbayesCore}.
+The derivations are in vignettes \code{Core-27} to \code{Core-30}.
 
 IID posterior simulation for non-Gaussian GLMs and several non-conjugate
 linear-model setups uses the likelihood-subgradient envelope method of
@@ -45,19 +60,10 @@ notes (recommended for CI and \command{R CMD check}).
 
 Other contributors:
 \itemize{
-  \item The R Core Team (R Mathlib sources, R stats modeling code, and derived/adapted routines) [contributor, copyright holder]
-  \item The R Foundation (Portions of R Mathlib and R source code) [copyright holder]
-  \item Ross Ihaka (R Mathlib and original R modeling infrastructure) [contributor, copyright holder]
-  \item Robert Gentleman (Portions of R Mathlib) [contributor, copyright holder]
+  \item The R Core Team (R stats modeling code and derived/adapted routines (glm conventions, optimhess)) [contributor, copyright holder]
+  \item The R Foundation (Portions of R source code) [copyright holder]
+  \item Ross Ihaka (Original R modeling infrastructure) [contributor, copyright holder]
   \item Simon Davies (Original R glm implementation) [contributor]
-  \item Morten Welinder (Portions of R Mathlib) [contributor, copyright holder]
-  \item Martin Maechler (Portions of R Mathlib) [contributor]
-  \item Douglas Bates (mixed-model formula and reference-fit conventions via the lme4 API) [contributor]
-  \item Ben Bolker (lme4/reformulas mixed-model APIs; glmmTMB reference fits (dispformula)) [contributor]
-  \item Steven Walker (mixed-model formula module via the lme4 API) [contributor]
-  \item Anna Ly (random-effects formula parsing via the reformulas API) [contributor]
-  \item Mollie Brooks (glmmTMB reference-fit API for per-group dispersion (dispformula)) [contributor]
-  \item Kasper Kristensen (glmmTMB reference-fit API for per-group dispersion (dispformula)) [contributor]
 }
 
 }
