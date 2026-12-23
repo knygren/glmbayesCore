@@ -119,8 +119,9 @@ non-Gaussian family this scales the mode curvature in the ridge rate,
 which sets the main-stage sweep count for a start at the joint
 posterior mode (a priori gradient bound with the gradient-certificate
 starting constant; see
-\file{inst/Gibbs_Convergence_LogConcave_Hierarchical_v2_Main.md},
-Corollaries 4.7 and 4.8 with the offsets of Propositions F.2 and F.3).
+\code{vignette("Core-29", package = "glmbayesCore")},
+Corollaries 4.7 and 4.8, with the offsets of Propositions F.2 and F.3 in
+\code{vignette("Core-29-S02", package = "glmbayesCore")}).
 When that count is
 finite and no population component is ING, the pilot is only a timing
 run (about 1\\% of \code{n} chains, at least 10, at the same count from
@@ -167,7 +168,8 @@ number of draws (option \code{glmbayesCore.mc_M}, default 10000).}
 \value{
 An object of class \code{c("<route>", "rGLMM_reg", "list")}, where
 \code{<route>} is \code{"rGLMM_reg_known_vcov"}. Components use package
-\strong{group}/\strong{population} names (see \file{inst/notation.md}),
+\strong{group}/\strong{population} names (see
+\code{vignette("Core-28", package = "glmbayesCore")}),
 in glm/glmbayes-style order:
 \describe{
 \item{\code{groupef}}{Draws of non-centered group coefficients
@@ -286,23 +288,33 @@ sweep of a calibrated chain.}
 \item{\code{popef.mode} is a mode, not a mean}{With a skewed posterior
 the two differ, so the reported mode should not be read as a posterior
 mean the way it can be on the exact Gaussian route.}
-\item{The sweep count is a budget, not a certificate}{The calibration is
-derived for Gaussian targets and is applied here at local curvature
-near the mode. It is a well-motivated approximation;
-\code{convergence_info$method} records which flavour was used.}
+\item{The sweep count is certified for the ridge posterior}{The
+main-stage count \code{m_convergence} bounds the total-variation
+distance of each draw from the ridge-modified posterior at weight
+\code{rwt}, for chains started at the joint posterior mode (or one
+Newton step from it) \insertCite{Nygren2026}{glmbayesCore}. The
+distance to the true (\code{rwt = 0}) posterior is estimated, not
+bounded, by the importance weights in \code{ridge_weights}
+\insertCite{VehtariEtAl2024}{glmbayesCore}.}
 }
 
-The same fact --- mode \eqn{\neq} mean --- is why a short pilot stage
-always runs first: its cross-chain average provides a starting point
-closer to the target than the mode is, which shortens the main stage.
-Pilot draws are discarded and are never part of the returned sample.
-See \code{vignette("Chapter-B03", package = "lmebayesCore")} and
-\code{vignette("Chapter-B06", package = "lmebayesCore")}.
+Because the chains start at the joint mode, the pilot stage that runs
+first is only a timing run: its draws are kept in \code{pilot} for
+inspection and are never part of the returned sample. See
+\code{vignette("Core-30", package = "glmbayesCore")} for the pipeline and
+\code{vignette("Core-29", package = "glmbayesCore")} for the theory.
 }
 
+\references{
+\insertAllCited{}
+}
 \seealso{
 \code{\link{rGLMM_sweep}}, \code{\link{rLMM_reg}},
-\code{\link{rglmerb}}, \code{\link{print_groupef}}
+\code{\link{rglmerb}}, \code{\link{print_groupef}}.
+
+Vignettes: \code{vignette("Core-30", package = "glmbayesCore")}
+(implementation), \code{vignette("Core-29", package = "glmbayesCore")}
+(theory).
 
 glmbayes Simulation Functions
 \code{\link{multi_rNormal_reg}()},

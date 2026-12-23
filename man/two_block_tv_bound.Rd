@@ -90,7 +90,13 @@ between multivariate normal densities with applications to two-block
 Gibbs samplers.} Unpublished manuscript.
 }
 \seealso{
-\code{\link{two_block_rate}}
+\code{\link{two_block_rate}},
+\code{\link{two_block_optimize_pilot_cost}}.
+
+Vignettes: \code{vignette("Core-27", package = "glmbayesCore")} for
+Theorem 3 and Corollary 1, and
+\code{vignette("Core-28-S02", package = "glmbayesCore")} for how the
+samplers use them.
 
 glmbayes Simulation Functions
 \code{\link{multi_rNormal_reg}()},

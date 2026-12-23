@@ -38,8 +38,11 @@
 #' (e.g., \code{\link{EnvelopeOrchestrator}}).
 #'
 #' This anchors the joint Normal--Gamma accept--reject construction in
-#' \insertCite{Nygren2006}{glmbayesCore}; see vignettes \code{Core-05},
-#' \code{Core-09}, and \insertCite{glmbayesChapterA08,glmbayesIndNormGammaVignette}{glmbayesCore}.
+#' \insertCite{Nygren2006}{glmbayesCore}; see also
+#' \insertCite{glmbayesChapterA08}{glmbayesCore}. This is the envelope sampler
+#' selected by \code{options(glmbayesCore.ing_sampler = "envelope")}; the
+#' default sampler for \code{\link{rindepNormalGamma_reg}} is described in
+#' \insertCite{glmbayesIndNormGammaVignette}{glmbayesCore}.
 #'
 #' @seealso
 #' \code{\link{EnvelopeOrchestrator}} for envelope construction;
@@ -155,8 +158,9 @@ EnvelopeCentering <- function(y, x, mu, P, offset, wt, shape, rate,
 #' `rIndepNormalGammaReg_std` and `rIndepNormalGammaReg_std_parallel` in
 #' \file{src/rIndepNormalGammaReg.cpp}, which implement the joint
 #' accept--reject procedure over \eqn{(\beta, \phi)}. Theory for the dispersion
-#' envelope and bounding arguments is in vignette \code{Core-05}; the
-#' end-to-end implementation map is in \code{Core-09}. The coefficient-only
+#' envelope and bounding arguments follows \insertCite{Nygren2006}{glmbayesCore};
+#' \code{Core-09} shows where this envelope sampler sits next to the default
+#' one-dimensional sampler. The coefficient-only
 #' likelihood-subgradient envelope (\insertCite{Nygren2006}{glmbayesCore}) is
 #' documented under \code{\link{EnvelopeBuild}} and vignette \code{Core-06}.
 #'
@@ -182,9 +186,9 @@ EnvelopeCentering <- function(y, x, mu, P, offset, wt, shape, rate,
 #' constants are adjusted so that, together with a **truncated inverse-Gamma**
 #' (dispersion) proposal derived from \code{gamma_list}, the joint proposal
 #' dominates the target posterior on the truncated dispersion interval
-#' \code{[low, upp]}. \code{vignette("Core-05", package = "glmbayesCore")} derives
-#' the dispersion-related bounds; \code{vignette("Core-09", package = "glmbayesCore")}
-#' records how \code{UB_list} entries enter the code.
+#' \code{[low, upp]}. The construction follows
+#' \insertCite{Nygren2006}{glmbayesCore}; \code{vignette("Core-06", package =
+#' "glmbayesCore")} gives an overview of the envelope functions.
 #'
 #' **One accept--reject iteration** (standardized coordinates) proceeds as follows:
 #'
@@ -270,7 +274,7 @@ EnvelopeCentering <- function(y, x, mu, P, offset, wt, shape, rate,
 #' The orchestrator implements the **independent Normal--Gamma** envelope
 #' pipeline: first a **coefficient** envelope at a **dispersion anchor**
 #' (\insertCite{Nygren2006}{glmbayesCore}; vignette \code{Core-06}), then
-#' **dispersion-aware** refinement (\code{Core-05}), then sorting. Steps 3--8
+#' **dispersion-aware** refinement, then sorting. Steps 3--8
 #' repeat the internal logic of \code{\link{EnvelopeBuild}} (same formulas on that
 #' help page); here the likelihood is **Gaussian** with **identity** link, weights
 #' are \eqn{w_i / d_\star} with \eqn{d_\star} from the anchor below, and the first
@@ -356,8 +360,7 @@ EnvelopeCentering <- function(y, x, mu, P, offset, wt, shape, rate,
 #'    (\code{max_disp_perc}, optional bounds), and \code{use_parallel}. This
 #'    constructs the dispersion truncation interval, updates Gamma proposal
 #'    parameters (\code{gamma_list}), computes \code{UB_list}, and returns
-#'    \code{Env_out} with adjusted \code{PLSD}. See \code{Core-05} and
-#'    \code{Core-09}, Section 3.3.
+#'    \code{Env_out} with adjusted \code{PLSD}.
 #'
 #' 10. **Call** \code{\link{EnvelopeSort}} **(R).** Reorder envelope components and
 #'     align \code{lg_prob_factor} and \code{UB2min} with the sorted indexing. If
@@ -379,8 +382,8 @@ EnvelopeCentering <- function(y, x, mu, P, offset, wt, shape, rate,
 #' * \link{glmb_Standardize_Model} – standardized inputs for the orchestrator
 #' * \code{\link{rindepNormalGamma_reg}} – full Normal–Gamma workflow (R + C++)
 #' * \code{\link{rlmb}}, \code{\link{rglmb}}, \code{\link{simfuncs}} – higher-level sampling entry points
-#' * Vignettes \code{Core-05}, \code{Core-06}, \code{Core-09}; cited as
-#'   \insertCite{Nygren2006,glmbayesChapterA08,glmbayesIndNormGammaVignette}{glmbayesCore}
+#' * Vignette \code{Core-06}; cited as
+#'   \insertCite{Nygren2006,glmbayesChapterA08}{glmbayesCore}
 #'
 #' @example inst/examples/Ex_EnvelopeOrchestrator.R
 #'

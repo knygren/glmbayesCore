@@ -14,7 +14,10 @@
 #' @return An object of class \code{c("rglmerb", "list")} with mode fields,
 #'   full \code{prior}, thin \code{Prior}, and \code{NULL} draw slots.
 #' @seealso \code{\link{rglmerb}}, \code{\link{glmerb_posterior_mode}},
-#'   \code{\link{rlmerb_point}}
+#'   \code{\link{rlmerb_point}}.
+#'
+#'   Vignette: \code{vignette("Core-29-S02", package = "glmbayesCore")} for the
+#'   joint mode that this function returns.
 #' @keywords internal
 rglmerb_point <- function(
     design,

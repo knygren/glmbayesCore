@@ -196,7 +196,7 @@ like an iid sample rather than like an MCMC trace.
 
 This is the matrix-level interface. For a formula interface, use
 \code{lmerb()} in \pkg{lmebayes}. The Poisson/binomial/Gamma counterpart
-is \code{rglmerb()} in \pkg{lmebayesCore}, and the non-hierarchical analogue is
+is \code{\link{rglmerb}}, and the non-hierarchical analogue is
 \code{\link[glmbayesCore]{rlmb}}.
 \subsection{The model being estimated}{
 
@@ -239,7 +239,7 @@ Three arguments carry the statistical content; the rest are controls.
 \item{\code{design}}{A \code{\link{model_setup}} object, which fixes
 \eqn{y}, \eqn{D_j}, the grouping factor, and the level-2 design
 \eqn{\mathcal{W}_j}. It also reports whether the data can identify
-the model at all (lmebayesCore vignette Chapter-B08).}
+the model at all (\code{vignette("Core-20-S01", package = "glmbayesCore")}).}
 \item{\code{pfamily_list}}{The prior on the population level, one
 component per random-effect coefficient. Every component must be
 \code{dNormal}, which treats the between-group variance
@@ -261,8 +261,10 @@ You never name an engine; it follows from the priors. The statistically
 meaningful consequence is that when every component is \code{dNormal}
 and \eqn{\sigma^2} is either fixed or given one pooled \code{dGamma()}
 prior, the draws are independent and exact. Every other combination
-requires iterative sampling. The lmebayesCore vignettes Chapter-B01 and
-Chapter-B04 map those prior choices onto the exact route.
+requires iterative sampling. \code{vignette("Core-28", package =
+"glmbayesCore")} maps those prior choices onto the routes, and
+\code{vignette("Core-28-S01", package = "glmbayesCore")} covers the exact
+route.
 }
 
 \subsection{What the returned draws are}{
@@ -304,8 +306,10 @@ draws are exact rather than approximate: \code{m_convergence} is
 not apply the mixed-model truncation window.
 
 How \code{m_convergence} is derived, and what to do when a warning
-reports strong cross-block coupling, is covered in the lmebayesCore
-vignettes Chapter-B02 and Chapter-B03.
+reports strong cross-block coupling, is covered in
+\code{vignette("Core-28-S02", package = "glmbayesCore")}; the theory is
+\insertCite{Nygren2020}{glmbayesCore}, reproduced in
+\code{vignette("Core-27", package = "glmbayesCore")}.
 }
 
 \subsection{Point estimates without sampling}{
@@ -368,9 +372,14 @@ print_groupef(fit, draws = 1:5, groups = 1:3)
 \insertAllCited{}
 }
 \seealso{
-\code{rglmerb()} in \pkg{lmebayesCore}, \code{\link{rlmerb_point}},
+\code{\link{rglmerb}}, \code{\link{rlmerb_point}},
 \code{\link{rLMMNormal_reg_known_vcov}},
 \code{\link{rLMMindepNormalGamma_reg_known_vcov}},
-\code{\link{Prior_Setup_GLMM}},
-\code{\link[glmbayesCore]{rlmb}}
+\code{\link{Prior_Setup_GLMM}}, \code{\link{print_groupef}},
+\code{\link{plot_mean_convergence}}, \code{\link{plot_var_convergence}},
+\code{\link[glmbayesCore]{rlmb}}.
+
+Vignettes: \code{vignette("Core-28", package = "glmbayesCore")} and its
+subsections (implementation),
+\code{vignette("Core-27", package = "glmbayesCore")} (theory).
 }

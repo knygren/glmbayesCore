@@ -49,7 +49,7 @@
 #'     response (all-zero counts, a single binomial outcome level) has no
 #'     finite maximum likelihood estimate, and is reported separately from
 #'     the rank check. See
-#'     \code{vignette("Chapter-B08", package = "lmebayesCore")}.}
+#'     \code{vignette("Core-20-S01", package = "glmbayesCore")}.}
 #'   \item{\code{pfamily_list}}{The population-level prior, one component per
 #'     random-effect coefficient, declaring whether each between-group
 #'     variance \eqn{\tau^2_k} is known (\code{dNormal}). Estimated
@@ -68,25 +68,34 @@
 #' standard errors apply. There is nothing to thin and no autocorrelation to
 #' diagnose.
 #'
-#' The strength of the accompanying guarantee is weaker here than in the
-#' Gaussian case, and the difference is worth understanding rather than
-#' glossing over. The calibration behind \code{m_convergence} is derived for
-#' Gaussian targets. A Poisson or binomial posterior is not Gaussian, so the
-#' engine applies the same calibration at curvature evaluated near the
-#' posterior mode. The sweep count is therefore a well-motivated
-#' \strong{budget} rather than a certificate, and \code{tv_tol} should be
-#' read in that spirit. Only \code{family = gaussian()} with fixed
-#' \eqn{\sigma^2} and all-\code{dNormal} components yields exact draws.
+#' For a Poisson, binomial or Gamma family the guarantee has two parts.
 #'
-#' A second difference follows from the same fact. Because the posterior mode
-#' is not the posterior mean when the target is skewed, chains started at the
-#' mode begin at an unknown distance from the target. \code{rglmerb}
-#' therefore runs a short \strong{pilot stage} first and uses its cross-chain
-#' mean as the starting point for the main chains, which shortens the main
-#' stage. Pilot draws are diagnostic only and are discarded --- they are
-#' never part of the returned sample.
-#' \code{vignette("Chapter-B03", package = "lmebayesCore")} covers the
-#' trade-off between pilot size and main-stage length.
+#' \enumerate{
+#'   \item \strong{Certified, for the ridge posterior.} Each chain starts at
+#'     the joint posterior mode (or one Newton step from it) and runs
+#'     \code{m_convergence} sweeps, chosen so that each draw is within
+#'     \code{tv_tol} in total variation of the \emph{ridge-modified}
+#'     posterior at weight \code{rwt}, which mixes each group
+#'     log-likelihood with its quadratic expansion at the mode. With the
+#'     Monte Carlo certificate (\code{gradient = TRUE}, the default) this
+#'     holds with confidence \code{1 - mc_alpha} over the certification
+#'     draws.
+#'   \item \strong{Estimated, for the true posterior.} The draws carry
+#'     importance weights to the \code{rwt = 0} posterior in
+#'     \code{ridge_weights}, with their effective sample size, an estimate
+#'     of the total-variation distance between the two posteriors, and the
+#'     Pareto \eqn{\hat k}{k-hat} diagnostic
+#'     \insertCite{VehtariEtAl2024}{glmbayesCore}. Use the weighted draws for
+#'     true-posterior summaries.
+#' }
+#'
+#' The theory is \insertCite{Nygren2026}{glmbayesCore}, reproduced in
+#' \code{vignette("Core-29", package = "glmbayesCore")}, and
+#' \code{vignette("Core-30", package = "glmbayesCore")} describes how each
+#' quantity is computed. A short pilot stage runs first, but only to time the
+#' run; its draws are kept in \code{pilot} for inspection and are never part
+#' of the returned sample. Only \code{family = gaussian()} with fixed
+#' \eqn{\sigma^2} and all-\code{dNormal} components yields exact draws.
 #'
 #' ## Point estimates without sampling
 #'
@@ -131,7 +140,7 @@
 #'   sweep count, certified for a start at the joint posterior mode
 #'   (Corollaries 4.7 and 4.8 with the offsets of Propositions F.2 and F.3,
 #'   Lemma 4.5 and Corollary 4.6 of
-#'   \file{inst/Gibbs_Convergence_LogConcave_Hierarchical_v2_Main.md}). When
+#'   \code{vignette("Core-29", package = "glmbayesCore")}). When
 #'   that holds and no population prior is ING, the pilot only times the run.
 #'   When every population prior is
 #'   \code{dNormal} (compiled sweep), the group likelihood in both stages is
@@ -246,11 +255,17 @@
 #'
 #'   When \code{simulate = FALSE}, every draw, pilot and convergence slot is
 #'   \code{NULL} and only the mode fields are populated.
-#' @seealso \code{\link{rlmerb}},
+#' @seealso \code{\link{rlmerb}}, \code{\link{rglmerb_point}},
 #'   \code{\link{rLMMNormal_reg_known_vcov}},
 #'   \code{\link{rLMMindepNormalGamma_reg_known_vcov}},
 #'   \code{\link{rGLMM_reg_known_vcov}},
-#'   \code{\link{Prior_Setup_GLMM}}
+#'   \code{\link{Prior_Setup_GLMM}}, \code{\link{print_groupef}},
+#'   \code{\link{summary.rlmerb}}, \code{\link{plot_mean_convergence}},
+#'   \code{\link{plot_var_convergence}}.
+#'
+#'   Vignettes: \code{vignette("Core-30", package = "glmbayesCore")}
+#'   (implementation), \code{vignette("Core-29", package = "glmbayesCore")}
+#'   and its subsections (theory).
 #' @name rglmerb
 NULL
 

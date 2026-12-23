@@ -195,8 +195,8 @@ begins at zero on Gaussian fits with fixed variance components: expect a
 flat chart from sweep 1 there.  Read a non-flat one as evidence that
 something upstream --- an estimated variance component, or a start at the
 mode rather than the mean --- has moved the starting point off the target
-mean.  The lmebayesCore vignette Chapter-B02 derives
-the two rates.
+mean.  \code{vignette("Core-27", package = "glmbayesCore")} derives the
+two rates.
 }
 
 \subsection{When there is nothing to plot}{
@@ -210,5 +210,9 @@ how to obtain \code{n_chains} from a fitted object.
 }
 \seealso{
 \code{\link{plot_var_convergence}},
-\code{\link{lmerb_posterior_mean}}
+\code{\link{lmerb_posterior_mean}},
+\code{\link{print.two_block_sweep_history}}, \code{\link{rlmerb}},
+\code{\link{rglmerb}}.
+
+Vignette: \code{vignette("Core-28-S03", package = "glmbayesCore")}.
 }

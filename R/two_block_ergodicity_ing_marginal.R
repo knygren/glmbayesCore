@@ -19,7 +19,8 @@
 #' (\eqn{\omega_L = 1/\texttt{disp\_upper}}, \eqn{\omega_U =
 #' 1/\texttt{disp\_lower}}) the same way, from \code{disp_lower_group}/
 #' \code{disp_upper_group} or pooled \code{disp_lower}/\code{disp_upper} --
-#' see \code{inst/BLOCK_GIBBS_ERGODICITY_ING.md} Section 16.6.
+#' see Section 16.6 of the estimated-variance notes in the \pkg{lmebayesCore}
+#' sources (\file{BLOCK_GIBBS_ERGODICITY_ING.md}).
 #' @noRd
 .two_block_shape_rate_group_lookup <- function(ing_prior_list, group_levels) {
   if (!is.null(ing_prior_list$shape_group) || !is.null(ing_prior_list$rate_group)) {
@@ -263,7 +264,8 @@
 #' fixed/known, so it is only meaningful for
 #' \code{rLMMindepNormalGamma_reg_known_vcov()} (\code{any_non_normal = FALSE}
 #' in \code{.rLMMIngNormal_reg_run_with_pilot()}); see
-#' \code{inst/BLOCK_GIBBS_ERGODICITY_ING.md} Section 16.
+#' Section 16 of \file{BLOCK_GIBBS_ERGODICITY_ING.md} in the \pkg{lmebayesCore}
+#' sources.
 #'
 #' @param D0 Squared standardized start distance for the main-stage TV
 #'   certificate -- MUST match the \code{D0} used to derive the plain-rate

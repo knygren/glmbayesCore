@@ -27,8 +27,8 @@
 #'   (only the cross-chain
 #'   \emph{variance} of each component's precision is captured so far, not
 #'   its covariance with other components/fixed effects, so whitening is
-#'   not yet possible -- see \code{inst/BLOCK_GIBBS_ERGODICITY.md} for the
-#'   deferred extension). Precision is plotted (not the variance
+#'   not yet possible; the extension is described in the notes on estimated
+#'   variance components in the \pkg{lmebayesCore} sources). Precision is plotted (not the variance
 #'   \eqn{\tau^2_k} itself) because \eqn{E[1/\tau^2_k]} stays well-defined
 #'   under a weak/vague prior where \eqn{E[\tau^2_k]} need not be. This is
 #'   a distinct quantity from the observation-level dispersion estimated by
@@ -118,7 +118,8 @@
 #' ## Rate
 #'
 #' After \code{l} sweeps, the two-block Gibbs ergodicity result
-#' (Claim~3 of \code{inst/BLOCK_GIBBS_ERGODICITY.md}) gives
+#' (Claim~3 of \insertCite{Nygren2020}{glmbayesCore}, reproduced in
+#' \code{vignette("Core-27", package = "glmbayesCore")}) gives
 #' \deqn{
 #'   \Sigma_{11}^{-1/2} \Sigma^{(l)}_{11} \Sigma_{11}^{-1/2} = I - A^{2l}
 #' }
@@ -181,8 +182,7 @@
 #' reported in the subtitle next to the certified count (the last sweep).
 #' The dashed line (\code{adm}) is the count for a start known to lie in the
 #' admissible set, \eqn{D = \sqrt{p/(1-\rho)}} (Corollary 4.1(3) of
-#' \file{Gibbs_Convergence_LogConcave_Hierarchical_v2_Main.md} in
-#' lmebayesCore's \file{inst} directory).  The
+#' \code{vignette("Core-29", package = "glmbayesCore")}).  The
 #' dot-dash line (\code{ctr}) uses the centre of that set, the posterior
 #' mean \eqn{\bar\gamma}: the cross term vanishes there, so the expected
 #' squared distance from the start to a draw is at most
@@ -205,8 +205,9 @@
 #'
 #' Because every chain starts at the posterior mean, the mean chart is flat
 #' from sweep 1 on well-behaved Gaussian fits, leaving the variance chart to
-#' carry the information.  The lmebayesCore vignette Chapter-B02 derives
-#' the two rates.
+#' carry the information.
+#' \code{vignette("Core-27", package = "glmbayesCore")} derives the two
+#' rates.
 #'
 #' ## When there is nothing to plot
 #'
@@ -241,8 +242,14 @@
 #'   \code{whitened}, \code{n_chains}, ...; see below). Ignored by
 #'   \code{\link{plot_var_convergence.default}} beyond the documented
 #'   formals.
+#' @references
+#'   \insertAllCited{}
 #' @seealso \code{\link{plot_mean_convergence}},
-#'   \code{\link{lmerb_posterior_covariance}}
+#'   \code{\link{lmerb_posterior_covariance}},
+#'   \code{\link{print.two_block_sweep_history}}, \code{\link{rlmerb}},
+#'   \code{\link{rglmerb}}.
+#'
+#'   Vignette: \code{vignette("Core-28-S03", package = "glmbayesCore")}.
 #' @export
 plot_var_convergence <- function(hist, ...) {
   UseMethod("plot_var_convergence")
@@ -497,8 +504,8 @@ plot_var_convergence.default <- function(
 #' flat chart from sweep 1 there.  Read a non-flat one as evidence that
 #' something upstream --- an estimated variance component, or a start at the
 #' mode rather than the mean --- has moved the starting point off the target
-#' mean.  The lmebayesCore vignette Chapter-B02 derives
-#' the two rates.
+#' mean.  \code{vignette("Core-27", package = "glmbayesCore")} derives the
+#' two rates.
 #'
 #' ## When there is nothing to plot
 #'
@@ -508,7 +515,11 @@ plot_var_convergence.default <- function(
 #' sweep-recording engines populate.  See that topic, which also explains
 #' how to obtain \code{n_chains} from a fitted object.
 #' @seealso \code{\link{plot_var_convergence}},
-#'   \code{\link{lmerb_posterior_mean}}
+#'   \code{\link{lmerb_posterior_mean}},
+#'   \code{\link{print.two_block_sweep_history}}, \code{\link{rlmerb}},
+#'   \code{\link{rglmerb}}.
+#'
+#'   Vignette: \code{vignette("Core-28-S03", package = "glmbayesCore")}.
 #' @export
 plot_mean_convergence <- function(hist, ...) {
   UseMethod("plot_mean_convergence")
@@ -991,7 +1002,7 @@ plot_mean_convergence.default <- function(
 #' Alternative sweep counts drawn as vertical lines
 #'
 #' Reads \code{hist$sweep_alt} (set by the ridge path of
-#' lmebayesCore's \code{rGLMM_reg}): the count for a start in the admissible set
+#' \code{rGLMM_reg_known_vcov}): the count for a start in the admissible set
 #' (Corollary 4.1(3)) and the count from the distance between the start and
 #' the estimated posterior mean (Corollary 4.6 with the centre of that set). Counts outside the run
 #' are reported in the caption but not drawn.

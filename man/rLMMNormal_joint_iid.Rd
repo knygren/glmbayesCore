@@ -64,7 +64,7 @@ Exact iid simulation for the known-variance Gaussian LMM, restricted to
 \code{family = gaussian()} with fixed (known) observation dispersion and every population
 component \code{\link[glmbayesCore]{dNormal}} (known/fixed variance
 components) -- the "known \eqn{\tau^2_k}" route documented in
-\code{inst/README_KNOWN_VCOV_GAUSSIAN.md}. Under these conditions the
+\code{vignette("Core-28-S01", package = "glmbayesCore")}. Under these conditions the
 joint posterior over \eqn{(\gamma, b_1, ..., b_J)} is \emph{exactly}
 multivariate normal (see \code{\link{lmerb_posterior_mean}} Details), so
 every stored draw is generated directly from that Gaussian -- no
@@ -90,7 +90,10 @@ non-convergence is possible.
 }
 \seealso{
 \code{\link{lmerb_posterior_mean}},
-\code{\link{rLMMNormal_reg_known_vcov}}
+\code{\link{lmerb_posterior_covariance}},
+\code{\link{rLMMNormal_reg_known_vcov}}.
+
+Vignette: \code{vignette("Core-28-S01", package = "glmbayesCore")}.
 
 glmbayes Simulation Functions
 \code{\link{multi_rNormal_reg}()},

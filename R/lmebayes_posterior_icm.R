@@ -125,7 +125,10 @@ lmerb_posterior_mean <- function(design,
 #'   total Block~2 hyperparameter count, summed over RE components), dimnamed
 #'   \code{"re_component | covariate"} in the same stacking order as the
 #'   package-internal \code{.two_block_snapshot_fixef_cov()}'s \code{coef_index}.
-#' @seealso \code{\link{lmerb_posterior_mean}}
+#' @seealso \code{\link{lmerb_posterior_mean}},
+#'   \code{\link{plot_var_convergence}}, \code{\link{rLMMNormal_joint_iid}}.
+#'
+#'   Vignette: \code{vignette("Core-28-S01", package = "glmbayesCore")}.
 #' @keywords internal
 lmerb_posterior_covariance <- function(design, measurement_prior_list) {
   .lmerb_validate_design(design)
@@ -415,6 +418,12 @@ lmerb_posterior_covariance <- function(design, measurement_prior_list) {
 #' @param family A family object. Defaults to \code{gaussian()}.
 #' @return List with \code{fixef}, \code{b_mean}, \code{converged},
 #'   \code{iterations}, and \code{delta}.
+#' @seealso \code{\link{rglmerb_point}}, \code{\link{rglmerb}},
+#'   \code{\link{lmerb_posterior_mean}}.
+#'
+#'   Vignette: \code{vignette("Core-29-S02", package = "glmbayesCore")},
+#'   Lemma F.1 (existence of the joint mode and convergence of iterated
+#'   conditional modes).
 #' @keywords internal
 glmerb_posterior_mode <- function(design,
                                   family = gaussian(),

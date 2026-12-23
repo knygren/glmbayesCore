@@ -26,4 +26,12 @@ List with \code{fixef}, \code{b_mean}, \code{converged},
 Block 1 uses \code{rglmb} with \code{n = 1} and a \code{dNormal} prior
 per group; the mode is read from \code{coef.mode}.
 }
+\seealso{
+\code{\link{rglmerb_point}}, \code{\link{rglmerb}},
+\code{\link{lmerb_posterior_mean}}.
+
+Vignette: \code{vignette("Core-29-S02", package = "glmbayesCore")},
+Lemma F.1 (existence of the joint mode and convergence of iterated
+conditional modes).
+}
 \keyword{internal}

@@ -47,4 +47,11 @@ Two-block sweep history object
 
 Print two-block sweep history (fixef mode + per-sweep chain stats)
 }
+\seealso{
+\code{\link{plot_mean_convergence}},
+\code{\link{plot_var_convergence}}, \code{\link{rlmerb}},
+\code{\link{rglmerb}}.
+
+Vignette: \code{vignette("Core-28-S03", package = "glmbayesCore")}.
+}
 \keyword{internal}

@@ -271,6 +271,11 @@
 }
 
 #' Two-block sweep history object
+#' @seealso \code{\link{plot_mean_convergence}},
+#'   \code{\link{plot_var_convergence}}, \code{\link{rlmerb}},
+#'   \code{\link{rglmerb}}.
+#'
+#'   Vignette: \code{vignette("Core-28-S03", package = "glmbayesCore")}.
 #' @name two_block_sweep_history
 #' @keywords internal
 NULL

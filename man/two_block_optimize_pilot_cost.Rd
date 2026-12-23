@@ -97,8 +97,9 @@ The functions form a bottom-up stack:
 \item \code{\link{two_block_pilot_sampling_cost}}:
 \eqn{C = n_{\mathrm{pilot}} m_p + n\, m_{\mathrm{conv}}(n_{\mathrm{pilot}})}.
 \item \code{\link{two_block_optimize_pilot_cost}}: minimize \eqn{C} over
-\code{n_pilot} (advisory unless wired into \code{rGLMM_reg()} in
-\pkg{lmebayesCore}).
+\code{n_pilot}. The engines use it through their pilot schedule,
+which \code{\link{rglmerb}} reaches only when its certified ridge
+count is unavailable.
 }
 This is the Gibbs analogue of \code{\link[glmbayesCore]{EnvelopeOpt}}'s build-plus-sample cost.
 }
@@ -123,7 +124,10 @@ advisory only unless wired into the sampler.
 }}
 \seealso{
 \code{\link{two_block_rate}}, \code{\link{two_block_l_for_tv}},
-\code{\link[glmbayesCore]{EnvelopeOpt}}, \code{rGLMM_reg()} in \pkg{lmebayesCore}
+\code{\link[glmbayesCore]{EnvelopeOpt}}, \code{\link{rGLMM_reg_known_vcov}}.
+
+Vignette: \code{vignette("Core-28-S02", package = "glmbayesCore")}, the
+pilot / main cost trade-off.
 
 glmbayes Simulation Functions
 \code{\link{multi_rNormal_reg}()},

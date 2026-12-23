@@ -43,6 +43,9 @@ use the empirical cross-chain covariance instead (see
 \code{\link{plot_var_convergence}}'s fallback).
 }
 \seealso{
-\code{\link{lmerb_posterior_mean}}
+\code{\link{lmerb_posterior_mean}},
+\code{\link{plot_var_convergence}}, \code{\link{rLMMNormal_joint_iid}}.
+
+Vignette: \code{vignette("Core-28-S01", package = "glmbayesCore")}.
 }
 \keyword{internal}

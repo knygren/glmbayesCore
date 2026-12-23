@@ -19,8 +19,9 @@
 #'   \item \code{\link{two_block_pilot_sampling_cost}}:
 #'     \eqn{C = n_{\mathrm{pilot}} m_p + n\, m_{\mathrm{conv}}(n_{\mathrm{pilot}})}.
 #'   \item \code{\link{two_block_optimize_pilot_cost}}: minimize \eqn{C} over
-#'     \code{n_pilot} (advisory unless wired into \code{rGLMM_reg()} in
-#'     \pkg{lmebayesCore}).
+#'     \code{n_pilot}. The engines use it through their pilot schedule,
+#'     which \code{\link{rglmerb}} reaches only when its certified ridge
+#'     count is unavailable.
 #' }
 #' This is the Gibbs analogue of \code{\link[glmbayesCore]{EnvelopeOpt}}'s build-plus-sample cost.
 #'
@@ -39,7 +40,10 @@
 #'   \code{n_pilot_max} is \code{NULL}, defaults to \code{max(10000L, 10L * n)}.
 #' @family simfuncs
 #' @seealso \code{\link{two_block_rate}}, \code{\link{two_block_l_for_tv}},
-#'   \code{\link[glmbayesCore]{EnvelopeOpt}}, \code{rGLMM_reg()} in \pkg{lmebayesCore}
+#'   \code{\link[glmbayesCore]{EnvelopeOpt}}, \code{\link{rGLMM_reg_known_vcov}}.
+#'
+#'   Vignette: \code{vignette("Core-28-S02", package = "glmbayesCore")}, the
+#'   pilot / main cost trade-off.
 #' @name two_block_optimize_pilot_cost
 #' @aliases two_block_pilot_sampling_cost two_block_m_convergence_for_pilot_start
 #'   two_block_d0_pilot_start

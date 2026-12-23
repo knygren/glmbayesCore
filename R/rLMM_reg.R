@@ -82,9 +82,10 @@
 #' tracks \eqn{\hat\beta_j - \hat\gamma}), giving a natural automated
 #' equivalence check.
 #'
-#' For the full write-up (including the block-diagonal Gibbs full-conditional
-#' derivation) see \code{notation.md} in \code{system.file(package =
-#' "lmebayesCore")} (source: \code{inst/notation.md}).
+#' For the full write-up, including the Gibbs full conditionals and how the
+#' population effects are indexed, see
+#' \code{vignette("Core-28", package = "glmbayesCore")} and
+#' \code{vignette("Core-28-S02", package = "glmbayesCore")}.
 #'
 #' @section What the prior choices mean:
 #' Callers never name a route. It follows from two modelling decisions, and
@@ -130,9 +131,9 @@
 #' \eqn{\Psi^{-1}}. It is always derived from \code{pfamily_list}, and a
 #' caller-supplied \code{P}/\code{Sigma} is rejected, so it cannot silently
 #' disagree with the population priors. See
-#' \code{vignette("Chapter-B01", package = "lmebayesCore")} for the engine
-#' map and \code{vignette("Chapter-B04", package = "lmebayesCore")} for the
-#' exact route.
+#' \code{vignette("Core-28", package = "glmbayesCore")} for the route map and
+#' \code{vignette("Core-28-S01", package = "glmbayesCore")} for the exact
+#' route.
 #'
 #' @section Dispatchers:
 #' \code{\link{rLMMNormal_reg}} and \code{\link{rLMMindepNormalGamma_reg}}
@@ -213,7 +214,8 @@
 #'   \code{"rLMMindepNormalGamma_reg_known_vcov"}) and \code{<parent>} is
 #'   \code{"rLMMNormal_reg"} or \code{"rLMMindepNormalGamma_reg"}.
 #'   Components use package
-#'   \strong{group}/\strong{population} names (see \file{inst/notation.md}),
+#'   \strong{group}/\strong{population} names (see
+#'   \code{vignette("Core-28", package = "glmbayesCore")}),
 #'   in glm/glmbayes-style order:
 #'   \describe{
 #'     \item{\code{groupef}}{Draws of non-centered group coefficients
@@ -263,9 +265,14 @@
 #' \insertAllCited{}
 #' @importFrom Rdpack reprompt
 #' @family simfuncs
-#' @seealso \code{rGLMM_reg()} in \pkg{lmebayesCore}, \code{\link{rlmerb}}, \code{\link{print_groupef}},
+#' @seealso \code{\link{rGLMM_reg_known_vcov}}, \code{\link{rlmerb}},
+#'   \code{\link{print_groupef}},
 #'   \code{\link[glmbayesCore]{rindepNormalGamma_reg}},
-#'   \code{\link{lmebayes_posterior_icm}}
+#'   \code{\link{lmebayes_posterior_icm}}.
+#'
+#'   Vignettes: \code{vignette("Core-28", package = "glmbayesCore")} and its
+#'   subsections (implementation),
+#'   \code{vignette("Core-27", package = "glmbayesCore")} (theory).
 #' @example inst/examples/Ex_rLMM_reg.R
 #' @name rLMM_reg
 #' @order 1

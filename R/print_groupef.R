@@ -129,7 +129,8 @@
 #' all; use \code{groupef.mode} directly for those.
 #'
 #' @return No return value, called for side effects.
-#' @seealso \code{\link{rLMM_reg}}
+#' @seealso \code{\link{rLMM_reg}}, \code{\link{rlmerb}},
+#'   \code{\link{rglmerb}}, \code{\link{rGLMM_reg_known_vcov}}
 #' @name print_groupef
 #' @export
 print_groupef <- function(

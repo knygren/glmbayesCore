@@ -462,11 +462,14 @@
 #' are needed, followed by a single \eqn{q \times q} symmetric
 #' eigendecomposition.
 #'
-#' For non-Gaussian families the joint posterior is not normal; supplying
-#' IRLS-style \code{weights} evaluated at the posterior mode (via the internal
-#' \code{two_block_mode_weights()} helper used by \code{rGLMM_reg()} in
-#' \pkg{lmebayesCore}) yields a
-#' local-Gaussian heuristic rate (no theorem applies).
+#' For non-Gaussian families the joint posterior is not normal. Supplying
+#' curvature \code{weights} evaluated at the posterior mode (the internal
+#' \code{two_block_mode_weights()} helper) yields a local-Gaussian heuristic
+#' rate. Supplying those weights scaled by a ridge weight \code{rwt}, as
+#' \code{\link{rGLMM_reg_known_vcov}} does, yields the rate
+#' \eqn{\rho^{G}(\omega C^Q)} that certifies the sweep count for the
+#' ridge-modified posterior; see
+#' \code{vignette("Core-29", package = "glmbayesCore")}.
 #'
 #' @section From lambda-star to sweeps:
 #' \eqn{\lambda^*} alone gives only the geometric proxy
@@ -500,7 +503,7 @@
 #' sampled variance components --- a pilot stage supplies a start whose
 #' \eqn{D_0} is certified from the pilot size; see
 #' \code{\link{two_block_optimize_pilot_cost}} and
-#' \code{vignette("Chapter-B03", package = "lmebayesCore")}.
+#' \code{vignette("Core-28-S02", package = "glmbayesCore")}.
 #'
 #' @param x Level-1 RE design matrix \code{Z} (\code{l2 x p_re}), as passed
 #'   to \code{\link{rGLMM_sweep}}.
@@ -537,10 +540,11 @@
 #'   \insertAllCited{}
 #' @family simfuncs
 #' @seealso \code{\link{two_block_tv_bound}}, \code{\link{rGLMM_sweep}},
-#'   \code{\link{two_block_optimize_pilot_cost}};
-#'   \code{vignette("Chapter-B02", package = "lmebayesCore")} for the
-#'   derivation and \code{vignette("Chapter-B03", package = "lmebayesCore")}
-#'   for the sweep calibration.
+#'   \code{\link{two_block_optimize_pilot_cost}}.
+#'
+#'   Vignettes: \code{vignette("Core-27", package = "glmbayesCore")} for the
+#'   theory and \code{vignette("Core-28-S02", package = "glmbayesCore")} for
+#'   the rate computation and the sweep calibration.
 #' @example inst/examples/Ex_two_block_rate.R
 #' @name two_block_rate
 #' @aliases two_block_rate_from_pfamily_list print.two_block_rate
@@ -1130,7 +1134,13 @@ print.two_block_mode_weights <- function(x, ...) {
 #'   between multivariate normal densities with applications to two-block
 #'   Gibbs samplers.} Unpublished manuscript.
 #' @family simfuncs
-#' @seealso \code{\link{two_block_rate}}
+#' @seealso \code{\link{two_block_rate}},
+#'   \code{\link{two_block_optimize_pilot_cost}}.
+#'
+#'   Vignettes: \code{vignette("Core-27", package = "glmbayesCore")} for
+#'   Theorem 3 and Corollary 1, and
+#'   \code{vignette("Core-28-S02", package = "glmbayesCore")} for how the
+#'   samplers use them.
 #' @name two_block_tv_bound
 #' @aliases two_block_l_for_tv
 #' @export

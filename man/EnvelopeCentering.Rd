@@ -65,8 +65,11 @@ as \code{dispersion2} and \code{RSS_Post2} in downstream envelope construction
 (e.g., \code{\link{EnvelopeOrchestrator}}).
 
 This anchors the joint Normal--Gamma accept--reject construction in
-\insertCite{Nygren2006}{glmbayesCore}; see vignettes \code{Core-05},
-\code{Core-09}, and \insertCite{glmbayesChapterA08,glmbayesIndNormGammaVignette}{glmbayesCore}.
+\insertCite{Nygren2006}{glmbayesCore}; see also
+\insertCite{glmbayesChapterA08}{glmbayesCore}. This is the envelope sampler
+selected by \code{options(glmbayesCore.ing_sampler = "envelope")}; the
+default sampler for \code{\link{rindepNormalGamma_reg}} is described in
+\insertCite{glmbayesIndNormGammaVignette}{glmbayesCore}.
 }
 \examples{
 ############################### Start of EnvelopeCentering example ####################

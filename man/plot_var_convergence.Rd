@@ -124,8 +124,8 @@ Errors if \code{disp_table} is empty or if \code{whitened = TRUE}
 (only the cross-chain
 \emph{variance} of each component's precision is captured so far, not
 its covariance with other components/fixed effects, so whitening is
-not yet possible -- see \code{inst/BLOCK_GIBBS_ERGODICITY.md} for the
-deferred extension). Precision is plotted (not the variance
+not yet possible; the extension is described in the notes on estimated
+variance components in the \pkg{lmebayesCore} sources). Precision is plotted (not the variance
 \eqn{\tau^2_k} itself) because \eqn{E[1/\tau^2_k]} stays well-defined
 under a weak/vague prior where \eqn{E[\tau^2_k]} need not be. This is
 a distinct quantity from the observation-level dispersion estimated by
@@ -239,7 +239,8 @@ to a reference variance. A settled run has traces flattening near 1.
 \subsection{Rate}{
 
 After \code{l} sweeps, the two-block Gibbs ergodicity result
-(Claim~3 of \code{inst/BLOCK_GIBBS_ERGODICITY.md}) gives
+(Claim~3 of \insertCite{Nygren2020}{glmbayesCore}, reproduced in
+\code{vignette("Core-27", package = "glmbayesCore")}) gives
 \deqn{
   \Sigma_{11}^{-1/2} \Sigma^{(l)}_{11} \Sigma_{11}^{-1/2} = I - A^{2l}
 }
@@ -305,8 +306,7 @@ history also carries two alternative counts, drawn as vertical lines and
 reported in the subtitle next to the certified count (the last sweep).
 The dashed line (\code{adm}) is the count for a start known to lie in the
 admissible set, \eqn{D = \sqrt{p/(1-\rho)}} (Corollary 4.1(3) of
-\file{Gibbs_Convergence_LogConcave_Hierarchical_v2_Main.md} in
-lmebayesCore's \file{inst} directory).  The
+\code{vignette("Core-29", package = "glmbayesCore")}).  The
 dot-dash line (\code{ctr}) uses the centre of that set, the posterior
 mean \eqn{\bar\gamma}: the cross term vanishes there, so the expected
 squared distance from the start to a draw is at most
@@ -330,8 +330,9 @@ converged in spread but not in location.
 
 Because every chain starts at the posterior mean, the mean chart is flat
 from sweep 1 on well-behaved Gaussian fits, leaving the variance chart to
-carry the information.  The lmebayesCore vignette Chapter-B02 derives
-the two rates.
+carry the information.
+\code{vignette("Core-27", package = "glmbayesCore")} derives the two
+rates.
 }
 
 \subsection{When there is nothing to plot}{
@@ -366,7 +367,14 @@ passed to the sampler call); for the pilot-stage history
 (\code{fit$pilot$draws$sweep_history}) use \code{fit$pilot$n}.
 }
 }
+\references{
+\insertAllCited{}
+}
 \seealso{
 \code{\link{plot_mean_convergence}},
-\code{\link{lmerb_posterior_covariance}}
+\code{\link{lmerb_posterior_covariance}},
+\code{\link{print.two_block_sweep_history}}, \code{\link{rlmerb}},
+\code{\link{rglmerb}}.
+
+Vignette: \code{vignette("Core-28-S03", package = "glmbayesCore")}.
 }

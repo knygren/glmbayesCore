@@ -1606,8 +1606,10 @@ EnvelopeEval <- function(G4, y, x, mu, P, alpha, wt,
 #'
 #' The dispersion anchor point is chosen as the log-scale center of the credible interval,
 #' and the Gamma proposal is tilted to match the envelope slope at this point.
-#' Theory and narrative: \insertCite{Nygren2006}{glmbayesCore}; vignettes
-#' \code{Core-05}, \code{Core-09}; \insertCite{glmbayesChapterA08,glmbayesIndNormGammaVignette}{glmbayesCore}.
+#' Theory and narrative: \insertCite{Nygren2006}{glmbayesCore}; see also
+#' \insertCite{glmbayesChapterA08}{glmbayesCore}. This dispersion envelope is
+#' used by the envelope sampler for independent Normal--Gamma priors,
+#' \code{options(glmbayesCore.ing_sampler = "envelope")}.
 #' @section Use in accept/reject procedure:
 #'
 #' The accept/reject sampler relies on a decomposition of the log-posterior into

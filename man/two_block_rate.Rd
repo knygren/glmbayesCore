@@ -103,11 +103,14 @@ Block 1 precision: per group only \eqn{p_{re} \times p_{re}} solves
 are needed, followed by a single \eqn{q \times q} symmetric
 eigendecomposition.
 
-For non-Gaussian families the joint posterior is not normal; supplying
-IRLS-style \code{weights} evaluated at the posterior mode (via the internal
-\code{two_block_mode_weights()} helper used by \code{rGLMM_reg()} in
-\pkg{lmebayesCore}) yields a
-local-Gaussian heuristic rate (no theorem applies).
+For non-Gaussian families the joint posterior is not normal. Supplying
+curvature \code{weights} evaluated at the posterior mode (the internal
+\code{two_block_mode_weights()} helper) yields a local-Gaussian heuristic
+rate. Supplying those weights scaled by a ridge weight \code{rwt}, as
+\code{\link{rGLMM_reg_known_vcov}} does, yields the rate
+\eqn{\rho^{G}(\omega C^Q)} that certifies the sweep count for the
+ridge-modified posterior; see
+\code{vignette("Core-29", package = "glmbayesCore")}.
 }
 \section{Methods (by generic)}{
 \itemize{
@@ -159,7 +162,7 @@ chains cannot start at the posterior mean --- non-Gaussian families, or
 sampled variance components --- a pilot stage supplies a start whose
 \eqn{D_0} is certified from the pilot size; see
 \code{\link{two_block_optimize_pilot_cost}} and
-\code{vignette("Chapter-B03", package = "lmebayesCore")}.
+\code{vignette("Core-28-S02", package = "glmbayesCore")}.
 }
 
 \examples{
@@ -217,10 +220,11 @@ round(vapply(c(2L, 8L, 32L), lambda_for, numeric(1)), 4)
 }
 \seealso{
 \code{\link{two_block_tv_bound}}, \code{\link{rGLMM_sweep}},
-\code{\link{two_block_optimize_pilot_cost}};
-\code{vignette("Chapter-B02", package = "lmebayesCore")} for the
-derivation and \code{vignette("Chapter-B03", package = "lmebayesCore")}
-for the sweep calibration.
+\code{\link{two_block_optimize_pilot_cost}}.
+
+Vignettes: \code{vignette("Core-27", package = "glmbayesCore")} for the
+theory and \code{vignette("Core-28-S02", package = "glmbayesCore")} for
+the rate computation and the sweep calibration.
 
 glmbayes Simulation Functions
 \code{\link{multi_rNormal_reg}()},
