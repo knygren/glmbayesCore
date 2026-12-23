@@ -22,6 +22,14 @@
 #' coefficient that estimates the same quantity, not merely one with a similar
 #' name.
 #'
+#' For an \code{rglmerb} fit, the stored draws come from the ridged target
+#' at \code{rwt}. By default the posterior means, SDs, Monte Carlo errors,
+#' tail probabilities and percentiles are importance-weighted back to the
+#' \code{rwt = 0} posterior with the weights in \code{object$ridge_weights}.
+#' Fits without importance weights (\code{gaussian()}, or
+#' \code{simulate = FALSE}) are summarized unweighted whatever
+#' \code{ridge_weights} is set to.
+#'
 #' @section Reference correspondence:
 #' Writing \eqn{k} for the random-effect component and \eqn{p} for the level-2
 #' parameter within that component, \eqn{\gamma_{k,p}} maps to an \code{lmer}
@@ -40,14 +48,6 @@
 #' }
 #' Coefficients with no counterpart are reported as \code{NA} rather than
 #' matched approximately.
-#'
-#' For an \code{rglmerb} fit, the stored draws come from the ridged target
-#' at \code{rwt}. By default the posterior means, SDs, Monte Carlo errors,
-#' tail probabilities and percentiles are importance-weighted back to the
-#' \code{rwt = 0} posterior with the weights in \code{object$ridge_weights}.
-#' Fits without importance weights (\code{gaussian()}, or
-#' \code{simulate = FALSE}) are summarized unweighted whatever
-#' \code{ridge_weights} is set to.
 #'
 #' @param object An object of class \code{"rlmerb"} or \code{"rglmerb"}.
 #' @param groups Optional character vector of grouping levels for which to

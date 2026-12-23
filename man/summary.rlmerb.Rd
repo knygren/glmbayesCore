@@ -98,6 +98,14 @@ a common footing before being tabulated (see
 \sQuote{Reference correspondence} below), so the \code{lmer} column is the
 coefficient that estimates the same quantity, not merely one with a similar
 name.
+
+For an \code{rglmerb} fit, the stored draws come from the ridged target
+at \code{rwt}. By default the posterior means, SDs, Monte Carlo errors,
+tail probabilities and percentiles are importance-weighted back to the
+\code{rwt = 0} posterior with the weights in \code{object$ridge_weights}.
+Fits without importance weights (\code{gaussian()}, or
+\code{simulate = FALSE}) are summarized unweighted whatever
+\code{ridge_weights} is set to.
 }
 \section{Reference correspondence}{
 
@@ -118,14 +126,6 @@ interaction column recorded in
 }
 Coefficients with no counterpart are reported as \code{NA} rather than
 matched approximately.
-
-For an \code{rglmerb} fit, the stored draws come from the ridged target
-at \code{rwt}. By default the posterior means, SDs, Monte Carlo errors,
-tail probabilities and percentiles are importance-weighted back to the
-\code{rwt = 0} posterior with the weights in \code{object$ridge_weights}.
-Fits without importance weights (\code{gaussian()}, or
-\code{simulate = FALSE}) are summarized unweighted whatever
-\code{ridge_weights} is set to.
 }
 
 \seealso{
