@@ -442,7 +442,7 @@
   sort(ev, decreasing = TRUE)
 }
 
-#' Two-block Gibbs sampler convergence rate (Remark 8 eigenvalues)
+#' Convergence rate for the two-block Gibbs sampler
 #'
 #' Computes the eigenvalues of
 #' \eqn{A = P_{11}^{-1/2} P_{12} P_{22}^{-1} P_{21} P_{11}^{-1/2}} for the

@@ -4,7 +4,7 @@
 \alias{two_block_rate}
 \alias{two_block_rate_from_pfamily_list}
 \alias{print.two_block_rate}
-\title{Two-block Gibbs sampler convergence rate (Remark 8 eigenvalues)}
+\title{Convergence rate for the two-block Gibbs sampler}
 \usage{
 two_block_rate(
   x,
