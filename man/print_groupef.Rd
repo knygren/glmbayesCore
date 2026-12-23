@@ -168,4 +168,10 @@ all; use \code{groupef.mode} directly for those.
 \seealso{
 \code{\link{rLMM_reg}}, \code{\link{rlmerb}},
 \code{\link{rglmerb}}, \code{\link{rGLMM_reg_known_vcov}}
+
+Mixed-Model Distribution Functions
+\code{\link{rglmerb}()},
+\code{\link{rlmerb}()},
+\code{\link{summary.rlmerb}()}
 }
+\concept{mixedmodelfuns}

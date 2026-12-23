@@ -210,7 +210,7 @@ Further reading: \insertCite{Nygren2006}{glmbayesCore};
 \insertCite{glmbayesSimmethods,glmbayesChapterA08,glmbayesIndNormGammaVignette}{glmbayesCore}.
 User-facing S3 methods for fitted models are provided by \pkg{glmbayes}.
 
-glmbayes Modeling Functions
+Modeling Functions
 \code{\link{multi_rlmb}()},
 \code{\link{rglmb}()}
 }

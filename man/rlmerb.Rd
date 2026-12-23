@@ -382,4 +382,10 @@ print_groupef(fit, draws = 1:5, groups = 1:3)
 Vignettes: \code{vignette("Core-28", package = "glmbayesCore")} and its
 subsections (implementation),
 \code{vignette("Core-27", package = "glmbayesCore")} (theory).
+
+Mixed-Model Distribution Functions
+\code{\link{print_groupef}()},
+\code{\link{rglmerb}()},
+\code{\link{summary.rlmerb}()}
 }
+\concept{mixedmodelfuns}

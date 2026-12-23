@@ -55,7 +55,6 @@
 #'   \code{iters_fixef_draws}, \code{iters_ranef_draws}, \code{coefficients},
 #'   \code{mu_all_last}, and \code{sweep_history} (class
 #'   \code{"two_block_sweep_history"}).
-#' @family simfuncs
 #' @seealso \code{\link{two_block_block2_one_chain_cpp}}
 #' @keywords internal
 rGLMM_sweep <- function(

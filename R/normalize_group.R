@@ -22,6 +22,7 @@
 #'     \item{\code{rows}}{List of length \code{k}: integer row indices in
 #'       \code{1:l2} for each block.}
 #'   }
+#' @family mixedsetup
 #' @export
 #' @example inst/examples/Ex_normalize_group.R
 normalize_group <- function(group, l2) {

@@ -281,6 +281,7 @@
 #' @example inst/examples/Ex_rlmerb.R
 #' @rdname rlmerb
 #' @order 1
+#' @family mixedmodelfuns
 #' @export
 rlmerb <- function(
     n,

@@ -192,4 +192,13 @@ pf$setosa$prior_list$mu
 \code{\link{normalize_group}}, \code{\link{pfamily_list}},
 \code{\link{rNormal_reg_group}}, \code{\link{rNormalGLM_reg_group}},
 \code{\link{Prior_Setup_GLMM}}
+
+Mixed-Model Setup Functions
+\code{\link{Prior_Setup_GLMM}()},
+\code{\link{check_identifiability}()},
+\code{\link{dGamma_list}()},
+\code{\link{model_setup}()},
+\code{\link{normalize_group}()},
+\code{\link{pfamily_list.Prior_Setup_GLMM}()}
 }
+\concept{mixedsetup}

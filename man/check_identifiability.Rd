@@ -163,4 +163,13 @@ ident$popef.rank_ok
 \samp{rLMM_reg()},
 \samp{rGLMM_reg()},
 \code{\link{extract_re_hyper_matrices}}
+
+Mixed-Model Setup Functions
+\code{\link{Prior_SetupGroup}()},
+\code{\link{Prior_Setup_GLMM}()},
+\code{\link{dGamma_list}()},
+\code{\link{model_setup}()},
+\code{\link{normalize_group}()},
+\code{\link{pfamily_list.Prior_Setup_GLMM}()}
 }
+\concept{mixedsetup}

@@ -110,6 +110,7 @@
 #'   \code{\link{model_setup}}, \code{\link{Prior_Setup_GLMM}},
 #'   \code{\link[glmbayesCore]{summary.rglmb}}
 #' @name summary.rlmerb
+#' @family mixedmodelfuns
 #' @export
 #' @method summary rlmerb
 summary.rlmerb <- function(object, groups = NULL, ...) {

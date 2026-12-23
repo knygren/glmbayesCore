@@ -57,6 +57,7 @@
 #'   \code{\link{rNormal_reg_group}}, \code{\link{rNormalGLM_reg_group}},
 #'   \code{\link{Prior_Setup_GLMM}}
 #' @example inst/examples/Ex_Prior_SetupGroup.R
+#' @family mixedsetup
 #' @export
 Prior_SetupGroup <- function(
     formula,

@@ -38,7 +38,6 @@
 #' @param n_pilot_min,n_pilot_max Integer bounds for the \code{n_pilot} search
 #'   in \code{two_block_optimize_pilot_cost} (inclusive).  When
 #'   \code{n_pilot_max} is \code{NULL}, defaults to \code{max(10000L, 10L * n)}.
-#' @family simfuncs
 #' @seealso \code{\link{two_block_rate}}, \code{\link{two_block_l_for_tv}},
 #'   \code{\link[glmbayesCore]{EnvelopeOpt}}, \code{\link{rGLMM_reg_known_vcov}}.
 #'

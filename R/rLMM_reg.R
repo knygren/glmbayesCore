@@ -264,7 +264,7 @@
 #' @references
 #' \insertAllCited{}
 #' @importFrom Rdpack reprompt
-#' @family simfuncs
+#' @family mixedsimfuncs
 #' @seealso \code{\link{rGLMM_reg_known_vcov}}, \code{\link{rlmerb}},
 #'   \code{\link{print_groupef}},
 #'   \code{\link[glmbayesCore]{rindepNormalGamma_reg}},

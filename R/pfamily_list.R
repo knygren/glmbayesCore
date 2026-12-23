@@ -32,6 +32,7 @@
 #'   \code{\link{pfamily}},
 #'   \code{\link{dNormal}}, \code{\link{dNormal_Gamma}},
 #'   \code{\link{dIndependent_Normal_Gamma}}
+#' @family mixedsetup
 #' @export
 pfamily_list <- function(object, ptypes = NULL, ...) {
   UseMethod("pfamily_list")

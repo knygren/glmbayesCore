@@ -204,33 +204,17 @@ summary(out_ing)
 \code{\link{rlmb}}, \code{\link{rNormal_reg}}, \code{\link{rNormalGamma_reg}},
 \code{\link{rindepNormalGamma_reg}}
 
-glmbayes Modeling Functions
+Modeling Functions
 \code{\link{rglmb}()},
 \code{\link{rlmb}()}
 
-glmbayes Simulation Functions
+Simulation Functions
 \code{\link{multi_rNormal_reg}()},
-\code{\link{rGLMM_Re_Draw}()},
-\code{\link{rGLMM_reg}},
-\code{\link{rGLMM_sweep}()},
-\code{\link{rLMMNormal_joint_iid}()},
-\code{\link{rLMM_reg}},
-\code{\link{simfuncs}},
-\code{\link{two_block_optimize_pilot_cost}()},
-\code{\link{two_block_rate}()},
-\code{\link{two_block_tv_bound}()}
+\code{\link{simfuncs}}
 
-glmbayes Simulation Functions
+Simulation Functions
 \code{\link{multi_rNormal_reg}()},
-\code{\link{rGLMM_Re_Draw}()},
-\code{\link{rGLMM_reg}},
-\code{\link{rGLMM_sweep}()},
-\code{\link{rLMMNormal_joint_iid}()},
-\code{\link{rLMM_reg}},
-\code{\link{simfuncs}},
-\code{\link{two_block_optimize_pilot_cost}()},
-\code{\link{two_block_rate}()},
-\code{\link{two_block_tv_bound}()}
+\code{\link{simfuncs}}
 }
 \concept{modelfuns}
 \concept{simfuncs}

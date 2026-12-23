@@ -132,4 +132,10 @@ matched approximately.
 \code{\link{rlmerb}}, \code{\link{rglmerb}},
 \code{\link{model_setup}}, \code{\link{Prior_Setup_GLMM}},
 \code{\link[glmbayesCore]{summary.rglmb}}
+
+Mixed-Model Distribution Functions
+\code{\link{print_groupef}()},
+\code{\link{rglmerb}()},
+\code{\link{rlmerb}()}
 }
+\concept{mixedmodelfuns}

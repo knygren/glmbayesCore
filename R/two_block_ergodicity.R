@@ -538,7 +538,7 @@
 #'   \code{family}, \code{weights_source}, and \code{call}.
 #' @references
 #'   \insertAllCited{}
-#' @family simfuncs
+#' @family twoblockfuncs
 #' @seealso \code{\link{two_block_tv_bound}}, \code{\link{rGLMM_sweep}},
 #'   \code{\link{two_block_optimize_pilot_cost}}.
 #'
@@ -1133,7 +1133,7 @@ print.two_block_mode_weights <- function(x, ...) {
 #' @references Nygren, K. (2020). \emph{On the total variation distance
 #'   between multivariate normal densities with applications to two-block
 #'   Gibbs samplers.} Unpublished manuscript.
-#' @family simfuncs
+#' @family twoblockfuncs
 #' @seealso \code{\link{two_block_rate}},
 #'   \code{\link{two_block_optimize_pilot_cost}}.
 #'

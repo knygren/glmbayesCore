@@ -336,4 +336,10 @@ result is deterministic. All draw, pilot, and convergence slots are
 Vignettes: \code{vignette("Core-30", package = "glmbayesCore")}
 (implementation), \code{vignette("Core-29", package = "glmbayesCore")}
 and its subsections (theory).
+
+Mixed-Model Distribution Functions
+\code{\link{print_groupef}()},
+\code{\link{rlmerb}()},
+\code{\link{summary.rlmerb}()}
 }
+\concept{mixedmodelfuns}

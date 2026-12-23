@@ -88,4 +88,13 @@ random-effect coefficient (see \strong{Details} above).}
 \code{\link{pfamily}},
 \code{\link{dNormal}}, \code{\link{dNormal_Gamma}},
 \code{\link{dIndependent_Normal_Gamma}}
+
+Mixed-Model Setup Functions
+\code{\link{Prior_SetupGroup}()},
+\code{\link{Prior_Setup_GLMM}()},
+\code{\link{check_identifiability}()},
+\code{\link{dGamma_list}()},
+\code{\link{model_setup}()},
+\code{\link{normalize_group}()}
 }
+\concept{mixedsetup}

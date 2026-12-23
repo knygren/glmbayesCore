@@ -311,4 +311,13 @@ if (requireNamespace("bayesrules", quietly = TRUE)) {
 \seealso{
 \code{\link{check_identifiability}},
 \code{\link{extract_re_hyper_matrices}}
+
+Mixed-Model Setup Functions
+\code{\link{Prior_SetupGroup}()},
+\code{\link{Prior_Setup_GLMM}()},
+\code{\link{check_identifiability}()},
+\code{\link{dGamma_list}()},
+\code{\link{normalize_group}()},
+\code{\link{pfamily_list.Prior_Setup_GLMM}()}
 }
+\concept{mixedsetup}

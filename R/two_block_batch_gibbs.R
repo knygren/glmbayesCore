@@ -540,7 +540,6 @@
 #' @return List of length \code{n}. Each element is a \code{rNormalGLM_reg_group}
 #'   or \code{rNormal_reg_group} object (\code{$coefficients}, \code{$coef.mode},
 #'   \code{$group_info}, \code{$group_results}, \ldots).
-#' @family simfuncs
 #' @seealso \code{\link{rGLMM_sweep}}, \code{\link{rNormalGLM_reg_group}},
 #'   \code{\link{rNormal_reg_group}}
 #' @keywords internal

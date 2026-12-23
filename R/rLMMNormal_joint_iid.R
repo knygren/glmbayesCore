@@ -70,7 +70,6 @@
 #'   \code{\link{rLMMNormal_reg_known_vcov}}.
 #'
 #'   Vignette: \code{vignette("Core-28-S01", package = "glmbayesCore")}.
-#' @family simfuncs
 #' @keywords internal
 rLMMNormal_joint_iid <- function(
     n,

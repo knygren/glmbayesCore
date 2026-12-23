@@ -525,6 +525,7 @@
 #'   \code{build_mu_all()},
 #'   \code{\link{pfamily_list}}, \code{\link{dGamma_list}}
 #' @example inst/examples/Ex_Prior_Setup_GLMM.R
+#' @family mixedsetup
 #' @export
 Prior_Setup_GLMM <- function(formula,
                                  data,

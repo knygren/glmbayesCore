@@ -94,18 +94,5 @@ non-convergence is possible.
 \code{\link{rLMMNormal_reg_known_vcov}}.
 
 Vignette: \code{vignette("Core-28-S01", package = "glmbayesCore")}.
-
-glmbayes Simulation Functions
-\code{\link{multi_rNormal_reg}()},
-\code{\link{multi_rlmb}()},
-\code{\link{rGLMM_Re_Draw}()},
-\code{\link{rGLMM_reg}},
-\code{\link{rGLMM_sweep}()},
-\code{\link{rLMM_reg}},
-\code{\link{simfuncs}},
-\code{\link{two_block_optimize_pilot_cost}()},
-\code{\link{two_block_rate}()},
-\code{\link{two_block_tv_bound}()}
 }
-\concept{simfuncs}
 \keyword{internal}

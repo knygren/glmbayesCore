@@ -46,3 +46,13 @@ normalize_group(c(4L, 6L), l2)
 ## Explicit row-index list
 normalize_group(list(A = 1:4, B = 5:10), l2)
 }
+\seealso{
+Mixed-Model Setup Functions
+\code{\link{Prior_SetupGroup}()},
+\code{\link{Prior_Setup_GLMM}()},
+\code{\link{check_identifiability}()},
+\code{\link{dGamma_list}()},
+\code{\link{model_setup}()},
+\code{\link{pfamily_list.Prior_Setup_GLMM}()}
+}
+\concept{mixedsetup}

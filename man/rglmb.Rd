@@ -219,7 +219,7 @@ OpenCL/GPU: \insertCite{glmbayesChapter12,glmbayesChapterA10}{glmbayesCore}.
 \code{\link{summary.rglmb}} and \code{\link{residuals.rglmb}} provide posterior summaries for
 matrix-input fits; additional formula-based methods are in \pkg{glmbayes}.
 
-glmbayes Modeling Functions
+Modeling Functions
 \code{\link{multi_rlmb}()},
 \code{\link{rlmb}()}
 }

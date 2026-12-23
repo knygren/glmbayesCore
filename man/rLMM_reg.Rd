@@ -505,16 +505,7 @@ Vignettes: \code{vignette("Core-28", package = "glmbayesCore")} and its
 subsections (implementation),
 \code{vignette("Core-27", package = "glmbayesCore")} (theory).
 
-glmbayes Simulation Functions
-\code{\link{multi_rNormal_reg}()},
-\code{\link{multi_rlmb}()},
-\code{\link{rGLMM_Re_Draw}()},
-\code{\link{rGLMM_reg}},
-\code{\link{rGLMM_sweep}()},
-\code{\link{rLMMNormal_joint_iid}()},
-\code{\link{simfuncs}},
-\code{\link{two_block_optimize_pilot_cost}()},
-\code{\link{two_block_rate}()},
-\code{\link{two_block_tv_bound}()}
+Mixed-Model Simulation Functions
+\code{\link{rGLMM_reg}}
 }
-\concept{simfuncs}
+\concept{mixedsimfuncs}

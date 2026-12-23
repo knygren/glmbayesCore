@@ -114,18 +114,5 @@ then all chains run Block~2. Each chain stores exactly one draw
 }
 \seealso{
 \code{\link{two_block_block2_one_chain_cpp}}
-
-glmbayes Simulation Functions
-\code{\link{multi_rNormal_reg}()},
-\code{\link{multi_rlmb}()},
-\code{\link{rGLMM_Re_Draw}()},
-\code{\link{rGLMM_reg}},
-\code{\link{rLMMNormal_joint_iid}()},
-\code{\link{rLMM_reg}},
-\code{\link{simfuncs}},
-\code{\link{two_block_optimize_pilot_cost}()},
-\code{\link{two_block_rate}()},
-\code{\link{two_block_tv_bound}()}
 }
-\concept{simfuncs}
 \keyword{internal}

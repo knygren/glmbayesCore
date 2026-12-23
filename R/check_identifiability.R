@@ -321,6 +321,7 @@
 #'   family = gaussian(), group_name = "group"
 #' )
 #' ident$popef.rank_ok
+#' @family mixedsetup
 #' @export
 check_identifiability <- function(
     y,

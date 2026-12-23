@@ -220,6 +220,7 @@
 #' @seealso \code{\link{check_identifiability}},
 #'   \code{\link{extract_re_hyper_matrices}}
 #' @example inst/examples/Ex_model_setup.R
+#' @family mixedsetup
 #' @export
 model_setup <- function(
     formula,

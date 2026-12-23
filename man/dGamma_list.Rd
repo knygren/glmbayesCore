@@ -160,4 +160,13 @@ if (requireNamespace("bayesrules", quietly = TRUE)) {
 \seealso{
 \code{\link{dGamma}}, \code{\link{Prior_Setup_GLMM}},
 \code{\link{pfamily_list}}, \samp{rLMM_reg()}
+
+Mixed-Model Setup Functions
+\code{\link{Prior_SetupGroup}()},
+\code{\link{Prior_Setup_GLMM}()},
+\code{\link{check_identifiability}()},
+\code{\link{model_setup}()},
+\code{\link{normalize_group}()},
+\code{\link{pfamily_list.Prior_Setup_GLMM}()}
 }
+\concept{mixedsetup}

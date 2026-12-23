@@ -250,6 +250,7 @@
 #'   \code{\link{rglmerb}}.
 #'
 #'   Vignette: \code{vignette("Core-28-S03", package = "glmbayesCore")}.
+#' @family twoblockfuncs
 #' @export
 plot_var_convergence <- function(hist, ...) {
   UseMethod("plot_var_convergence")
@@ -520,6 +521,7 @@ plot_var_convergence.default <- function(
 #'   \code{\link{rglmerb}}.
 #'
 #'   Vignette: \code{vignette("Core-28-S03", package = "glmbayesCore")}.
+#' @family twoblockfuncs
 #' @export
 plot_mean_convergence <- function(hist, ...) {
   UseMethod("plot_mean_convergence")

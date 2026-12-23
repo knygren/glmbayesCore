@@ -377,4 +377,10 @@ passed to the sampler call); for the pilot-stage history
 \code{\link{rglmerb}}.
 
 Vignette: \code{vignette("Core-28-S03", package = "glmbayesCore")}.
+
+Two-Block Gibbs Convergence Tools
+\code{\link{plot_mean_convergence}()},
+\code{\link{two_block_rate}()},
+\code{\link{two_block_tv_bound}()}
 }
+\concept{twoblockfuncs}

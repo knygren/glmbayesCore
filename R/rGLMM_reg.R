@@ -230,7 +230,7 @@
 #'     \item{\code{sweep_history}}{Main-stage sweep history when collected.}
 #'   }
 #'
-#' @family simfuncs
+#' @family mixedsimfuncs
 #' @references
 #'   \insertAllCited{}
 #' @seealso \code{\link{rGLMM_sweep}}, \code{\link{rLMM_reg}},

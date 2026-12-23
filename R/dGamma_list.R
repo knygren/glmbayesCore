@@ -58,6 +58,7 @@
 #'   \code{\link{pfamily_list}}, \samp{rLMM_reg()}
 #' @example inst/examples/Ex_dGamma_list.R
 #' @order 1
+#' @family mixedsetup
 #' @export
 dGamma_list <- function(object, ...) UseMethod("dGamma_list")
 
