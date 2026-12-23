@@ -407,21 +407,64 @@ objects. The user-level tutorials are **glmbayes** Chapters 17 and 18.
   - **Core 20-S04 — Row-group priors and samplers** (`Prior_SetupGroup()`, `normalize_group()`, `rNormal_reg_group()`, `rNormalGLM_reg_group()`)  
     https://knygren.r-universe.dev/articles/glmbayesCore/Core-20-S04.html
 
-### Part 5: Two-block Gibbs engines
+### Part 5: Two-block Gibbs samplers
 
-Numbers **Core 25–29** are reserved for the two-block Gibbs engines
-(`rlmerb()`, `rglmerb()`, `rLMM_reg*`, `rGLMM_reg*`, `two_block_*`).
-Core 25 and Core 26 document the helpers and C++ already in this package.
-Until the remaining engines move back from
-[lmebayesCore](https://github.com/knygren/lmebayesCore), the rest of that
-engine documentation lives there. **Core 30** gives the sweep count for
-`rglmerb()` when group log-likelihoods are log-concave, including a ridge
-modification that supplies a curvature floor.
-**Core 31** is reserved for the piecewise-quadratic approximation.
+The engines behind `lmerb()` / `glmerb()` in **lmebayes**. Each model class
+has a theory vignette and an implementation companion. Numbers **Core 25–31**
+are reserved for this Part. Estimated between-group variances are still
+developed in [lmebayesCore](https://github.com/knygren/lmebayesCore).
+
+**Shared infrastructure**
+
+- **Core 25 — Two-block Gibbs helpers (R)**  
+  https://knygren.r-universe.dev/articles/glmbayesCore/Core-25.html
+
+- **Core 26 — Two-block Gibbs engine (C++)**  
+  https://knygren.r-universe.dev/articles/glmbayesCore/Core-26.html
+
+**Gaussian mixed models with known variance components (`rlmerb()`)**
+
+- **Core 27 — Total-variation bounds for Gaussian two-block Gibbs samplers (Nygren 2020)**  
+  https://knygren.r-universe.dev/articles/glmbayesCore/Core-27.html
+
+- **Core 28 — Implementation companion for `rlmerb()`: overview, model and routes**  
+  https://knygren.r-universe.dev/articles/glmbayesCore/Core-28.html
+
+  - **Core 28-S01 — The exact iid route** (`sim_method = "DEFAULT"`)  
+    https://knygren.r-universe.dev/articles/glmbayesCore/Core-28-S01.html
+
+  - **Core 28-S02 — The two-block route and `m_convergence`** (`two_block_rate()`, `two_block_l_for_tv()`, pilot planning)  
+    https://knygren.r-universe.dev/articles/glmbayesCore/Core-28-S02.html
+
+  - **Core 28-S03 — Sweep history and convergence plots** (`plot_mean_convergence()`, `plot_var_convergence()`; also for `rglmerb()` fits)  
+    https://knygren.r-universe.dev/articles/glmbayesCore/Core-28-S03.html
+
+**Log-concave group likelihoods (`rglmerb()`)**
+
+- **Core 29 — Convergence bounds for two-block Gibbs samplers with log-concave group likelihoods**  
+  https://knygren.r-universe.dev/articles/glmbayesCore/Core-29.html
+
+  - **Core 29-S01 — Supporting lemmas and proofs** (Appendix A, with proof lineage and the external results used)  
+    https://knygren.r-universe.dev/articles/glmbayesCore/Core-29-S01.html
+
+  - **Core 29-S02 — Starting values at the ICM point** (Appendix F: joint mode, a priori offsets, Monte Carlo certificate, Newton step)  
+    https://knygren.r-universe.dev/articles/glmbayesCore/Core-29-S02.html
+
+  - **Core 29-S03 — Assumptions for common GLM families** (Appendix E: logit, probit, cloglog, Poisson, Gamma)  
+    https://knygren.r-universe.dev/articles/glmbayesCore/Core-29-S03.html
+
+- **Core 30 — Implementation companion for `rglmerb()`: ridge weight, certified run length and importance weights**  
+  https://knygren.r-universe.dev/articles/glmbayesCore/Core-30.html
+
+- **Core 31 — Piecewise-quadratic approximation of group likelihoods** *(reserved)*
+
+**Reading order.** For the theory alone, read Core 27 and then Core 29;
+Core 29 builds on the Gaussian rate of Core 27. For one engine, read its
+pair: Core 27 → 28 for `rlmerb()`, or Core 29 → 30 for `rglmerb()`. Core 25
+and 26 are reference material for the shared code.
+
 **Core 12** is reserved for a developer guide on adding a new `pfamily`
 (today in `inst/ADDING_PFAMILY.md`).
-
-- **Core 30 — Sweep length for rglmerb: convergence bounds for log-concave group likelihoods**
 
 ---
 
@@ -443,10 +486,10 @@ See `inst/ADDING_PFAMILY.md`. In summary:
 The orchestrator pattern is intentionally generic: validate a model
 specification, unpack a routing object, call the embedded `simfun`,
 post-process. Mixed-effects drivers in **lmebayes** (`lmerb()`, `glmerb()`)
-build on two-block Gibbs engines that will return to this package. While
-those engines are staged in **lmebayesCore**, architecture notes
-(ergodicity, `rGLMM_sweep` / Block~1–Block~2 call chains, C++ migration
-plans) live there and will move back with the code.
+build on the two-block Gibbs engines documented in Part 5: Core 25 and 26 for
+the shared helpers and C++, Core 27 and 28 for `rlmerb()`, and Core 29 and
+30 for `rglmerb()`. Estimated between-group variances are still
+staged in **lmebayesCore**, whose `inst/` notes cover them.
 
 ---
 

@@ -92,13 +92,25 @@ Subsections use the `Core-NN-S0M` pattern.
 | **Core-20-S03** | `pfamily_list()`, `dGamma_list()` |
 | **Core-20-S04** | `Prior_SetupGroup()`, `normalize_group()`, `rNormal_reg_group()`, `rNormalGLM_reg_group()` |
 
-**Part 5: Two-block Gibbs engines for `lmerb()`**
+**Part 5: Two-block Gibbs samplers**
 
 | Vignette | Topic |
 |----------|--------|
+| *Shared infrastructure* | |
 | **Core-25** | R helpers: sweep, posterior mean, rate bound, pilot |
 | **Core-26** | C++: population update, `build_mu_all`, independent-block envelopes |
-| **Core-30** | Sweep length for `rglmerb()`: convergence bounds for log-concave group likelihoods |
+| *Gaussian mixed models with known variance components (`rlmerb()`)* | |
+| **Core-27** | Total-variation bounds for Gaussian two-block Gibbs samplers (Nygren 2020) |
+| **Core-28** | Implementation companion for `rlmerb()`: overview, model and routes |
+| &nbsp;&nbsp;**Core-28-S01** | The exact iid route |
+| &nbsp;&nbsp;**Core-28-S02** | The two-block route and `m_convergence` |
+| &nbsp;&nbsp;**Core-28-S03** | Sweep history and convergence plots (also for `rglmerb()`) |
+| *Log-concave group likelihoods (`rglmerb()`)* | |
+| **Core-29** | Convergence bounds for two-block Gibbs samplers with log-concave group likelihoods |
+| &nbsp;&nbsp;**Core-29-S01** | Supporting lemmas and proofs (Appendix A, proof lineage, external results) |
+| &nbsp;&nbsp;**Core-29-S02** | Starting values at the ICM point (Appendix F) |
+| &nbsp;&nbsp;**Core-29-S03** | Assumptions for common GLM families (Appendix E) |
+| **Core-30** | Implementation companion for `rglmerb()`: ridge weight, certified run length, importance weights |
 
 In R after install: `browseVignettes("glmbayesCore")`,
 `vignette("Core-06", package = "glmbayesCore")` for the envelope overview, or
@@ -130,11 +142,7 @@ A04 (directional tail diagnostics). User OpenCL tutorial with **`glmb()`**:
 - **Core-12** — planned knitted guide from **`ADDING_PFAMILY.md`** (extension
   authors), Part 1.
 - **Core-21–Core-24** — further Part 4 material as needed.
-- **Core-27–Core-29** — rest of Part 5, once `rlmerb()` moves from
-  **lmebayesCore** (user tutorials stay in glmbayes Ch 17–18). Core-25 and
-  Core-26 document the helpers, the `rLMM*` engines, and the C++ already
-  in this package.
-- **Core-31** — companion to Core-30: construction and accuracy of the
+- **Core-31** — companion to Core-29: construction and accuracy of the
   piecewise-quadratic group-likelihood approximation. Not yet written.
 
 No placeholder `.Rmd` files are shipped for these slots; this section records intent only.

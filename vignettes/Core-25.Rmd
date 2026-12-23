@@ -207,6 +207,9 @@ Each of those batch helpers requires its `use_cpp_*` flag to be `FALSE`.
 
 ## 3. Posterior mean
 
+Core 28-S01 explains why this mean is exact and how the iid engine reuses
+its algebra. This section lists the functions.
+
 Gaussian `lmerb()` with `simulate = FALSE`, and the Gibbs start when the
 caller does not supply `fixef_start`, both use the exact joint mean.
 
@@ -226,7 +229,7 @@ caller does not supply `fixef_start`, both use the exact joint mean.
 
 `lmerb_posterior_covariance()` solves the same system for
 \(M^{-1}\), the exact covariance of the stacked population coefficients.
-Convergence plots (still in **lmebayesCore**) use it.
+The convergence plots use it (Core 28-S03).
 `rLMMNormal_joint_iid()` Cholesky-factors the same system through
 `.lmerb_posterior_system_cholesky()`.
 
@@ -246,6 +249,10 @@ Plug-in \(\tau^2\) values live in `R/two_block_tau2_ref.R`:
 | `.two_block_tau2_start_from_dispersion_draws()` | Main-stage start from pilot dispersion draws |
 
 ## 4. Rate bound and pilot
+
+Core 28-S02 explains the rate, the total-variation bound and the
+calibration of `m_convergence`, with worked examples, and Core 27 gives the
+theory. This section lists the functions.
 
 `two_block_rate_from_pfamily_list()` builds the Remark-8 rate used to choose
 `inner_sweeps`. The stack is in `R/two_block_ergodicity.R`:
@@ -306,6 +313,12 @@ the population rate and a marginal groups rate
             .two_block_shape_rate_group_lookup()
 .two_block_combine_rate_envelopes()
 ```
+
+For a non-Gaussian family, `rglmerb()` does not use this local-Gaussian
+schedule for its main stage. Its sweep count is the certified ridge bound of
+Core 29, computed as described in Core 30, and the pilot is then only a
+timing run. The schedule above remains the fallback when that bound is not
+available.
 
 ## 5. Files
 

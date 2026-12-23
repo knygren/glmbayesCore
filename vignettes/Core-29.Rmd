@@ -1,0 +1,927 @@
+---
+title: "Core 29: Convergence bounds for two-block Gibbs samplers with log-concave group likelihoods"
+author: "Kjell Nygren"
+date: "`r Sys.Date()`"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Core 29: Convergence bounds for two-block Gibbs samplers with log-concave group likelihoods}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+```{r setup}
+library(glmbayesCore)
+```
+
+# Core 29: Convergence bounds for two-block Gibbs samplers with log-concave group likelihoods
+
+This vignette and its three subsections reproduce the theory behind the
+sweep count of `rglmerb()`. It is the working paper *Explicit convergence
+bounds for two-block Gibbs samplers in hierarchical models with log-concave
+likelihoods* (Nygren, draft, 2026), with its numbering kept, so that the code
+and its help pages can cite results such as "Theorem 3.1" or "Corollary 4.7"
+directly. Core 30 shows how `rglmerb()` computes the quantities defined here.
+
+| Part of the theory | Vignette |
+|---|---|
+| Sections 1–7: model, assumptions, main theorem, starting values, distance to the true posterior, families, example | Core 29 (this vignette) |
+| Appendix A: supporting lemmas and all proofs; Appendix B.2–B.3: proof lineage; Appendices C–D: the external results used | Core 29-S01 |
+| Appendix F: starting values at the ICM point (joint mode, a priori offsets, Monte Carlo certificate, Newton step) | Core 29-S02 |
+| Appendix E: assumptions and constants for the logit, Poisson, probit, complementary log-log and Gamma families | Core 29-S03 |
+| Appendix B.1: which results use which assumptions | end of this vignette |
+
+A reference to "Appendix A" or "§A.6" below points to Core 29-S01,
+"Appendix F" to Core 29-S02, and "Appendix E" to Core 29-S03.
+
+
+## Abstract
+
+We study the two-block Gibbs sampler for hierarchical models with a Gaussian population layer and log-concave group likelihoods, a class that includes hierarchical generalized linear models. The group-effect block is drawn exactly by likelihood-subgradient accept–reject sampling, which makes the two-block scheme available for these models. The goal is to fix, before sampling, a starting value and a number of iterations that guarantee a prescribed total-variation distance from the posterior. Assuming only that each group log-likelihood is concave with curvature bounded below, we construct a coupling of the population-parameter chain that contracts at the rate of a Gaussian hierarchical model with the same structure, and convert the contraction into an explicit total-variation bound through the Gaussian population update. No upper curvature bound or differentiability is required. The bound depends on the start only through the expected distance to a posterior draw, which we bound from the gradient of the log marginal posterior at the start, or a priori from quantities available after iterated conditional modes. For common models the curvature floor is zero, and the rate then tends to one as the prior weakens. A ridge modification centred at the joint posterior mode restores a floor that does not depend on the prior: we show that this mode-centred ridge model exists, and keeps the rate bounded away from one, even under a flat prior, provided enough groups have conditional maximum likelihood estimates that determine the population parameters. Bounds on the distance between the ridge-modified and true posteriors give end-to-end guarantees.
+
+---
+
+## 1. Introduction
+
+Hierarchical generalized linear models are routinely fitted by Gibbs sampling, alternating between the group-level effects and the population parameters. How long to run the sampler is usually decided after the fact, from convergence diagnostics. For software that fits such models automatically, it is preferable to decide in advance: to choose a starting value and a number of iterations, deterministically and before any sampling, that guarantee the output is within a prescribed total-variation distance of the posterior. Core 29 and its subsections provide such guarantees for the two-block Gibbs sampler when the group likelihoods are log-concave and the population layer is Gaussian.
+
+The two-block structure is what makes the guarantees possible, and it rests on being able to draw each group's effects exactly from their full conditional. Given the population parameters, the group effects are conditionally independent, each with a log-concave but non-conjugate density, and the population parameters given the group effects are Gaussian. Most general-purpose software does not exploit this structure for non-Gaussian likelihoods: it updates the group effects by Metropolis steps within Gibbs, or samples all parameters jointly by Hamiltonian Monte Carlo, and neither produces exact conditional draws. Likelihood-subgradient accept–reject sampling (Nygren and Nygren 2006) does: it generates independent, exact draws from log-concave densities of this kind, so both blocks can be updated exactly. All results here are for this exact two-block sampler. The coupling arguments use the exact conditional laws of both blocks, and in particular the exactly Gaussian population update, which is where the total-variation bound comes from.
+
+General tools for explicit convergence bounds, such as drift and minorization conditions (Rosenthal 1995), apply to this sampler but give constants that are hard to make sharp. For Gaussian hierarchical models the distance from stationarity can be computed exactly (Nygren 2020), but that calculation does not extend to non-Gaussian likelihoods. Our approach uses two structural facts that hold for every log-concave group likelihood. First, each group-effect conditional is an exponential tilt, linear in the population parameter $\gamma$, of a strongly log-concave base, whose curvature is at least the likelihood's curvature floor plus the prior precision of the group effect. Second, the population update is exactly Gaussian. The first fact gives a coupling of two copies of the $\gamma$-chain that contracts at a rate $\rho_{\rm hi}$, the convergence rate of the Gaussian hierarchical model whose group likelihoods have precisions equal to the curvature floors. The second turns contraction into total variation through a one-shot coupling at the last step (Roberts and Rosenthal 2002; Madras and Sezer 2010). No small set or minorization condition is needed.
+
+**Contributions.**
+
+**(1) A total-variation bound with explicit constants (Theorem 3.1).** From any fixed start, the distance from the posterior after $k$ iterations is at most a multiple of $\rho_{\rm hi}^k$. The multiple depends on the start only through the expected distance to a posterior draw. The assumptions are concavity of each group log-likelihood and a curvature floor; no upper bound on the curvature and no differentiability are needed. The same coupling bounds the $L^2$ rate.
+
+**(2) Starting constants computable before sampling (Section 4).** The expected distance from a start to a posterior draw is bounded by a certificate built from the gradient of the log marginal posterior at that start (Lemma 4.5). At the output of iterated conditional modes, the gradient is a sum of per-group differences between conditional means and modes, which we bound a priori, without integrals (Propositions F.2–F.3, Corollaries 4.7–4.8). Together these give a deterministic procedure for the start and the run length (Procedure 4.9).
+
+**(3) Rates bounded away from one under weak priors (Sections 2.6 and 4.2).** The rate $\rho_{\rm hi}$ is below one under a proper prior, or under positive-definite curvature floors with any prior (Lemma 2.11). For logit and Poisson likelihoods the floor is zero, so $\rho_{\rm hi}$ tends to one as the prior weakens. A ridge modification, mixing each log-likelihood with its second-order Taylor polynomial at weight $\omega$, restores a floor that does not depend on the prior. Centred at the joint posterior mode, the ridge-modified model exists for every prior, including the flat one, and keeps the rate uniformly below one as the prior vanishes, provided enough groups have conditional maximum likelihood estimates that determine the population parameters (Lemma 2.13).
+
+**(4) Distance to the true posterior (Section 5).** We bound the total-variation distance between the ridge-modified and true posteriors; to first order it is linear in $\omega$. Combined with the convergence bound, this gives an end-to-end bound on the distance between the sampler's output and the true posterior, and a principled way to choose $\omega$ and the run length together.
+
+The bounds are not exact distances. They run at the Gaussian rate $\rho_{\rm hi}$, which uses a global curvature floor and so can be conservative; the bias bounds of Section 5 involve moments under the true posterior that must be approximated in practice.
+
+Section 2 sets up the model, its ridge modification and the sampler, defines the distances, couplings and rates used throughout, and states the assumptions. Section 3 states the main theorem and gives a roadmap of its proof. Section 4 derives starting values and run lengths, Section 5 treats the distance to the true posterior and the choice of $\omega$, Section 6 summarizes which results apply to which families, and Section 7 gives a worked example. The supporting lemmas and all proofs are in Appendix A; Appendix B lists the assumptions behind each result, Appendices C and D give the sources and full statements of the external results used, Appendix E checks the assumptions for the logit, probit, complementary log-log, Poisson and log-link Gamma families, and Appendix F collects the results behind the starting values of §4.3.
+
+---
+
+## 2. Model, sampler and assumptions
+
+### 2.1 Model
+
+For $\gamma\in\mathbb R^p$ and groups $i=1,\dots,J$ with $\beta_i\in\mathbb R^q$:
+
+\[
+\gamma\sim\mathcal N_p(\mu_\gamma,\Lambda^{-1}),\qquad\beta_i\mid\gamma\sim\mathcal N_q(H_i\gamma,\Psi_i),\qquad p(y_i\mid\beta_i)=e^{\ell_i(\beta_i)},
+\]
+
+with $H_i\in\mathbb R^{q\times p}$, $\Psi_i\succ0$ and $\Lambda\succeq0$. Write
+
+\[
+A_i=\Psi_i^{-1}H_i,\qquad P_0=\Lambda+\sum_iH_i^\top\Psi_i^{-1}H_i,
+\]
+
+and assume $P_0\succ0$. When $\Lambda$ is singular the prior on $\gamma$ is improper, and $\mathcal N_p(\mu_\gamma,\Lambda^{-1})$ stands for the density proportional to $\exp\{-\tfrac12(\gamma-\mu_\gamma)^\top\Lambda(\gamma-\mu_\gamma)\}$.
+
+**Assumptions on the population layer.** Two conditions on the population layer recur below. Each of them implies $P_0\succ0$.
+
+**Assumption PP (proper prior).** $\Lambda\succ0$.
+
+**Assumption FD (full-rank population design).** $\sum_iH_i^\top\Psi_i^{-1}H_i\succ0$. Equivalently, the stacked matrix $H=(H_1^\top,\dots,H_J^\top)^\top\in\mathbb R^{Jq\times p}$ has full column rank $p$: since $v^\top\sum_iH_i^\top\Psi_i^{-1}H_iv=\sum_i\|\Psi_i^{-1/2}H_iv\|^2$, it vanishes only if $H_iv=0$ for every $i$.
+
+**Assumption ML (identified groups that determine the population parameters).** Let $\mathcal G\subseteq\{1,\dots,J\}$ be the **identified groups**: those whose log-likelihood $\ell_i$ has a unique, finite maximizer $\tilde\beta_i$, the conditional maximum likelihood estimate of $\beta_i$. Assume:
+
+**(a)** each $\ell_i$ with $i\in\mathcal G$ is twice continuously differentiable with $-\nabla^2\ell_i(\beta_i)\succ0$ for every $\beta_i$;
+
+**(b)** the population design restricted to the identified groups has full rank:
+\[
+\sum_{i\in\mathcal G}H_i^\top\Psi_i^{-1}H_i\succ0 .
+\]
+
+Part (b) says that the identified groups alone determine $\gamma$: the conditional mode of $\gamma$ given their estimates, $\tilde\gamma_{\mathcal G}=\bigl(\sum_{i\in\mathcal G}H_i^\top\Psi_i^{-1}H_i\bigr)^{-1}\sum_{i\in\mathcal G}H_i^\top\Psi_i^{-1}\tilde\beta_i$ under a flat prior, exists and is unique. Equivalently, the stacked matrix of the $H_i$ with $i\in\mathcal G$ has full column rank $p$. ML implies FD. For a concave $\ell_i$, a unique finite maximizer exists exactly when $\ell_i(\beta_i)\to-\infty$ as $\|\beta_i\|\to\infty$. For a GLM, a group is identified when its within-group design $(x_{ij})_j$ has full rank $q$ and the data do not push the estimate to infinity: no separation for the logit model, and not all counts zero for the Poisson model. Part (a) then holds automatically for that group, since $-\nabla^2\ell_i(\beta_i)=\sum_jw_{ij}(\beta_i)x_{ij}x_{ij}^\top$ with positive weights. Groups outside $\mathcal G$ need no condition.
+
+PP needs nothing about the design, and with it every result is available. FD is what allows a flat or improper prior: combined with strong LB (§2.5, remark 2), for example through a proper ridge model, it keeps the posterior proper and the rate below one when $\Lambda=0$ (Lemmas 2.11 and F.1). ML is the flat-prior route for the original model: it makes the posterior proper and the joint mode exist, and the ridge centred at that mode then keeps the rate below one (Lemma 2.13). FD concerns the population design $H_i$, which maps $\gamma$ to the mean of $\beta_i$. It is distinct from the within-group design $x_{ij}$, whose full rank is what makes the ridge curvature $C_i^Q$ positive definite for a GLM (Lemma 2.11).
+
+**Notation for group effects.** $\beta=(\beta_1,\dots,\beta_J)$ denotes the collection of all group effects. A function with subscript $i$, such as $\ell_i$ or $f_i(\cdot\mid\gamma)$, is a function of group $i$'s effect $\beta_i\in\mathbb R^q$ alone, and its argument is written $\beta_i$. Each $\ell_i(\beta_i)=\log p(y_i\mid\beta_i)$ depends on group $i$'s own data $y_i$, for example $\sum_j\log p(y_{ij}\mid x_{ij}^\top\beta_i)$ in a GLM, which is why the curvature bounds below carry the index $i$.
+
+**What $P_0$ is.** $P_0$ is the precision of $\gamma$ **given all the group effects**: the precision of the block-2 conditional. It is neither the prior precision $\Lambda$ nor the posterior precision of $\gamma$, and it does not depend on the data.
+
+### 2.2 Ridge-modified model
+
+The sampler is defined for a family of models indexed by a ridge weight $\omega$. The ridge mixes each group log-likelihood with a quadratic approximation of itself. Its purpose is to give the sampler a curvature floor that does not depend on the prior (Lemma 2.9 and Corollary 4.4); its cost, the distance from the true posterior, is treated in §5.
+
+**Definition 2.1 (ridge-modified model).** Fix $\omega\in[0,1]$ and reference points $m_i\in\mathbb R^q$ at which $\ell_i$ is twice differentiable. Let
+
+\[
+T_{m_i}(\beta_i)=\ell_i(m_i)+\nabla\ell_i(m_i)^\top(\beta_i-m_i)-\tfrac12(\beta_i-m_i)^\top C_i^Q(\beta_i-m_i),\qquad C_i^Q=-\nabla^2\ell_i(m_i),
+\]
+
+be the second-order Taylor polynomial of $\ell_i$ at $m_i$, and let
+
+\[
+\ell_i^\omega(\beta_i)=(1-\omega)\,\ell_i(\beta_i)+\omega\,T_{m_i}(\beta_i).
+\]
+
+The **ridge-modified model** is the model of §2.1 with each $\ell_i$ replaced by $\ell_i^\omega$. Its joint and marginal posteriors are
+
+\[
+\pi^\omega(\gamma,\beta)\propto\phi_p(\gamma;\mu_\gamma,\Lambda^{-1})\prod_i\phi_q(\beta_i;H_i\gamma,\Psi_i)\,e^{\ell_i^\omega(\beta_i)},\qquad\pi^\omega_\gamma(\gamma)=\int\pi^\omega(\gamma,\beta)\,d\beta .
+\]
+
+*Remarks.*
+
+1. **The original model is the case $\omega=0$.** Then $\ell_i^0=\ell_i$, the reference points play no role, and $\pi^0=\pi$ is the true posterior.
+2. **$\ell_i^\omega$ is a working log-likelihood, not a model for the data.** It is used only to build the sampler. The distance between $\pi^\omega_\gamma$ and the true marginal posterior $\pi_\gamma$ is treated in §5.
+3. **The reference points are fixed before sampling.** Natural deterministic choices are the $\beta$-components of the joint mode of the original model, which exists under PP or ML (Lemma 2.13), as computed by iterated conditional modes; this is the mode-centred ridge model of Definition 2.12, or the conditional modes given $H_i\gamma^\star$; with the first choice, the joint mode of the original model is also that of the ridge model (§4.3). When $\ell_i$ is concave (Assumption LC, §2.5), $C_i^Q\succeq0$; points where $\ell_i$ is twice differentiable exist almost everywhere, by Aleksandrov's theorem (Evans and Gariepy 2015, §6.4).
+4. **The ridge preserves the score at the reference points.** Since $\nabla T_{m_i}(m_i)=\nabla\ell_i(m_i)$, the gradient of $\ell_i^\omega$ at $m_i$ is that of $\ell_i$.
+
+### 2.3 Samplers and total-variation distances
+
+Fix $\omega\in[0,1]$ and the reference points of Definition 2.1. One iteration of the two-block Gibbs sampler for $\pi^\omega$, the **ridge sampler**, from $\gamma$:
+
+1. **(Block 1)** draw $\beta_i\sim f_i^\omega(\beta_i\mid\gamma)\propto e^{\ell_i^\omega(\beta_i)}\phi_q(\beta_i;H_i\gamma,\Psi_i)$, independently over $i$;
+2. **(Block 2)** draw $\gamma'\sim\mathcal N_p\bigl(P_0^{-1}(\Lambda\mu_\gamma+\sum_iA_i^\top\beta_i),\ P_0^{-1}\bigr)$.
+
+Block 2 does not involve the likelihood, so it is the same for every $\omega$. With $\omega=0$ this is the ordinary sampler for the true posterior. If each $\ell_i$ is concave, so is each $\ell_i^\omega$, and block 1 can be drawn exactly by likelihood-subgradient accept–reject (Nygren and Nygren 2006).
+
+$K^\omega$ denotes the kernel of the $\gamma$-chain of the ridge sampler. Its stationary law is the marginal posterior $\pi^\omega_\gamma$ of the ridge-modified model, and $K^\omega$ is reversible with respect to $\pi^\omega_\gamma$, with non-negative spectrum (Liu, Wong and Kong 1994). $\mathcal L^\omega(\gamma^{(k)})$ is the law of $\gamma^{(k)}$ after $k$ iterations of the ridge sampler from a fixed start $\gamma^{(0)}$.
+
+**Definition 2.2 (total variation).** For probability measures $\mu,\nu$ on the same space,
+
+\[
+\|\mu-\nu\|_{TV}=\sup_B|\mu(B)-\nu(B)|=\tfrac12\int|f-g|\,d\lambda,
+\]
+
+where the supremum is over measurable sets and $f$, $g$ are densities of $\mu$, $\nu$ with respect to any common dominating measure $\lambda$. It lies in $[0,1]$, and it bounds the error of every probability, and of every expectation of a function with values in $[0,1]$, when $\nu$ is used in place of $\mu$.
+
+**Three total-variation distances.** The aim is to know how far the output of the ridge sampler is from the **true** marginal posterior $\pi_\gamma=\pi^0_\gamma$. That distance splits into two parts, each studied separately.
+
+**(1) Convergence of the ridge sampler to its own stationary law.**
+
+\[
+d_k^\omega=\bigl\|\mathcal L^\omega(\gamma^{(k)})-\pi^\omega_\gamma\bigr\|_{TV}.
+\]
+
+This is a property of the Markov chain only. It is bounded in Sections 3 and 4 (Theorem 3.1(2), Corollaries 4.1 and 4.6), and it decreases geometrically in $k$.
+
+**(2) Distance between the ridge-modified and the true posterior.**
+
+\[
+b^\omega=\bigl\|\pi^\omega_\gamma-\pi_\gamma\bigr\|_{TV}.
+\]
+
+This is a property of the two models only, with no sampling involved. It is bounded in §5 (Propositions 5.1 and 5.2), and it is about linear in $\omega$ for small $\omega$.
+
+**(3) Distance between the ridge sampler's output and the true posterior.**
+
+\[
+\bigl\|\mathcal L^\omega(\gamma^{(k)})-\pi_\gamma\bigr\|_{TV}\le d_k^\omega+b^\omega,
+\]
+
+by the triangle inequality for total variation (Theorem 5.3).
+
+**Why the split matters: choosing $\omega$ and the run length before sampling.** The bounds on the first distance are designed to be computed before any sampling. They depend only on the model, the prior and the starting point, and they decrease geometrically in $k$ at a known rate. So they determine in advance how many iterations make $d_k^\omega$ smaller than a chosen tolerance, without convergence diagnostics.
+
+For the original model, $\omega=0$, the second distance is zero and the first and third coincide. But the rate then depends on the prior alone whenever the likelihood's global curvature floor is zero, as it is for the logit and Poisson families (Corollaries 4.2 and 4.3). With a weak prior on $\gamma$, that rate is close to one, and the number of iterations the bound requires can be extremely large.
+
+The ridge changes this. A positive $\omega$ gives the sampler a positive-definite curvature floor that does not depend on the prior (Lemma 2.9), and with it a rate bounded away from one however weak the prior (Corollary 4.4), so $d_k^\omega$ can be made small in a modest number of iterations. The price is the second distance, $b^\omega$, which grows with $\omega$, roughly linearly when $\omega$ is small. The key to generating near samples from the true posterior is therefore to choose $\omega$ so that the sum $d_k^\omega+b^\omega$ is small for a reasonable number of iterations:
+
+- **$\omega$ small enough** that the bias $b^\omega$ is below the tolerance;
+- **$\omega$ large enough** that $d_k^\omega$ falls below the tolerance within an affordable run length.
+
+The two choices are made together. The run-length side is fully computable before sampling, from the bounds of Section 4. The bias side is less settled: the bounds of §5 involve moments of the ridge's log-likelihood difference under the true posterior, which have to be approximated in practice, and bounds that avoid them are an open problem. Procedure 5.4 gives a practical way to make the two choices together: it estimates the bias curve from one run of the ridge sampler, reweighted towards smaller $\omega$, and reuses that run as the final sample whenever its own bias is small enough. Section 7 gives a simulated illustration.
+
+All three distances are stated for the $\gamma$-chain, the block-2 output. For the first distance this is enough for the whole sampler. The next block-1 draw $\beta^{(k+1)}$ is generated from $\gamma^{(k)}$ by the same conditional $\prod_if^\omega_i(\cdot\mid\gamma)$ that links $\pi^\omega_\gamma$ to the joint posterior $\pi^\omega$. So the joint law of $(\gamma^{(k)},\beta^{(k+1)})$ is at distance exactly $d_k^\omega$ from $\pi^\omega$, and the law of $\beta^{(k+1)}$ is at no greater distance from the $\beta$-marginal of $\pi^\omega$. For the second and third distances, the conditionals of $\beta$ differ between the two models. The joint distance $\|\pi^\omega-\pi\|_{TV}$, which is at least $b^\omega$, is bounded separately in §5.2.
+
+**Convention for §2.4–§4.** The rest of §2 and Sections 3 and 4 concern the first distance only, for one fixed $\omega$. They are written for a generic group log-likelihood $\ell_i$, with conditionals $f_i(\cdot\mid\gamma)$, kernel $K$, stationary law $\pi_\gamma$ and law $\mathcal L(\gamma^{(k)})$ after $k$ steps. They apply to the ridge sampler by reading $\ell_i^\omega$, $f_i^\omega$, $K^\omega$, $\pi^\omega_\gamma$ and $\mathcal L^\omega(\gamma^{(k)})$ throughout. Lemma 2.9 shows that the assumptions of §2.5 carry over, with a larger curvature floor. Section 5 is where the true and modified posteriors appear together, and there they are written $\pi$ and $\pi^\omega$.
+
+### 2.4 Norms, couplings and rates
+
+**Notation.** For a symmetric $M\succ0$, $\|v\|_M=(v^\top Mv)^{1/2}$. $\preceq$ is the Loewner order. $\varphi$ and $\Phi$ are the standard normal density and distribution function. $\mathcal L(X)$ is the law of a random variable $X$.
+
+**Definition 2.3 (the $P_0$-norm and other distances).**
+
+**(1) The $P_0$-norm.** $\|v\|_{P_0}=(v^\top P_0v)^{1/2}$ for $v\in\mathbb R^p$. All distances between values of $\gamma$ are measured in this norm. Since the block-2 conditional has covariance $P_0^{-1}$, a $P_0$-distance of one is one standard deviation of the block-2 noise.
+
+**(2) Kullback–Leibler divergence.** $\mathrm{KL}(\mu\|\nu)=\int\log(d\mu/d\nu)\,d\mu$ if $\mu\ll\nu$, and $+\infty$ otherwise.
+
+**(3) Wasserstein distances.** For $r\in\{1,2\}$ and a norm $\|\cdot\|_M$,
+
+\[
+W_{r,M}(\mu,\nu)=\inf\Bigl\{\bigl(E\|X-Y\|_M^r\bigr)^{1/r}:\ (X,Y)\text{ a coupling of }\mu\text{ and }\nu\Bigr\}.
+\]
+
+$W_1$ without a subscript uses $\|\cdot\|_{P_0}$. Since $(E\|Z\|)^2\le E\|Z\|^2$, $W_{1,M}\le W_{2,M}$.
+
+**Definition 2.4 (couplings).**
+
+1. A **coupling** of probability measures $\mu$ and $\nu$ is a pair of random variables $(X,Y)$ on a common probability space with $X\sim\mu$ and $Y\sim\nu$; equivalently, a joint law with marginals $\mu$ and $\nu$. Couplings always exist (take $X$ and $Y$ independent), and a coupling that attains the infimum in Definition 2.2(4) is **optimal**.
+2. A **Markovian coupling** of the $\gamma$-chain is a Markov kernel $\bar K$ on pairs such that, for every $(x,y)$, $\bar K((x,y),\cdot)$ is a coupling of $K(x,\cdot)$ and $K(y,\cdot)$. A chain $(\gamma^{(k)},\tilde\gamma^{(k)})$ run with $\bar K$ has each coordinate distributed as the $\gamma$-chain. Here the coupling is built from one iteration of the sampler: block 1 is coupled group by group, and block 2 uses the same normal noise in both copies.
+3. A **stationary copy** is the second coordinate started at $\tilde\gamma^{(0)}\sim\pi_\gamma$, independently of $\gamma^{(0)}$. Since $\pi_\gamma$ is invariant for $K$, $\tilde\gamma^{(k)}\sim\pi_\gamma$ for every $k$, even though $\pi_\gamma$ is not known in closed form.
+
+**Definition 2.5 ($L^2$ rate).** Let $L^2_0(\pi_\gamma)$ be the square-integrable functions with $E_{\pi_\gamma}f=0$, and $(Kf)(\gamma)=E[f(\gamma')\mid\gamma]$. The **$L^2$ rate** is the spectral radius of $K$ on $L^2_0(\pi_\gamma)$:
+
+\[
+\rho_\star=\sup_{f\in L^2_0(\pi_\gamma),\,f\ne0}\frac{\|Kf\|_{L^2(\pi_\gamma)}}{\|f\|_{L^2(\pi_\gamma)}}.
+\]
+
+Because $K$ is self-adjoint with non-negative spectrum (§2.3), $\rho_\star$ is also the largest lag-one autocorrelation of any $f(\gamma)$ under stationarity, and $\|K^kf\|\le\rho_\star^k\|f\|$.
+
+**Definition 2.6 (strong log-concavity).** For a symmetric $K\succ0$, a density $e^{-U}$ on $\mathbb R^d$ is **$K$-strongly log-concave** if $U$ is convex and $x\mapsto U(x)-\tfrac12\|x\|_K^2$ is convex. No differentiability is required. In the notation of Saumard and Wellner (2014, Definition 2.9), these are exactly the densities $p=g\,\varphi_{\Sigma}(\cdot-\mu)$ with $g$ log-concave and $\Sigma=K^{-1}$, the class $\mathrm{SLC}_2(\mu,\Sigma,d)$. If $U$ has a locally Lipschitz gradient, $K$-strong log-concavity is equivalent to $\nabla^2U\succeq K$ almost everywhere, since the a.e. Hessian of a $C^{1,1}_{\rm loc}$ function is its distributional Hessian.
+
+### 2.5 Assumptions
+
+There are three main assumptions, LC, LB and UB, and one optional smoothness condition, TD, all on the group log-likelihoods $\ell_i$. TD goes beyond the other three and is used in a single result. The population layer is Gaussian throughout.
+
+**Assumption LC (log-concave likelihood).** Each $\ell_i:\mathbb R^q\to\mathbb R$ is finite and concave. No differentiability is assumed.
+
+**Definition 2.7 (curvature floor and ceiling).** A symmetric matrix $C\succeq0$ is a **curvature floor** for $\ell_i$ if
+
+\[
+\beta_i\mapsto\ell_i(\beta_i)+\tfrac12\beta_i^\top C\beta_i\qquad\text{is concave on }\mathbb R^q,
+\]
+
+and a **curvature ceiling** for $\ell_i$ if the same function is convex on $\mathbb R^q$. When $\ell_i$ has a locally Lipschitz gradient, as every likelihood in Appendix E does, these mean $-\nabla^2\ell_i(\beta_i)\succeq C$, respectively $-\nabla^2\ell_i(\beta_i)\preceq C$, for almost every $\beta_i$, since the a.e. Hessian of such a function is its distributional Hessian (Definition 2.6). So a floor is a matrix the curvature of $-\ell_i$ never drops below, and a ceiling is one it never exceeds.
+
+*Properties.* Any symmetric $0\preceq C'\preceq C$ is a floor if $C$ is, and any $C'\succeq C$ is a ceiling if $C$ is. Under Assumption LC, $C=0$ is always a floor. For scalar $\beta_i$ and twice-differentiable $\ell_i$, the largest floor is $c_{i,\min}=\inf_{\beta_i}\bigl(-\ell_i''(\beta_i)\bigr)$ and the smallest ceiling is $\sup_{\beta_i}\bigl(-\ell_i''(\beta_i)\bigr)$. For vector $\beta_i$ the Loewner order is only partial, and there need not be a largest floor; one valid choice is $\inf_{\beta_i}\lambda_{\min}\bigl(-\nabla^2\ell_i(\beta_i)\bigr)\,I_q$.
+
+**Assumption LB (lower curvature bound).** For each $i$, $C_{i,\min}$ is a curvature floor for $\ell_i$ (Definition 2.7).
+
+**Assumption UB (upper curvature bound).** For each $i$, $C_{i,\max}$ is a curvature ceiling for $\ell_i$ (Definition 2.7), with finite entries and $C_{i,\max}\succeq C_{i,\min}$.
+
+**Assumption TD (bounded third derivative; optional).** For each $i$, $\ell_i$ is three times continuously differentiable on $\mathbb R^q$, and
+
+\[
+T_i=\sup_{\beta_i\in\mathbb R^q}\ \sup_{\|u\|=\|v\|=1}\bigl|D^3\ell_i(\beta_i)[u,u,v]\bigr|<\infty ,
+\]
+
+with Euclidean norms.
+
+All results hold for every valid choice of the floors and ceilings. They are sharpest for the largest floors and the smallest ceilings: the upper rate bound $\rho_{\rm hi}$ of §2.6 decreases as the floors increase, and the lower rate bound $\rho_{\rm lo}$ increases as the ceilings decrease.
+
+*Remarks.*
+
+1. **LC is the substantive assumption.** It makes each block-1 conditional log-concave. Since $e^{\ell_i}$ is bounded by the exponential of an affine function, it also makes every conditional and the posterior proper. LC allows kinks, as in Laplace-type or check-loss likelihoods; Theorem 3.1(1)–(3) cover these.
+2. **LB is a choice of floor, not an extra restriction.** Under LC, Assumption LB always holds with $C_{i,\min}=0$. Taking a positive floor is a quantitative strengthening; we call LB with every $C_{i,\min}\succ0$ **strong LB**. It holds for some likelihoods (Gaussian ones, and the ridge-modified likelihoods of Lemma 2.9 when every $C_i^Q\succ0$) and not for others (logit and Poisson have global floor $0$). LB is stated without derivatives, and the proofs use it only through strong log-concavity (Lemma A.5), which needs none. For a concave $\ell_i$ with kinks, the almost-everywhere Hessian bound also implies LB, since kinks only add curvature of the right sign. This follows from Aleksandrov's theorem and the measure-valued Hessian of convex functions (Evans and Gariepy 2015, §6.3–6.4). It is not used in the proofs.
+3. **UB is optional.** It is used only for the lower bound on the rate and for a few sharpenings, listed in Appendix B.1. It fails for the Poisson likelihood, whose curvature $n_ie^{\beta_i}$ is unbounded. When UB is not assumed, set $C_{i,\max}=\infty$ formally, so that $(K_i^{\rm hi})^{-1}=0$ in what follows.
+4. **UB must be stated without derivatives.** An almost-everywhere bound $-\nabla^2\ell_i\preceq C_{i,\max}$ cannot see kinks, and it is too weak for the results that use UB. For example, take $q=1$ and $\ell_i(\beta_i)=-|\beta_i|$. Then $\ell_i''=0$ except at $0$, so the a.e. bound holds with $C_{i,\max}=0$, and Lemma A.6(2) would claim $\mathrm{Var}(\beta_i\mid\gamma)\ge\Psi_i$, which is false. Take $H_i\gamma=0$, so that the conditional is $\propto e^{-U}$ with $U(\beta_i)=|\beta_i|+\beta_i^2/(2\Psi_i)$, symmetric about $0$. Lemma A.2(i) with $c=0$ gives $E[U'(\beta_i)\beta_i]=1$, that is, $E|\beta_i|+E\beta_i^2/\Psi_i=1$. So $\mathrm{Var}(\beta_i\mid\gamma)=\Psi_i(1-E|\beta_i|)<\Psi_i$. By contrast, $-|\beta_i|$ has no finite curvature ceiling in the sense of Definition 2.7.
+5. **Floors for the ridge-modified likelihood are available in closed form.** For the ridge sampler, the assumptions are applied to $\ell_i^\omega$ (convention in §2.3). Under LC, $\ell_i^\omega$ has the curvature floor $C^\omega_{i,\min}=(1-\omega)C_{i,\min}+\omega C_i^Q\succeq\omega C_i^Q$, where $C_i^Q=-\nabla^2\ell_i(m_i)$ is the curvature at the reference point of Definition 2.1 and $C_{i,\min}$ is any floor for $\ell_i$ itself (Lemma 2.9). For logit and Poisson, whose own floor is $0$, this is $C^\omega_{i,\min}=\omega C_i^Q$. So the floor in Assumption LB is tied directly to the matrix $C_i^Q$ of the ridge construction, scaled by $\omega$. The full $C_i^Q$ is a floor only when $\omega=1$: it is the curvature at one point, and for $\omega<1$ the term $(1-\omega)\ell_i$ can be flatter elsewhere. If $\ell_i$ also has a ceiling $C_{i,\max}$, then $(1-\omega)C_{i,\max}+\omega C_i^Q$ is a ceiling for $\ell_i^\omega$.
+6. **TD is a condition on derivatives beyond LC, LB and UB.** It is used only in Proposition F.3(b), and hence in one of the admissible choices in Corollaries 4.7 and 4.8; no other result uses it. TD and UB are independent: neither implies the other. The logit likelihood satisfies TD, with $T_i=n_i/(6\sqrt3)$ for scalar $\beta_i$, since $|\ell_i'''|=n_i|w(\beta_i)(1-2p(\beta_i))|\le n_i/(6\sqrt3)$; the ridge multiplies this by $1-\omega$, because $T_{m_i}$ is quadratic. The Poisson likelihood does not satisfy TD, since $\ell_i'''=-n_ie^{\beta_i}$ is unbounded.
+
+**Lemma 2.8 (smoothness from UB).** Under LC and UB, each $\ell_i$ is differentiable, $\nabla\ell_i$ is globally Lipschitz with constant $\lambda_{\max}(C_{i,\max})$, and $-\nabla^2\ell_i\preceq C_{i,\max}$ almost everywhere. The proof is in §A.5.
+
+**Lemma 2.9 (curvature bounds for the ridge-modified likelihood).** Let $\omega\in[0,1]$, and let $\ell_i^\omega$, $T_{m_i}$ and $C_i^Q$ be as in Definition 2.1. Suppose $\ell_i$ satisfies Assumption LC and has a curvature floor $C_{i,\min}$ (possibly $0$). Then:
+
+**(1)** $\ell_i^\omega$ satisfies LC and has the curvature floor $C^\omega_{i,\min}=(1-\omega)C_{i,\min}+\omega C_i^Q\succeq\omega C_i^Q$;
+
+**(2)** if $C_{i,\max}$ is a curvature ceiling for $\ell_i$, then $C^\omega_{i,\max}=(1-\omega)C_{i,\max}+\omega C_i^Q$ is a curvature ceiling for $\ell_i^\omega$.
+
+So Theorem 3.1(1)–(3) apply to the ridge sampler with $\rho_{\rm hi}\le\rho^{\rm G}(\omega C^Q)$, whether or not $\ell_i$ has a finite ceiling. The proof is in §A.5.
+
+In words: LB says that each group's likelihood carries at least the information of a Gaussian observation with precision $C_{i,\min}$, and UB that it carries at most that of one with precision $C_{i,\max}$.
+
+Appendix B.1 lists, for every result, which of the three assumptions it uses.
+
+### 2.6 Rate quantities and the admissible set
+
+**Definition 2.10 (Gaussian rate quantities).** For a collection $C=(C_i)$ of positive semidefinite matrices, let
+
+\[
+\tilde A(C)=P_0^{-1/2}\Bigl[\sum_iA_i^\top\bigl(C_i+\Psi_i^{-1}\bigr)^{-1}A_i\Bigr]P_0^{-1/2},\qquad\rho^{\rm G}(C)=\lambda_{\max}\bigl(\tilde A(C)\bigr).
+\]
+
+$\rho^{\rm G}(C)$ is the exact $L^2$ convergence rate of the two-block sampler in the **Gaussian** hierarchical model with group likelihoods $\mathcal N(\beta_i;\cdot,C_i^{-1})$, that is, group-likelihood precision $C_i$. With $C_{\min}$ from Assumption LB, write
+
+\[
+\rho_{\rm hi}=\rho^{\rm G}(C_{\min}),\qquad K_i^{\rm lo}=C_{i,\min}+\Psi_i^{-1}.
+\]
+
+With $C_{\max}$ from Assumption UB, when it is assumed, write
+
+\[
+\rho_{\rm lo}=\lambda_{\min}\bigl(\tilde A(C_{\max})\bigr),\qquad K_i^{\rm hi}=C_{i,\max}+\Psi_i^{-1}.
+\]
+
+Without UB, $\rho_{\rm lo}=0$ and $(K_i^{\rm hi})^{-1}=0$ by the convention of Remark 3 in §2.5.
+For scalar $\gamma$ and $\beta_i$,
+
+\[
+\rho_{\rm hi}=\frac1{P_0}\sum_i\frac{H_i^2}{\Psi_i(1+c_{i,\min}\Psi_i)}.
+\]
+
+**Condition R (rate below one).** $\rho_{\rm hi}<1$.
+
+Under LC and LB, $\rho_{\rm hi}\le1$ always, so Condition R excludes only the boundary case. Every bound below that contains the factor $1/(1-\rho_{\rm hi})$, or the matrix $(1-\rho_{\rm hi})P_0$, needs it; without it those bounds are vacuous. Condition R is stated in terms of $\rho_{\rm hi}$ because that is how the proofs use it. The next lemma says which models satisfy it.
+
+**Lemma 2.11 (when Condition R holds).** Suppose Assumptions LC and LB hold. Then Condition R holds if and only if
+
+\[
+\ker\Lambda\ \cap\ \bigcap_i\ker\bigl(C_{i,\min}H_i\bigr)=\{0\},
+\]
+
+that is, every direction $v$ of $\gamma$ is informed either by the prior ($\Lambda v\ne0$) or by at least one group whose curvature floor is positive in the corresponding direction ($C_{i,\min}H_iv\ne0$). In particular, Condition R holds in each of the following cases:
+
+**(1) Proper prior (Assumption PP).** $\Lambda\succ0$, with any floors, including $0$. Then $\rho_{\rm hi}\le\rho^{\rm G}(0)=1-\lambda_{\min}(P_0^{-1/2}\Lambda P_0^{-1/2})$ (Corollary 4.2).
+
+**(2) Strong LB: positive-definite floors.** Every $C_{i,\min}\succ0$, with any prior for which $P_0\succ0$; in particular with a flat prior, $\Lambda=0$, under Assumption FD. This is Assumption LB in its strong form (§2.5, remark 2). The standard way to obtain it is a proper ridge model: for the ridge-modified likelihood it holds whenever $\omega>0$ and every $C_i^Q\succ0$, since then $C^\omega_{i,\min}\succeq\omega C_i^Q\succ0$ (Lemma 2.9). Then $\rho_{\rm hi}\le1/(1+\kappa)$ with $\kappa$ as in Corollary 4.4.
+
+**(3) Prior and floors jointly.** Neither of the above, but the displayed condition holds: for example, a prior that is proper only in some directions of $\gamma$, with positive floors informing the others.
+
+The proof is in §A.5. Cases (1) and (2) are the ones used in practice. In the notation of §2.1, case (1) is Assumption PP, and case (2) with a flat prior is strong LB with Assumption FD. For a GLM, $C_i^Q=\sum_jw_{ij}x_{ij}x_{ij}^\top$ with positive weights $w_{ij}$, so $C_i^Q\succ0$ exactly when group $i$'s within-group design $(x_{ij})_j$ has full rank $q$.
+
+**Definition 2.12 (mode-centred ridge model).** Fix $\Lambda\succeq0$, and suppose the posterior of the original model with prior precision $\Lambda$ is proper and has a unique joint mode $(\hat\gamma_\Lambda,\hat\beta_\Lambda)$. For $\omega\in[0,1]$, the **mode-centred ridge model** is the ridge-modified model of Definition 2.1 with reference points $m_i=\hat\beta_{\Lambda,i}$, the group components of the joint mode. Its reference curvatures are $C_i^Q(\Lambda)=-\nabla^2\ell_i(\hat\beta_{\Lambda,i})$, and we write
+\[
+\kappa_Q(\Lambda)=\min_i\lambda_{\min}\bigl(\Psi_i^{1/2}C_i^Q(\Lambda)\Psi_i^{1/2}\bigr).
+\]
+The reference points are deterministic functions of the data and the prior, computed before sampling, for example by iterated conditional modes. With $\omega=0$ the model is the original one.
+
+**Lemma 2.13 (existence of the mode-centred ridge model, including the flat-prior limit).** Suppose Assumptions LC and ML hold, that each $\ell_i$ is twice continuously differentiable, and that each $\ell_i$ is bounded above (as every log-likelihood of discrete data is, being the log of a probability). For a GLM, ML means: enough identified groups, with a conditional MLE, to determine the population parameters. Then:
+
+**(1) Existence for every prior, including the flat one.** For every $\Lambda\succeq0$, including $\Lambda=0$, the posterior of the original model is proper and has a unique joint mode $(\hat\gamma_\Lambda,\hat\beta_\Lambda)$. Every component is finite, including $\hat\beta_{\Lambda,i}$ for groups outside $\mathcal G$, whose own likelihood has no finite maximizer: the Gaussian term $\phi_q(\beta_i;H_i\gamma,\Psi_i)$ holds them at a finite point. So the mode-centred ridge model of Definition 2.12 is well defined for every $\Lambda\succeq0$ and every $\omega\in[0,1]$.
+
+**(2) Continuity as the prior vanishes.** As $\Lambda\to0$ through positive semidefinite matrices, $(\hat\gamma_\Lambda,\hat\beta_\Lambda)\to(\hat\gamma_0,\hat\beta_0)$, the joint mode under the flat prior, and $C_i^Q(\Lambda)\to C_i^Q(0)$ for every $i$. So the mode-centred ridge model under a weak prior converges to the mode-centred ridge model under the flat prior.
+
+**(3) A rate bounded away from one.** Let $\kappa_{\mathcal G}(\Lambda)=\min_{i\in\mathcal G}\lambda_{\min}\bigl(\Psi_i^{1/2}C_i^Q(\Lambda)\Psi_i^{1/2}\bigr)$, which is positive by ML(a). For every $\omega\in(0,1]$, the mode-centred ridge model has curvature floors $C^\omega_{i,\min}\succeq\omega C_i^Q(\Lambda)$, positive definite for $i\in\mathcal G$, and it satisfies Condition R, with
+\[
+\rho_{\rm hi}\le1-\lambda_{\min}\Bigl(P_0^{-1/2}\Bigl[\Lambda+\frac{\omega\kappa_{\mathcal G}(\Lambda)}{1+\omega\kappa_{\mathcal G}(\Lambda)}\sum_{i\in\mathcal G}H_i^\top\Psi_i^{-1}H_i\Bigr]P_0^{-1/2}\Bigr)<1 .
+\]
+$(\hat\gamma_\Lambda,\hat\beta_\Lambda)$ is also its joint mode. By part (2), $\kappa_{\mathcal G}(\Lambda)\ge\tfrac12\kappa_{\mathcal G}(0)>0$ for $\Lambda$ near $0$, so the bound stays below one uniformly as the prior vanishes. Outside $\mathcal G$, the ridge component is positive definite as well whenever the group's curvature is: for a GLM, $C_i^Q(\Lambda)=\sum_jw_{ij}(\hat\beta_{\Lambda,i})x_{ij}x_{ij}^\top$ is evaluated at the finite point $\hat\beta_{\Lambda,i}$, so it is positive definite exactly when group $i$'s within-group design has full rank, even if the group's own MLE does not exist (separation in a binomial model, or all counts zero in a Poisson model). If every group has $C_i^Q(\Lambda)\succ0$, for a GLM whenever every within-group design has full rank, the model satisfies strong LB, and Corollary 4.4 gives the simpler bound $\rho_{\rm hi}\le1/(1+\omega\kappa_Q(\Lambda))$.
+
+So with a weak or flat prior, ML gives a mode-centred ridge sampler whose run length stays finite as $\Lambda\to0$ (Theorem 3.1 and Section 4), started at a point both models share, and whose bias is measured against a proper true posterior (Section 5). In summary, ML guarantees two things. The joint mode exists, with every group's component finite, identified or not. And every identified group's ridge component $\omega C_i^Q$ is positive definite, which alone keeps the rate below one; the other groups add positive-definite ridge components whenever their within-group designs have full rank, whatever their data. The proof is in §A.5.
+
+**Definition 2.14 (admissible reference set; under LC, LB and Condition R).** With $\bar\gamma$ and $\gamma^\star$ the mean and mode of $\pi_\gamma$,
+
+\[
+\mathcal C=\Bigl\{c\in\mathbb R^p:\ E_{\pi_\gamma}\|\tilde\gamma-c\|^2_{P_0}\le\frac p{1-\rho_{\rm hi}}\Bigr\}=\Bigl\{c:\ \|c-\bar\gamma\|^2_{P_0}\le\frac p{1-\rho_{\rm hi}}-\mathrm{tr}\bigl(P_0\mathrm{Cov}_{\pi_\gamma}\bigr)\Bigr\}.
+\]
+
+It is a closed ellipsoid in the $P_0$-metric, centered at the posterior mean, and it contains the segment $[\gamma^\star,\bar\gamma]$ (Lemma A.8).
+
+
+---
+
+## 3. Main theorem
+
+**Theorem 3.1.** Suppose Assumptions LC and LB hold. Then part (1) holds. If, in addition, Condition R holds, parts (2) and (3) hold. If Assumption UB also holds, part (4) holds.
+
+**(1) Contraction.** There is a Markovian coupling (Definition 2.4) of one iteration from $\gamma$ and from $\tilde\gamma$ with
+
+\[
+E\|\gamma'-\tilde\gamma'\|^2_{P_0}\le\rho_{\rm hi}^2\,\|\gamma-\tilde\gamma\|^2_{P_0}\qquad\text{for all }\gamma,\tilde\gamma .
+\]
+
+If every $A_i$ has rank one, which is automatic when $p=1$ or $q=1$, the contraction holds pathwise: $\|\gamma'-\tilde\gamma'\|_{P_0}\le\rho_{\rm hi}\|\gamma-\tilde\gamma\|_{P_0}$.
+
+**(2) Total variation (needs Condition R).** For every fixed start $\gamma^{(0)}$, every $k\ge1$ and every $c\in\mathcal C$ (Definition 2.14),
+
+\[
+\bigl\|\mathcal L(\gamma^{(k)})-\pi_\gamma\bigr\|_{TV}\le\frac{\rho_{\rm hi}^{\,k}}{\sqrt{2\pi}}\,D,\qquad D=\|\gamma^{(0)}-c\|_{P_0}+\sqrt{\frac p{1-\rho_{\rm hi}}} .
+\]
+
+The same bound holds for the joint law of $(\gamma^{(k)},\beta^{(k+1)})$. In bounded form, the right side may be replaced by $2\Phi\bigl(\tfrac12\rho_{\rm hi}^kD\bigr)-1$.
+
+**(3) Upper bound on the $L^2$ rate (needs Condition R).** $\rho_\star\le\rho_{\rm hi}$ (Definition 2.5).
+
+
+**(4) Lower bound on the $L^2$ rate (needs UB).** $\rho_\star\ge\rho_{\rm lo}$, so that $\rho_{\rm lo}\le\rho_\star\le\rho_{\rm hi}$.
+
+Since LB always holds with $C_{i,\min}=0$ under LC, part (1) applies to every model satisfying LC, and parts (2) and (3) to every such model satisfying Assumption PP, with $\rho_{\rm hi}\le\rho^{\rm G}(0)<1$ (Corollary 4.2). Without Condition R, part (3) is trivially true and the bound in part (2) is infinite. Part (4) is the only part that uses an upper bound on the curvature. Appendix B.2 shows, for each part, which lemmas and assumptions it rests on.
+
+*Proof.* See Appendix A.6. $\square$
+
+**Roadmap of the proof of parts (1) and (2).** Part (2), the total-variation bound, is the main result: it is what turns into a run length (Corollary 4.1). Its proof rests on part (1), and the list below shows what each step uses. Lineage lists for all four parts are in Core 29-S01, Appendix B.2.
+
+- **Lemma A.5: tilt representation** uses: LC: log-concave likelihood; LB: curvature floor.
+- **Lemma A.1: one-dimensional projections** uses: Saumard–Wellner (2014): Theorem 3.8.
+- **Lemma A.2: moments; Cov ⪯ K⁻¹** uses: Lemma A.1: one-dimensional projections.
+- **Lemma A.4: tilts in W₂** uses: Lemma A.2: moments; Cov ⪯ K⁻¹; Bobkov–Ledoux (2000): Proposition 4.2; Villani (2009): Theorem 4.1, Corollary 5.22.
+- **Theorem 3.1(1): contraction at rate ρ_hi** uses: Lemma A.5: tilt representation; Lemma A.1: one-dimensional projections (rank-one coupling); Lemma A.3: quantile Lipschitz bound (rank-one coupling); Lemma A.4: tilts in W₂ (general coupling).
+- **Theorem 3.1(2): total-variation bound** uses: Theorem 3.1(1): contraction at rate ρ_hi (iterate k steps); Lemma A.9: Gaussian smoothing; convexity of TV (last Gaussian step); Definition 2.14: admissible set 𝒞 (initial distance); Lemma A.8: mode–mean segment in 𝒞 (mode and mean lie in 𝒞) [dotted: supporting]; Condition R: ρ_hi < 1.
+- **Lemma A.7(1): Tweedie identities** uses: LC: log-concave likelihood.
+- **Lemma A.6(1): Cov upper bound** uses: Lemma A.5: tilt representation; Lemma A.2: moments; Cov ⪯ K⁻¹.
+- **Lemma A.7(2): curvature floor of π_γ** uses: Lemma A.7(1): Tweedie identities; Lemma A.6(1): Cov upper bound.
+- **Lemma A.8: mode–mean segment in 𝒞** uses: Lemma A.7(2): curvature floor of π_γ; Lemma A.2: moments; Cov ⪯ K⁻¹.
+
+The proof has five components, each carried out in one place.
+
+**(1) Each block-1 conditional is a tilt of a strongly log-concave base (§A.2).** Lemma A.5 writes $f_i(\beta_i\mid\gamma)\propto\exp\{\theta_i^\top\beta_i-V_i(\beta_i)\}$ with $\theta_i=A_i\gamma$, and LB makes $V_i$ strongly convex with parameter $K_i^{\rm lo}=C_{i,\min}+\Psi_i^{-1}$. This is the only place the assumptions enter.
+
+**(2) A tilt moves the conditional by at most the Gaussian amount (§A.1).** When $\gamma$ moves, $\theta_i$ moves linearly, and the conditional moves by at most $(K_i^{\rm lo})^{-1}$ per unit of tilt. For rank-one $A_i$ this is a quantile bound (Lemmas A.1 and A.3); in general it is a $W_2$ bound with a measurable optimal coupling (Lemma A.4, from Lemma A.2 and the cited transport results).
+
+**(3) One iteration contracts at rate $\rho_{\rm hi}$ (§A.6, part (1)).** Block 2 is Gaussian with a mean linear in the $\beta_i$, so coupling it with common noise passes the block-1 displacement through the matrix whose largest eigenvalue defines $\rho_{\rm hi}$. A weighted Cauchy–Schwarz step gives $E\|\Delta\gamma'\|^2_{P_0}\le\rho_{\rm hi}^2\|\Delta\gamma\|^2_{P_0}$ for every pair of states.
+
+**(4) Contraction becomes total variation through the last Gaussian step (§A.4 and §A.6, part (2)).** The chain is coupled with a stationary copy, and the contraction is iterated $k$ times. Given everything before the final block-2 draw, both copies are normal with covariance $P_0^{-1}$, so their total-variation distance is an explicit function of the distance between their means (Lemma A.9).
+
+**(5) The initial distance to a stationary draw is bounded without knowing $\pi_\gamma$ (§A.3).** The admissible set $\mathcal C$ (Definition 2.14) is defined by the expected squared distance to a stationary draw. Lemma A.8 shows that the posterior mode, the mean and the segment between them lie in it, using the curvature floor of $\pi_\gamma$ (Lemma A.7(2)).
+
+---
+
+## 4. Corollaries
+
+Each result below states its hypotheses. Assumptions LC and LB are used throughout. Condition R (§2.6) is needed wherever $1-\rho_{\rm hi}$ appears; by Lemma 2.11 it holds under a proper prior, under strong LB (for example a proper ridge model), or under a joint condition on both. Two conditions beyond these are each used in one branch: UB in Proposition F.3(a) and Corollary 4.8, and TD in Proposition F.3(b). Lemma F.1 adds Assumption PP, strong LB with FD, or ML (Lemma 2.13), to guarantee that the joint mode exists.
+
+### 4.1 Starts in the admissible set
+
+**Corollary 4.1 (start in the admissible set; run length).** Suppose Assumptions LC and LB and Condition R hold.
+
+**(1)** For any start, the bound of Theorem 3.1(2) holds with $\|\gamma^{(0)}-c\|_{P_0}$ replaced by $\mathrm{dist}_{P_0}(\gamma^{(0)},\mathcal C)$.
+
+**(2)** If $\gamma^{(0)}\in\mathcal C$, in particular if $\gamma^{(0)}$ is the posterior mode, the posterior mean, or any point between them,
+
+\[
+\bigl\|\mathcal L(\gamma^{(k)})-\pi_\gamma\bigr\|_{TV}\le\rho_{\rm hi}^{\,k}\sqrt{\frac p{2\pi(1-\rho_{\rm hi})}}\qquad(k\ge1).
+\]
+
+**(3)** From such a start, the TV distance is at most $\tau$ once
+
+\[
+k\ge\max\Bigl\{1,\Bigl\lceil\frac{\log\bigl(\sqrt{p/(1-\rho_{\rm hi})}/z_\tau\bigr)}{\log(1/\rho_{\rm hi})}\Bigr\rceil\Bigr\},\qquad z_\tau=2\Phi^{-1}\Bigl(\frac{1+\tau}2\Bigr).
+\]
+
+*Proof.* See Appendix A.7. $\square$
+
+*Remark.* The bound's value is the same for every start in $\mathcal C$. This reflects the worst-case spread $p/(1-\rho_{\rm hi})$ used in the bound, not the chain. The sharper quantity $E\|\gamma^{(0)}-\tilde\gamma\|_{P_0}$ distinguishes starts: it is smaller at the posterior mean than at the mode when $\pi_\gamma$ is skewed.
+
+**What establishes part 2 at the posterior mode and mean.** Parts 1 and 3 are immediate: part 1 minimizes the bound of Theorem 3.1(2) over $c\in\mathcal C$, and part 3 solves the bounded form for $k$. Part 2 is also immediate once $\gamma^{(0)}\in\mathcal C$: take $c=\gamma^{(0)}$. The substantive step is showing that the posterior mode $\gamma^\star$, the mean $\bar\gamma$ and the segment between them lie in $\mathcal C$, which is Lemma A.8. The list shows what that lemma rests on.
+
+- **Lemma A.5: block-1 conditionals are tilts** uses: Assumption LC: log-concave likelihood; Assumption LB: curvature floor.
+- **Lemma A.1: one-dimensional projections** uses: Saumard–Wellner (2014): Theorem 3.8.
+- **Lemma A.2(iii): Cov ⪯ K⁻¹** uses: Lemma A.1: one-dimensional projections; Lemma A.2(ii): second moment about the mode ≤ dimension.
+- **Lemma A.2(ii): second moment about the mode ≤ dimension** uses: Lemma A.2(i): integration by parts.
+- **Lemma A.6(1): Cov(β_i | γ) ⪯ (K_i^lo)⁻¹** uses: Lemma A.5: block-1 conditionals are tilts; Lemma A.2(iii): Cov ⪯ K⁻¹.
+- **Lemma A.7(1): −∇² log π_γ = P₀ − R(γ)** uses: Assumption LC: log-concave likelihood.
+- **Lemma A.7(2): π_γ is (1−ρ_hi)P₀-strongly log-concave** uses: Lemma A.7(1): −∇² log π_γ = P₀ − R(γ); Lemma A.6(1): Cov(β_i | γ) ⪯ (K_i^lo)⁻¹.
+- **Lemma A.8: mode, mean and segment lie in 𝒞** uses: Lemma A.7(2): π_γ is (1−ρ_hi)P₀-strongly log-concave; Lemma A.2(ii): second moment about the mode ≤ dimension (applied to π_γ); Definition 2.14: admissible set 𝒞; Condition R: ρ_hi < 1.
+- **Corollary 4.1(2): start at the mode or mean** uses: Lemma A.8: mode, mean and segment lie in 𝒞; Theorem 3.1(2): with c = γ⁽⁰⁾.
+
+The argument in Lemma A.8 has two steps. First, the curvature floor of each block-1 conditional (Lemmas A.5 and A.6(1)) passes to the marginal posterior of $\gamma$: by Lemma A.7, $\pi_\gamma$ is $K$-strongly log-concave with $K=(1-\rho_{\rm hi})P_0$. Second, for any $K$-strongly log-concave law the expected squared $K$-distance to a draw is at most the dimension $p$ when measured from the mode (Lemma A.2(ii)), and it is smaller still from the mean and from any point between them, by the bias–variance decomposition. Dividing by $1-\rho_{\rm hi}$ turns the $K$-norm into the $P_0$-norm and gives exactly the condition $E\|\tilde\gamma-c\|^2_{P_0}\le p/(1-\rho_{\rm hi})$ that defines $\mathcal C$.
+
+### 4.2 How the rate depends on the prior
+
+**Corollary 4.2 (proper priors give a rate below one; LC only).** Suppose Assumption LC holds, and LB with any floors (possibly $0$). Since $C_{i,\min}\succeq0$,
+
+\[
+\rho_{\rm hi}\le\rho^{\rm G}(0)=1-\lambda_{\min}\bigl(P_0^{-1/2}\Lambda P_0^{-1/2}\bigr),
+\]
+
+which is strictly below $1$ whenever $\Lambda\succ0$, for every hierarchical model with log-concave group likelihoods. For scalar $\gamma$, $\rho^{\rm G}(0)=1-\Lambda/P_0$.
+
+*Proof.* See Appendix A.7. $\square$
+
+**Corollary 4.3 (zero curvature floor; LC only).** Suppose Assumption LC holds and $0$ is the only curvature floor for each $\ell_i$. For scalar $\beta_i$ and twice-differentiable $\ell_i$ this holds exactly when $\inf_{\beta_i}\bigl(-\ell_i''(\beta_i)\bigr)=0$, as for the logit and Poisson likelihoods. Then Theorem 3.1 gives only the prior-only rate $\rho_{\rm hi}=\rho^{\rm G}(0)$, which is close to $1$ when the prior on $\gamma$ is weak.
+
+*Proof.* See Appendix A.7. $\square$
+
+**Corollary 4.4 (strong LB gives a rate below one for any prior).** Suppose Assumption LC holds, and LB with each $C_{i,\min}$ positive definite, and let
+
+\[
+\kappa=\min_i\lambda_{\min}\bigl(\Psi_i^{1/2}C_{i,\min}\Psi_i^{1/2}\bigr)>0 .
+\]
+
+Then, for every $\Lambda\succeq0$ with $P_0\succ0$,
+
+\[
+\rho_{\rm hi}\le\frac{\rho^{\rm G}(0)}{1+\kappa}\le\frac1{1+\kappa}<1 .
+\]
+
+The bound $1/(1+\kappa)$ does not involve $\Lambda$, so $\rho_{\rm hi}$ stays below one, uniformly, as the prior precision tends to zero. This includes the flat prior $\Lambda=0$ under Assumption FD, which makes $P_0\succ0$ without the prior. For scalar $\gamma$ and $\beta_i$ it reads $\rho_{\rm hi}\le\max_i(1+c_{i,\min}\Psi_i)^{-1}$.
+
+*Proof.* See Appendix A.7. $\square$
+
+The contrast with Corollary 4.3 is the point of the ridge. With floor $0$, the rate is governed by the prior and tends to one as the prior weakens. With a positive-definite floor, the likelihood alone keeps the rate away from one. For the ridge-modified likelihood, Remark 5 of §2.5 gives the floor $C^\omega_{i,\min}\succeq\omega C_i^Q$. So when each $C_i^Q\succ0$, Corollary 4.4 applies with $\kappa\ge\omega\min_i\lambda_{\min}(\Psi_i^{1/2}C_i^Q\Psi_i^{1/2})$, for every prior, however weak.
+
+**Remark (small $\omega$, scalar case).** For scalar $\gamma$ and $\beta_i$, expanding $(1+\omega c_i^Q\Psi_i)^{-1}\approx1-\omega c_i^Q\Psi_i$ in the scalar formula of Definition 2.10 gives
+
+\[
+1-\rho^{\rm G}(\omega C^Q)\approx\frac{\Lambda+\omega\sum_iH_i^2c_i^Q}{P_0}.
+\]
+
+The ridge acts like adding prior precision equal to a fraction $\omega$ of the data's information about $\gamma$, evaluated at the reference points. Unlike $\Lambda$, it does not vanish when the prior becomes flat.
+
+### 4.3 Starting values without the marginal mode
+
+The marginal mode $\gamma^\star$ of $\pi_\gamma$ requires integrating out the $\beta_i$. The joint mode $(\hat\gamma,\hat\beta)$ is easier, since iterated conditional modes (ICM) need only one-dimensional or $q$-dimensional optimizations. This subsection bounds the starting constant from $\hat\gamma$, or from any other computed point. Write $K=(1-\rho_{\rm hi})P_0$, so that $-\nabla^2\log\pi_\gamma\succeq K$ (Lemma A.7(2)), and note $\|v\|^2_{P_0}=\|v\|^2_K/(1-\rho_{\rm hi})$.
+
+**Lemma 4.5 (gradient certificate).** Suppose Assumptions LC and LB and Condition R hold, and let $K=(1-\rho_{\rm hi})P_0$, which is then positive definite. For any point $c\in\mathbb R^p$, let $G(c)=\|\nabla\log\pi_\gamma(c)\|_{K^{-1}}$. Then
+
+\[
+E_{\pi_\gamma}\|\tilde\gamma-c\|^2_K\ \le\ t(c)^2,\qquad t(c)=\frac{G(c)+\sqrt{G(c)^2+4p}}2 .
+\]
+
+At the mode $G=0$ and this is Lemma A.2. In general $t(c)\le\sqrt p+G(c)$.
+
+*Proof.* See Appendix A.7. $\square$
+
+The gradient is computable from conditional means alone (Tweedie):
+
+\[
+\nabla\log\pi_\gamma(c)=-\Lambda(c-\mu_\gamma)+\sum_iA_i^\top\bigl(E[\beta_i\mid c]-H_ic\bigr).
+\]
+
+For scalar $\beta_i$ these are $J$ one-dimensional integrals.
+
+**Corollary 4.6 (start at any computed point).** Suppose Assumptions LC and LB and Condition R hold. For a fixed start $\gamma^{(0)}$ and $k\ge1$,
+
+\[
+\bigl\|\mathcal L(\gamma^{(k)})-\pi_\gamma\bigr\|_{TV}\le2\Phi\bigl(\tfrac12\rho_{\rm hi}^{\,k}D\bigr)-1,\qquad D=\frac{t(\gamma^{(0)})}{\sqrt{1-\rho_{\rm hi}}}.
+\]
+
+*Proof.* See Appendix A.7. $\square$
+
+No joint mode, ICM tolerance or reference point $c\in\mathcal C$ is needed: the certificate is evaluated at whatever point is used. Taking one or two Newton steps on $\log\pi_\gamma$ from $\hat\gamma$ drives $G$ toward $0$, so that $D\to\sqrt{p/(1-\rho_{\rm hi})}$, the constant for a start on the mode–mean segment. Each step uses $E[\beta_i\mid c]$ and $\mathrm{Cov}(\beta_i\mid c)$.
+
+**Starting at the ICM point.** The rest of this subsection bounds $G$ at the point returned by iterated conditional modes (ICM), with no integrals. The ingredients are in Appendix F: the joint mode exists and ICM converges to it (Lemma F.1); at the joint mode, the gradient of $\log\pi_\gamma$ is a sum over groups of the offsets $\delta_i=E[\beta_i\mid\hat\gamma]-\hat\beta_i$ between conditional mean and mode; and each offset is bounded a priori, by $\sqrt q$ from strong log-concavity alone (Proposition F.2), or more sharply from the curvature range under UB or from the third derivative under TD (Proposition F.3). In practice ICM stops at a tolerance. Corollaries 4.7 and 4.8 below do not need the exact joint mode: they hold at the point ICM returns, provided the last step is a $\beta$-step, so that each $\hat\beta_i$ is the exact conditional mode, and they pay for inexactness through the computed residual $r$. For the mode-centred ridge model (Definition 2.12), the joint mode of the original model is also that of the modified model (Lemma 2.13), so the same start serves the ridge sampler; the conditionals and rates are then those of the modified model.
+
+**Corollary 4.7 (total-variation bound from a priori offsets, without UB).** Suppose Assumptions LC and LB and Condition R hold. Assumption UB is not needed. Let $\hat\gamma$ be any point, for example the last $\gamma$-iterate of ICM, and let $\hat\beta_i$ be the mode of $f_i(\cdot\mid\hat\gamma)$ for each $i$. Let
+
+\[
+r=-\Lambda(\hat\gamma-\mu_\gamma)+\sum_iA_i^\top(\hat\beta_i-H_i\hat\gamma),
+\]
+
+the residual of the $\gamma$-equation of the joint mode, which is $0$ when $(\hat\gamma,\hat\beta)$ is the joint mode (Lemma F.1). For each group let $\delta_i=E[\beta_i\mid\hat\gamma]-\hat\beta_i$, and let $b_i\ge\|\delta_i\|_{K_i^{\rm lo}}$ be one of the following, or the smallest of those whose hypotheses hold:
+
+- $b_i=\sqrt q$, from step 2 of the proof of Proposition F.2: needs only LC and LB;
+- $b_i=L_iq/2$, from Proposition F.3(b): needs Assumption TD in addition.
+
+The constant $L_i$ is defined under "Use at the ICM point" in Appendix F.3. Let
+
+\[
+\bar g=\min\Bigl\{\Bigl(\rho_{\rm hi}\sum_ib_i^2\Bigr)^{1/2},\ \sum_i\bigl\|P_0^{-1/2}A_i^\top(K_i^{\rm lo})^{-1/2}\bigr\|\,b_i\Bigr\},
+\]
+
+with $\|\cdot\|$ the spectral norm. Then $\|\nabla\log\pi_\gamma(\hat\gamma)\|_{P_0^{-1}}\le\|r\|_{P_0^{-1}}+\bar g$, and for the chain started at $\gamma^{(0)}=\hat\gamma$ and every $k\ge1$,
+
+\[
+\bigl\|\mathcal L(\gamma^{(k)})-\pi_\gamma\bigr\|_{TV}\le2\Phi\bigl(\tfrac12\rho_{\rm hi}^{\,k}D\bigr)-1,\qquad D=\frac{G+\sqrt{G^2+4p}}{2\sqrt{1-\rho_{\rm hi}}},\quad G=\frac{\|r\|_{P_0^{-1}}+\bar g}{\sqrt{1-\rho_{\rm hi}}} .
+\]
+
+*Proof.* See Appendix A.7. $\square$
+
+**Corollary 4.8 (total-variation bound from a priori offsets, with UB).** Suppose, in addition to the hypotheses of Corollary 4.7, that Assumption UB holds. Then the conclusion of Corollary 4.7 holds with the further admissible choice
+- $b_i=\theta_i\sqrt{c_iq}$, from Proposition F.3(a),
+
+with $\theta_i$ and $c_i$ defined under "Use at the ICM point" in Appendix F.3, so that each $b_i$ may be the smallest of the three bounds whose hypotheses hold.
+
+*Proof.* See Appendix A.7. $\square$
+
+Lineage lists for Corollaries 4.7 and 4.8, showing which assumptions and lemmas each rests on, are in Core 29-S01, Appendix B.3.
+
+**Procedure 4.9 (run length without the posterior mean or mode).** This procedure assumes LC, LB and Condition R. Step 2 uses UB or TD only in the branch that names it.
+
+**(1) Start.** Compute the joint mode by iterated conditional modes, ending with a $\beta$-step so that each $\hat\beta_i$ is the exact mode of $f_i(\cdot\mid\hat\gamma)$. This is deterministic and cheap: one-dimensional or $q$-dimensional optimizations. Under the condition of Lemma F.1, ICM converges to the joint mode. Record the residual $r$ of Corollary 4.7.
+
+**(2) Certificate at the start.** Bound the gradient of $\log\pi_\gamma$ at the start,
+
+\[
+g=\nabla\log\pi_\gamma(\hat\gamma)=-\Lambda(\hat\gamma-\mu_\gamma)+\sum_iA_i^\top\bigl(E[\beta_i\mid\hat\gamma]-H_i\hat\gamma\bigr).
+\]
+
+- *Default, no integrals:* bound $\|g\|_{P_0^{-1}}$ by $\|r\|_{P_0^{-1}}+\bar g$, with the per-group offsets of Proposition F.3. Use part (b) when Assumption TD holds (Corollary 4.7), and also part (a) when Assumption UB holds (Corollary 4.8); take the smaller bound for each group. Logit satisfies both; Poisson satisfies neither. For vector $\beta_i$, the constant $L$ of part (b) is computed from group $i$'s design and a bound on the third derivative of the likelihood's cumulant function.
+- *Fallback, no integrals:* when neither part applies, as for the Poisson likelihood, use $b_i=\sqrt q$ in Corollary 4.7, which reproduces Proposition F.2.
+- *Alternatives that use the conditional means:* the exact gradient, a Monte Carlo certificate and a Newton step give smaller constants but are not needed for a valid run length; see Appendix F.5.
+
+**(3) Starting constant.** With $\|g\|_{P_0^{-1}}$ replaced by $\|r\|_{P_0^{-1}}+\bar g$ when the exact gradient is not computed (then $D$ is that of Corollary 4.7 or 4.8), set
+
+\[
+G=\frac{\|g\|_{P_0^{-1}}}{\sqrt{1-\rho_{\rm hi}}},\qquad D=\frac{G+\sqrt{G^2+4p}}{2\sqrt{1-\rho_{\rm hi}}} .
+\]
+
+**(4) Run length.** Run for
+
+\[
+k=\max\Bigl\{1,\Bigl\lceil\frac{\log(D/z_\tau)}{\log(1/\rho_{\rm hi})}\Bigr\rceil\Bigr\},\qquad z_\tau=2\Phi^{-1}\Bigl(\frac{1+\tau}2\Bigr),
+\]
+
+started at $\hat\gamma$. Then $\|\mathcal L(\gamma^{(k)})-\pi_\gamma\|_{TV}\le\tau$ (Corollary 4.6).
+
+Neither $\bar\gamma$ nor $\gamma^\star$ is ever computed. The quantity the run length needs is $E\|\tilde\gamma-\hat\gamma\|^2_{P_0}$, the expected squared distance from the start to a posterior draw, and Lemma 4.5 bounds it from the gradient at the start alone. As a by-product, $\|\hat\gamma-\bar\gamma\|_{P_0}\le D$ by Jensen. For the ridge-modified model, $\rho_{\rm hi}$ is replaced by $\rho^{\rm G}(\omega C^Q)$ and the conditional expectations are taken under the modified conditionals.
+
+## 5. Distance to the true posterior
+
+This section bounds the second and third distances of §2.3. These compare the ridge posterior with the true posterior $\pi$, which must therefore be proper: under Assumption PP, or under ML with any prior (Lemma 2.13). Only Assumption LC is used for the original likelihoods, together with the moment conditions stated in each result. No curvature bound on $\ell_i$ is needed, because the modified model gets its floor from the ridge.
+
+Let $d_i=T_{m_i}-\ell_i$ and $S(\beta)=\sum_id_i(\beta_i)$. Then exactly
+
+\[
+\pi^\omega(\gamma,\beta)\propto\pi(\gamma,\beta)\,e^{\omega S(\beta)},\qquad\pi^\omega_\gamma(\gamma)\propto\pi_\gamma(\gamma)\,E_\pi[e^{\omega S}\mid\gamma].
+\]
+
+**Proposition 5.1 (first-order characterization).** If $E_\pi e^{\omega_0S}<\infty$ for some $\omega_0>0$, then as $\omega\to0$
+
+\[
+\|\pi-\pi^\omega\|_{TV}=\tfrac\omega2E_\pi|S-E_\pi S|+O(\omega^2),\qquad\|\pi_\gamma-\pi^\omega_\gamma\|_{TV}=\tfrac\omega2E_\pi\bigl|E_\pi[S\mid\gamma]-E_\pi S\bigr|+O(\omega^2).
+\]
+
+*Proof.* Expand $e^{\omega S}/E_\pi e^{\omega S}$ to first order in $L^1(\pi)$. $\square$
+
+**Proposition 5.2 (rigorous bounds).** Let $\Lambda_S(\omega)=\log E_\pi e^{\omega(S-E_\pi S)}$. Then $\|\pi_\gamma-\pi^\omega_\gamma\|_{TV}\le\|\pi-\pi^\omega\|_{TV}$, and:
+
+(a) *In general,*
+
+\[
+\|\pi-\pi^\omega\|_{TV}\le\frac\omega2\Bigl(\mathrm{Var}_\pi S+(\Lambda_S(\omega)/\omega)^2\Bigr)^{1/2}\Bigl(1+E_\pi e^{2\omega(S-E_\pi S)}\Bigr)^{1/2}.
+\]
+
+(b) *If $S\le M$,* with $\Delta=M-E_\pi S$,
+
+\[
+\|\pi-\pi^\omega\|_{TV}\le\frac\omega2e^{\omega\Delta}\Bigl(E_\pi|S-E_\pi S|+\frac\omega2e^{\omega\Delta}\mathrm{Var}_\pi S\Bigr).
+\]
+
+*Proof.* Write the distance as $\tfrac12E_\pi|e^{\omega(S-c)}-1|$ with $c=\omega^{-1}\log E_\pi e^{\omega S}\ge E_\pi S$. Use $|e^x-1|\le|x|e^{x^+}$, then Cauchy–Schwarz for (a). For (b), use $\omega(S-c)\le\omega\Delta$ and $e^x\le1+x+\tfrac12x^2e^{x^+}$. $\square$
+
+**Theorem 5.3 (end-to-end bound; LC only).** Suppose the $\ell_i$ satisfy Assumption LC, that the true posterior is proper (for example under PP, or under ML by Lemma 2.13), and that $\rho^{\rm G}(\omega C^Q)<1$, which holds when $\Lambda\succ0$ or every $C_i^Q\succ0$ (Corollaries 4.2 and 4.4); this is Condition R for the modified model. For the sampler targeting $\pi^\omega$, with exact block-1 draws and a start in the admissible set of the modified model,
+
+\[
+\bigl\|\mathcal L^\omega(\gamma^{(k)})-\pi_\gamma\bigr\|_{TV}\le\rho^{\rm G}(\omega C^Q)^{\,k}\sqrt{\frac p{2\pi\bigl(1-\rho^{\rm G}(\omega C^Q)\bigr)}}+\|\pi_\gamma-\pi^\omega_\gamma\|_{TV}.
+\]
+
+*Proof.* Triangle inequality, Corollary 4.1 for the modified model (which satisfies LC and LB by Lemma 2.9), and Proposition 5.2. $\square$
+
+The first term decreases in $\omega$ and the second increases, about linearly. This is a bound on the distance to the **true** posterior, given the bias term.
+
+*Remark (reweighting).* Since $\pi\propto\pi^\omega e^{-\omega S}$, draws from the modified sampler can be reweighted by $e^{-\omega S}$ to estimate true-posterior expectations.
+
+**Choosing $\omega$ in practice.** Theorem 5.3 leaves one quantity unknown before sampling: the bias term. Its first-order size, $\tfrac\omega2E_\pi|S-E_\pi S|$ (Proposition 5.1), is a true-posterior moment. A Laplace approximation at the joint mode gives a closed form for it, through the third and fourth derivatives of the $\ell_i$ and Isserlis' theorem. That approximation is poorest exactly where the ridge matters most: groups with little information, whose conditional posteriors are far from Gaussian. The procedure below instead estimates the bias from one run of the ridge sampler, reused as the final sample whenever possible. Only the run-length side carries a guarantee. The bias side is a Monte Carlo estimate, as in the reweighting remark above.
+
+**Reweighting estimate of the bias curve.** Let $(\gamma^{(i)},\beta^{(i)})$, $i=1,\dots,n$, be the final states of $n$ independent ridge chains at weight $\omega_1$, each run for the certified length, and let $S_i=S(\beta^{(i)})$. Since $\pi^\omega\propto\pi^{\omega_1}e^{(\omega-\omega_1)S}$ for every $\omega\in[0,1]$, the self-normalized weights
+
+\[
+W_i^{(\omega)}=\frac{e^{(\omega-\omega_1)S_i}}{\sum_{l=1}^ne^{(\omega-\omega_1)S_l}}
+\]
+
+reweight the sample towards $\pi^\omega$, and
+
+\[
+\widehat{TV}(\omega)=\tfrac12\sum_{i=1}^n\bigl|W_i^{(\omega)}-W_i^{(0)}\bigr|
+\]
+
+estimates the joint distance $\|\pi^\omega-\pi\|_{TV}$, which bounds $b^\omega$ from above (Proposition 5.2). The whole curve on $[0,\omega_1]$ comes from one run, with no assumption that it is linear. Reweighting is used only downwards, $\omega\le\omega_1$. Upward reweighting puts weight $e^{(\omega-\omega_1)S}$ on the right tail of $S$, which is bounded for the logit likelihood (§E.1) but not for the Poisson likelihood (§E.2). The reliability of the weights is checked with the Pareto-smoothed importance sampling shape estimate $\hat k$ (Vehtari, Simpson, Gelman, Yao and Gabry 2024). Because the chains are independent, a bootstrap over chains gives a standard error for $\widehat{TV}(\omega)$.
+
+**Procedure 5.4 (calibrated choice of $\omega$).** Fix a sampler tolerance $\tau_s$, a bias tolerance $b$, a default weight $\omega_0$ (for example $0.01$), a cost fraction $f\in(0,1)$ (for example $0.1$) and the number $n$ of draws wanted. Write $k(\omega)$ for the certified run length of Procedure 4.9 for the ridge model at weight $\omega$, started at the ICM point.
+
+**(1) Default cost.** Compute $k(\omega_0)$. No sampling is needed.
+
+**(2) Cheap default.** If $n\,k(\omega_0)$ sweeps are affordable, run $n$ chains at $\omega_0$ and stop.
+
+**(3) Calibration weight.** Otherwise find $\omega_{\rm cal}>\omega_0$ with $k(\omega_{\rm cal})\approx f\,k(\omega_0)$. This needs no sampling either. With the offsets $b_i=\sqrt q$ of Corollary 4.7, $k(\omega)$ is non-increasing in $\omega$: a larger floor $\omega C^Q$ (Lemma 2.9) gives a smaller rate, because $\rho^{\rm G}(C)$ is non-increasing in $C$ in the Loewner order (each block-1 conditional covariance shrinks as $C$ grows), and $G$, $D$ and $1/\log(1/\rho)$ all increase with $\rho$. So bisection applies. For other offsets, use a grid.
+
+**(4) Calibration run.** Run all $n$ chains at $\omega_{\rm cal}$ for $k(\omega_{\rm cal})$ sweeps from the ICM point, and compute $\widehat{TV}(\omega)$ on $[0,\omega_{\rm cal}]$. Let $\omega^\star$ be the largest $\omega\le\omega_{\rm cal}$ whose estimate, plus a margin for Monte Carlo error, is at most $b$; for example, require the bootstrap upper confidence limit to be at most $b$.
+
+**(5) Final sample.** If $\omega^\star=\omega_{\rm cal}$, the calibration run is the final sample. Otherwise discard it and run $n$ chains at $\omega^\star$ for $k(\omega^\star)$ sweeps, again from the ICM point.
+
+In either case, by the triangle inequality as in Theorem 5.3,
+
+\[
+\bigl\|\mathcal L^{\omega}(\gamma^{(k(\omega))})-\pi_\gamma\bigr\|_{TV}\le\tau_s+b^{\omega},\qquad \omega\in\{\omega_{\rm cal},\omega^\star\},
+\]
+
+where the first term is certified and $b^\omega$ is estimated to be at most $b$. The total cost is $f\,n\,k(\omega_0)$ sweeps when the calibration run is accepted, and $f\,n\,k(\omega_0)+n\,k(\omega^\star)$ otherwise. So the procedure costs at most a fraction $f$ more than the default whenever $\omega^\star\ge\omega_0$, and less whenever $\omega^\star$ is larger. When the bias tolerance forces $\omega^\star<\omega_0$, the final run costs more than the default, and the user should be told so.
+
+*Remarks.* **(i) Margin.** The same draws both estimate the bias and decide whether to keep the run, so accepting at $\widehat{TV}(\omega_{\rm cal})\le b$ exactly would favour runs whose estimate happens to come out low. The margin in step (4) guards against this. **(ii) No warm start.** It is tempting to start the final run from the calibration draws, whose law $\pi^{\omega_{\rm cal}}$ is close to $\pi^{\omega^\star}$. But the run length of Procedure 4.9 assumes the deterministic ICM start, and the distance from $\pi^{\omega_{\rm cal}}$ to $\pi^{\omega^\star}$ is not known before sampling. Restarting from the ICM point keeps the run length certified. **(iii) Splitting the tolerance.** The sampler tolerance enters $k(\omega)$ only through $\log(1/z_{\tau_s})$, while the bias is roughly linear in $\omega$ (Proposition 5.1) and $1/\log(1/\rho^{\rm G}(\omega C^Q))$ grows roughly like $1/\omega$ for small $\omega$. A small $\tau_s$ is therefore cheap and a small $b$ is expensive. For a total tolerance $\tau$, giving most of it to the bias, for example $b=0.8\tau$ and $\tau_s=0.2\tau$, usually needs fewer sweeps than an even split. **(iv) Chains.** The bias estimate needs an effective sample size large compared with $1/b^2$. If $\hat k\ge0.7$, the estimate is not trusted, and the calibration is repeated at a smaller $\omega_{\rm cal}$ (a larger $f$). **(v) Diagnostics.** The final run reports its own $\widehat{TV}(\omega)$ against $\omega=0$. A value clearly above $b$ indicates that the calibration estimate was optimistic.
+
+Whether the bias can be bounded before sampling, so that Procedure 5.4 needs no calibration run, remains open.
+
+---
+
+## 6. Which results apply to which models
+
+Appendix E checks the assumptions of §2.5 for the families used in practice, in generalized linear form, and computes their curvature floors, ceilings and third-derivative constants. This section summarizes what follows from them. The table is for the ridge likelihood $\ell_i^\omega$ with $\omega\in[0,1)$; the original model is $\omega=0$. For every family, Theorem 3.1(1)–(3), Corollaries 4.1–4.6, Corollary 4.7 with $b_i=\sqrt q$, Procedure 4.9, Theorem 5.3 and Procedure 5.4 apply whenever Condition R holds. By Lemma 2.11 it holds under a proper prior (PP) for every $\omega$, and with any prior satisfying FD for $\omega>0$ when every group design has full rank. The table lists what differs.
+
+| Family and link | Floor of $\ell_i^\omega$ | UB | TD | Theorem 3.1(4) (rate lower bound) | Corollary 4.7 with TD offsets | Corollary 4.8 (UB offsets) | Proposition 5.2(b) |
+|---|---|---|---|---|---|---|---|
+| Gaussian, identity (known variance) | $C_i$ (the ridge leaves $\ell_i$ unchanged) | yes | yes ($T_i=0$) | yes | yes | yes | yes, trivially ($d_i\equiv0$) |
+| Binomial, logit (§E.1) | $\omega C_i^Q$ | yes, $\tfrac14$ per trial | yes, $1/(6\sqrt3)$ per trial | yes | yes | yes | yes |
+| Binomial, probit (§E.3) | $(1-\omega)C_{i,\min}+\omega C_i^Q$; $C_{i,\min}\ne0$ with grouped trials | yes, $1$ per trial | yes, $\approx0.296$ per trial | yes | yes | yes | no |
+| Binomial, cloglog (§E.4) | $\omega C_i^Q$ | no | no | no | no | no | no |
+| Poisson, log (§E.2) | $\omega C_i^Q$ | no | no | no | no | no | no |
+| Gamma, log, known shape (§E.5) | $\omega C_i^Q$ | no | no | no | no | no | no |
+
+The UB and TD constants are those of the original likelihood; for $\ell_i^\omega$ the ceiling is $(1-\omega)C_{i,\max}+\omega C_i^Q$ and the third-derivative constant is $(1-\omega)T_i$. For the Gaussian family $T_{m_i}=\ell_i$, so $\ell_i^\omega=\ell_i$ for every $\omega$, and strong LB holds without the ridge whenever the group design has full rank. The practical reading of the table is that, for $\omega>0$, every family has a positive-definite floor wherever the group design has full rank, so the rate stays below one however weak the prior; logit and probit models can also use the sharper offsets of Corollary 4.8 and Proposition F.3(b), while cloglog, Poisson and Gamma models use $b_i=\sqrt q$ or the exact gradient. For the bias side, every family is covered by Propositions 5.1 and 5.2(a) for $\omega<\tfrac12$, and the logit family also by Proposition 5.2(b).
+
+---
+
+## 7. Example
+
+**Setting.** Logit, $J=20$ groups, $n_i=10$, $H_i$ evenly spaced on $[-1,1]$, $\Psi_i=0.5$, $\Lambda=0.01$, so $P_0=14.75$. The counts are simulated from $\gamma=0.6$, $\beta_i=0.6H_i+e_i$, $e_i\sim\mathcal N(0,0.5)$, $y_i\sim\mathrm{Bin}(10,\mathrm{expit}\beta_i)$, (the paper simulated them with NumPy seed 3):
+
+\[
+y=(10,3,4,2,5,4,1,5,1,9,6,3,6,7,3,5,8,5,7,7).
+\]
+
+Ridge reference points $m_i$ are the modes of $\beta_i$ given $\eta_i=0.445H_i$, with $c_i^Q=10\,w(m_i)\in[1.96,2.50]$. Starts are in $\mathcal C$, and $\tau=0.01$. The prior mean $\mu_\gamma$ is $0$. Every number below is computed in the chunks.
+
+```{r ex-setup}
+J <- 20; n_tr <- 10; Psi <- 0.5; Lam <- 0.01
+H <- seq(-1, 1, length.out = J)
+y <- c(10, 3, 4, 2, 5, 4, 1, 5, 1, 9, 6, 3, 6, 7, 3, 5, 8, 5, 7, 7)
+ell <- function(b, i) y[i] * b - n_tr * log1p(exp(b))
+m_ref <- vapply(seq_len(J), function(i) {
+  optimize(function(b) ell(b, i) + dnorm(b, 0.445 * H[i], sqrt(Psi), log = TRUE),
+           c(-10, 10), maximum = TRUE)$maximum
+}, numeric(1))
+cQ <- n_tr * plogis(m_ref) * (1 - plogis(m_ref))
+P0 <- Lam + sum(H^2) / Psi
+c(P0 = P0, cQ_min = min(cQ), cQ_max = max(cQ))
+```
+
+The rate is the scalar formula of Definition 2.10 with floor
+$c_{i,\min}=\omega c_i^Q$, and the run length is Corollary 4.1:
+
+```{r ex-rate}
+rho_G <- function(omega, Lam) {
+  sum(H^2 / (Psi * (1 + omega * cQ * Psi))) / (Lam + sum(H^2) / Psi)
+}
+k_cor41 <- function(rho, tau = 0.01, p = 1) {
+  if (rho >= 1) return(NA_integer_)
+  z_tau <- 2 * qnorm((1 + tau) / 2)
+  max(1L, as.integer(ceiling(log(sqrt(p / (1 - rho)) / z_tau) / log(1 / rho))))
+}
+omegas <- c(0, 0.01, 0.05, 0.10)
+rates <- data.frame(
+  omega       = omegas,
+  rho_prior   = vapply(omegas, rho_G, numeric(1), Lam = Lam),
+  k_prior     = NA_integer_,
+  rho_flat    = vapply(omegas, rho_G, numeric(1), Lam = 0),
+  k_flat      = NA_integer_
+)
+rates$k_prior <- vapply(rates$rho_prior, k_cor41, integer(1))
+rates$k_flat  <- vapply(rates$rho_flat, k_cor41, integer(1))
+rates
+```
+
+With $\omega=0$ and $\Lambda=0.01$ the rate is $1-\Lambda/P_0$
+(Corollary 4.3), and more than ten thousand sweeps are needed. Under a flat
+prior it is exactly $1$ and no finite count exists. A ridge weight of
+$0.01$ cuts the count by a factor of about twenty, and the flat-prior count is
+barely larger, as Corollary 4.4 predicts.
+
+The bias side needs the marginal posteriors themselves. For scalar $\gamma$
+they can be computed by quadrature: each $\pi^\omega_\gamma(\gamma)$ is the
+prior times a product of $J$ one-dimensional integrals.
+
+```{r ex-bias}
+log_marg <- function(g, omega) {
+  lp <- dnorm(g, 0, sqrt(1 / Lam), log = TRUE)
+  for (i in seq_len(J)) {
+    gi <- y[i] - n_tr * plogis(m_ref[i])
+    f <- function(b) {
+      T_i <- gi * (b - m_ref[i]) - 0.5 * cQ[i] * (b - m_ref[i])^2
+      exp((1 - omega) * (ell(b, i) - ell(m_ref[i], i)) + omega * T_i) *
+        dnorm(b, H[i] * g, sqrt(Psi))
+    }
+    lp <- lp + log(integrate(f, -15, 15, rel.tol = 1e-10)$value)
+  }
+  lp
+}
+grid <- seq(-1.5, 2.5, length.out = 401)
+dens <- function(omega) {
+  l <- vapply(grid, log_marg, numeric(1), omega = omega)
+  e <- exp(l - max(l))
+  e / sum(e)
+}
+p_true <- dens(0)
+bias <- vapply(c(0.01, 0.05, 0.10), function(w) 0.5 * sum(abs(dens(w) - p_true)),
+               numeric(1))
+data.frame(omega = c(0.01, 0.05, 0.10), tv_marginal = signif(bias, 3))
+```
+
+The first-order prediction of Proposition 5.1,
+$\tfrac\omega2E_\pi\bigl|E_\pi[S\mid\gamma]-E_\pi S\bigr|$, needs only the
+true posterior and the conditional means of the ridge gap $d_i$:
+
+```{r ex-first-order}
+log_marg_S <- function(g) {
+  lp <- dnorm(g, 0, sqrt(1 / Lam), log = TRUE); ES <- 0
+  for (i in seq_len(J)) {
+    gi <- y[i] - n_tr * plogis(m_ref[i])
+    d <- function(b) gi * (b - m_ref[i]) - 0.5 * cQ[i] * (b - m_ref[i])^2 -
+      (ell(b, i) - ell(m_ref[i], i))
+    f <- function(b) exp(ell(b, i) - ell(m_ref[i], i)) * dnorm(b, H[i] * g, sqrt(Psi))
+    Z <- integrate(f, -15, 15, rel.tol = 1e-10)$value
+    lp <- lp + log(Z)
+    ES <- ES + integrate(function(b) d(b) * f(b), -15, 15, rel.tol = 1e-10)$value / Z
+  }
+  c(lp, ES)
+}
+v <- vapply(grid, log_marg_S, numeric(2))
+w_true <- exp(v[1, ] - max(v[1, ])); w_true <- w_true / sum(w_true)
+ES_bar <- sum(w_true * v[2, ])
+first_order <- c(0.01, 0.05, 0.10) / 2 * sum(w_true * abs(v[2, ] - ES_bar))
+data.frame(omega = c(0.01, 0.05, 0.10), exact = signif(bias, 3),
+           first_order = signif(first_order, 3),
+           rel_diff = signif(first_order / bias - 1, 2))
+```
+
+The first-order prediction is within about 1.3% of the exact distance even
+at $\omega=0.1$. At $\omega=0.01$ it is about
+$3\times10^{-4}$, far below the sampler tolerance $\tau=0.01$, at a cost of
+about $500$ sweeps instead of more than $10{,}000$. Theorem 5.3 then bounds
+the distance from the sampler output to the true posterior by about $0.0103$.
+
+The figure shows the trade-off over a range of $\omega$, with the bias taken
+from the first-order linear fit through the three computed points.
+
+```{r ex-tradeoff, fig.width = 6.5, fig.height = 3.4, fig.alt = "Sweep count falling and posterior bias rising as the ridge weight grows."}
+w_grid <- exp(seq(log(0.002), log(0.2), length.out = 60))
+k_grid <- vapply(w_grid, function(w) k_cor41(rho_G(w, Lam)), integer(1))
+slope <- coef(lm(bias ~ 0 + c(0.01, 0.05, 0.10)))[[1]]
+op <- par(mfrow = c(1, 2), mar = c(4, 4, 1, 1))
+plot(w_grid, k_grid, log = "xy", type = "l", xlab = expression(omega),
+     ylab = "sweeps for TV <= 0.01")
+plot(w_grid, slope * w_grid, log = "xy", type = "l", xlab = expression(omega),
+     ylab = "TV(ridge, true), first order")
+points(c(0.01, 0.05, 0.10), bias, pch = 19)
+par(op)
+```
+
+
+## Appendix B.1. Which results use which assumptions
+
+
+| result | LC | LB | UB | Condition R | other conditions |
+|---|---|---|---|---|---|
+| Lemma 2.8 (smoothness from UB) | ✓ | — | ✓ | — | — |
+| Lemma 2.13 (existence of the mode-centred ridge model) | ✓ | — | — | (3) gives R for it | ML; $\ell_i$ in $C^2$ and bounded above |
+| Lemma 2.11 (when Condition R holds) | ✓ | ✓ | — | characterizes it | — |
+| Lemma 2.9 (ridge floor) | ✓ | gives LB for $\ell^\omega$ | carried over if assumed | — | $\ell_i$ twice differentiable at $m_i$ |
+| Lemma A.5 (tilt representation) | ✓ | for the strong convexity | for the Hessian upper bound | — | — |
+| Lemma A.6, upper bound on $\mathrm{Cov}(\beta_i\mid\gamma)$ | ✓ | ✓ | — | — | — |
+| Lemma A.6, lower bound (Cramér–Rao) | ✓ | ✓ | ✓ | — | — |
+| Lemma A.7: identities, curvature floor of $\pi_\gamma$ | ✓ | ✓ | — | — | — |
+| Lemma A.7: lower bound $R(\gamma)\succeq R_{\rm lo}$ | ✓ | ✓ | ✓ | — | — |
+| Lemma A.8 (admissible segment) | ✓ | ✓ | — | ✓ | — |
+| **Theorem 3.1(1)–(3)**: contraction, total variation, $\rho_\star\le\rho_{\rm hi}$ | ✓ | ✓ | — | (2), (3) | — |
+| **Theorem 3.1(4)**: $\rho_\star\ge\rho_{\rm lo}$ | ✓ | ✓ | ✓ | — | — |
+| Corollaries 4.1–4.6, Lemma 4.5, Proposition F.2, Proposition F.4, Proposition A.11 | ✓ | ✓ | — | ✓ (except 4.2–4.4) | — |
+| Lemma F.1 (joint mode; ICM converges) | ✓ | ✓ | — | — | PP, or strong LB with FD, or ML (Lemma 2.13) |
+| Proposition F.3(a) at the ICM point | ✓ | ✓ | ✓ | — | — |
+| Sharpening of Proposition F.2 under UB (Appendix A.8) | ✓ | ✓ | ✓ | ✓ | — |
+| Proposition F.3(b) at the ICM point | ✓ | ✓ | — | — | TD |
+| Corollary 4.7 | ✓ | ✓ | — | ✓ | TD only for the choice from F.3(b) |
+| Corollary 4.8 | ✓ | ✓ | ✓ | ✓ | TD only for the choice from F.3(b) |
+| Procedure 4.9 | ✓ | ✓ | only in the branch using F.3(a) | ✓ | TD only in the branch using F.3(b) |
+| Propositions 5.1–5.2, Theorem 5.3 | ✓ | — (supplied by the ridge) | — | for Theorem 5.3, for the modified model | moment conditions in each statement |
+
+Lemmas A.1–A.4, A.9 and A.10 and Proposition F.3 as stated are general facts about densities and Markov kernels. Their hypotheses, including the derivative conditions of Proposition F.3, are in their statements, and they use none of the assumptions of §2.5 directly. No result needs smoothness of $\ell_i$ beyond what LC, LB and UB give, except Proposition F.3(b) through Assumption TD.
+
+
+## Relation to Core 27 and open problems
+
+**Relation to Nygren (2020).** For a Gaussian likelihood with known variance,
+the ridge does nothing ($T_{m_i}=\ell_i$) and $\rho_{\mathrm{hi}}$ is the exact
+rate. The Gaussian engines of `rlmerb()` use the sharper results of
+Nygren (2020) (Core 27 and Core 28-S02) through
+`two_block_l_for_tv(method = "theorem3")`, whose
+distance decays like $a^{2k}$ from the centre. The coupling bound here decays like $\rho^k$ and does not
+keep the variance-deficit structure that gives the faster Gaussian decay. So
+for a Gaussian likelihood the Gaussian route can certify fewer sweeps.
+
+**Open problems.**
+
+1. **Comparison of distances.** That the true sampler's total variation is
+   at most the Gaussian sampler's, for precisions $C_{\min}$ and a matched
+   start, would let the $a^{2k}$ formulas be used directly. It is not
+   established.
+2. **Local floors.** For GLMs the curvature is positive where the posterior
+   mass is and tends to $0$ in the tails. A bound using a floor on a region
+   of high posterior probability, with control of the chance of leaving it,
+   would avoid both the prior-only rate and the ridge bias. A
+   piecewise-quadratic approximation of the likelihood is one device for
+   this; Core 31 is reserved for it.
+3. **A priori bias bounds.** Bounding $b^\omega$ before sampling, without
+   true-posterior moments of $S$, would remove the calibration run from
+   Procedure 5.4.
+4. **Random variance components.** $\Psi_i$ and $\Lambda$ are fixed here.
+   Estimated between-group variances (independent normal–gamma population
+   priors) are not covered, and `rglmerb()` in this package accepts only
+   `dNormal()` population components.
+
+## References
+
+- Bobkov, S. G. and Ledoux, M. (2000). From Brunn–Minkowski to Brascamp–Lieb and to logarithmic Sobolev inequalities. *Geometric and Functional Analysis* 10(5), 1028–1052. doi:10.1007/PL00001645.
+- Brascamp, H. J. and Lieb, E. H. (1976). On extensions of the Brunn–Minkowski and Prékopa–Leindler theorems, including inequalities for log concave functions, and with an application to the diffusion equation. *Journal of Functional Analysis* 22(4), 366–389. doi:10.1016/0022-1236(76)90004-5.
+- Efron, B. (2011). Tweedie's formula and selection bias. *Journal of the American Statistical Association* 106(496), 1602–1614. doi:10.1198/jasa.2011.tm11181.
+- Evans, L. C. and Gariepy, R. F. (2015). *Measure Theory and Fine Properties of Functions*, revised edition. CRC Press, Boca Raton.
+- Liu, J. S., Wong, W. H. and Kong, A. (1994). Covariance structure of the Gibbs sampler with applications to the comparisons of estimators and augmentation schemes. *Biometrika* 81(1), 27–40. doi:10.1093/biomet/81.1.27.
+- Madras, N. and Sezer, D. (2010). Quantitative bounds for Markov chain convergence: Wasserstein and total variation distances. *Bernoulli* 16(3), 882–908. doi:10.3150/09-BEJ238.
+- Nesterov, Y. (2004). *Introductory Lectures on Convex Optimization: A Basic Course*. Kluwer Academic Publishers, Boston.
+- Nygren, K. (2020). On the total variation distance between multivariate normal densities with applications to two-block Gibbs samplers. Manuscript, version dated 20 July 2020.
+- Nygren, K. and Nygren, L. M. (2006). Likelihood subgradient densities. *Journal of the American Statistical Association* 101(475), 1144–1156. doi:10.1198/016214506000000357.
+- Ollivier, Y. (2009). Ricci curvature of Markov chains on metric spaces. *Journal of Functional Analysis*. doi:10.1016/j.jfa.2008.11.001. Cited by the numbering of arXiv:math/0701886v4 (30 July 2007).
+- Robbins, H. (1956). An empirical Bayes approach to statistics. *Proceedings of the Third Berkeley Symposium on Mathematical Statistics and Probability*, Vol. 1. *(Cited only through Efron 2011; details to be checked.)*
+- Roberts, G. O. and Rosenthal, J. S. (2002). One-shot coupling for certain stochastic recursive sequences. *Stochastic Processes and their Applications* 99(2), 195–208. doi:10.1016/S0304-4149(02)00096-0.
+- Rockafellar, R. T. (1970). *Convex Analysis*. Princeton University Press, Princeton.
+- Rosenthal, J. S. (1995). Minorization conditions and convergence rates for Markov chain Monte Carlo. *Journal of the American Statistical Association* 90, 558–566.
+- Sampford, M. R. (1953). Some inequalities on Mill's ratio and related functions. *Annals of Mathematical Statistics* 24(1), 130–132. doi:10.1214/aoms/1177729093.
+- Saumard, A. and Wellner, J. A. (2014). Log-concavity and strong log-concavity: a review. *Statistics Surveys* 8, 45–114. doi:10.1214/14-SS107.
+- Simon, B. (2011). *Convexity: An Analytic Viewpoint*. Cambridge Tracts in Mathematics 187. Cambridge University Press.
+- Tseng, P. (2001). Convergence of a block coordinate descent method for nondifferentiable minimization. *Journal of Optimization Theory and Applications* 109(3), 475–494.
+- Vehtari, A., Simpson, D., Gelman, A., Yao, Y. and Gabry, J. (2024). Pareto smoothed importance sampling. *Journal of Machine Learning Research* 25(72), 1–58.
+- Villani, C. (2009). *Optimal Transport: Old and New*. Grundlehren der mathematischen Wissenschaften 338. Springer, Berlin.

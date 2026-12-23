@@ -1,0 +1,572 @@
+---
+title: "Core 29-S01: Supporting lemmas and proofs"
+author: "Kjell Nygren"
+date: "`r Sys.Date()`"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Core 29-S01: Supporting lemmas and proofs}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+```{r setup}
+library(glmbayesCore)
+```
+
+# Core 29-S01: Supporting lemmas and proofs
+
+This vignette is Appendix A of the theory of Core 29, with the proof lineage
+(Appendix B.2–B.3) and the external results it relies on (Appendices C and
+D). Core 29 states the model, the assumptions and every result; this
+vignette proves them. Results keep the numbering of Core 29: Lemma 2.9,
+Theorem 3.1 and Corollary 4.7 are stated there, Lemmas A.1–A.10 and
+Proposition A.11 here. Propositions F.2–F.4 are stated in Core 29-S02 and
+proved in §A.7 below. The family constants are in Core 29-S03.
+
+
+## Appendix A. Supporting lemmas and proofs
+
+The lemmas are ordered so that each uses only earlier ones; the one exception, a forward reference in the proof of Lemma A.3 to the differentiation argument of Lemma A.7, is to a step that uses no other lemma. §A.1 collects general facts about strongly log-concave densities (Definition 2.6). Their hypotheses are in their statements, and they use none of Assumptions LC, LB and UB. §A.2 applies them to the block-1 conditionals, §A.3 to the marginal posterior of $\gamma$, and §A.4 gives the two tools that turn a contraction into total-variation and $L^2$ statements. §A.5 proves Lemmas 2.8, 2.9, 2.11 and 2.13. §A.6 proves Theorem 3.1, §A.7 proves the results stated in Section 4, and §A.8 collects two further starting-value results, a sharpening of Proposition F.2 under UB and Proposition A.11 on random starts; neither is needed for the run-length procedure. External results are named with exact theorem numbers and their hypotheses are checked; everything else is proved here. Appendix C lists the sources, and Appendix D states them in full.
+
+### A.1 Strongly log-concave densities
+
+**Lemma A.1 (one-dimensional projections).** Let $X$ have a $K$-strongly log-concave density on $\mathbb R^d$, and let $a\ne0$. Then $W=a^\top X$ has a $\kappa_a$-strongly log-concave density on $\mathbb R$, with $\kappa_a=(a^\top K^{-1}a)^{-1}$. If the density of $X$ is $\propto e^{s\,a^\top x-V(x)}$, the law of $W$ is a one-parameter exponential tilt in $s$ of a fixed base law.
+
+*Source.* Saumard and Wellner (2014), Theorem 3.8, attributed there to Brascamp and Lieb (1976), Theorem 4.3 (p. 380), and to Simon (2011), Theorem 13.13. Their hypothesis is $p\in\mathrm{SLC}_2(0,\Sigma,m+n)$; their conclusion is that the marginal over the last $n$ coordinates lies in $\mathrm{SLC}_2(0,\Sigma_{11},m)$. No smoothness is assumed. (A reading of the review flagged an inconsistent dimension label in its statement; the result used here is the standard one, as in Brascamp and Lieb 1976, Theorem 4.3.)
+
+*Proof.* Choose an invertible $T$ whose first row is $a^\top$. If $X$ has density $g\,\varphi_\Sigma(\cdot-\mu)$ with $\Sigma=K^{-1}$, then $Y=TX$ has density $|\det T|^{-1}g(T^{-1}y)\,\varphi_\Sigma(T^{-1}y-\mu)$. Since $\varphi_\Sigma(T^{-1}y-\mu)\propto\varphi_{T\Sigma T^\top}(y-T\mu)$ and $g\circ T^{-1}$ is log-concave, $Y\in\mathrm{SLC}_2(T\mu,T\Sigma T^\top,d)$. By the cited theorem, after centering, the first-coordinate marginal is in $\mathrm{SLC}_2\bigl((T\mu)_1,(T\Sigma T^\top)_{11},1\bigr)$, and $(T\Sigma T^\top)_{11}=a^\top K^{-1}a$. For the tilt: $s\,a^\top x=s\,w$, so integrating out the other coordinates leaves $e^{sw}$ times a function of $w$ that does not depend on $s$. $\square$
+
+**Lemma A.2 (second moments about any point; covariance bound).** Let $X$ have a $K$-strongly log-concave density $e^{-U}$ on $\mathbb R^d$ with mean $\bar x$, and let $U$ be locally Lipschitz (true for every finite convex function). Then:
+
+(i) $E\bigl[\partial U(X)^\top(X-c)\bigr]=d$ for every $c\in\mathbb R^d$, where $\partial U$ is the a.e. gradient;
+
+(ii) if $x^\star$ is a minimizer of $U$ (the mode), then $E\|X-x^\star\|_K^2\le d$;
+
+(iii) $\mathrm{Cov}(X)\preceq K^{-1}$.
+
+*Proof.*
+
+- (i) Fix a coordinate $j$ and the other coordinates $x_{-j}$. The map $t\mapsto e^{-U}$ along the line is locally Lipschitz, hence absolutely continuous, with derivative $-\partial_jU\,e^{-U}$ almost everywhere. One-dimensional integration by parts on $[-R,R]$ gives $\int_{-R}^R(t-c_j)\,\partial_jU\,e^{-U}dt=\int_{-R}^Re^{-U}dt-\bigl[(t-c_j)e^{-U}\bigr]_{-R}^R$. Strong convexity gives $U(x)\ge U(x^\star)+\tfrac12\|x-x^\star\|_K^2$, so the boundary term tends to $0$, and dominated convergence applies. The integrand is bounded below by an integrable function, since $(x-c)^\top\partial U(x)\ge(x-c)^\top\partial U(c)+\|x-c\|^2_K$ by monotonicity of $\partial U-K\,\cdot$. Integrate over $x_{-j}$ by Fubini, sum over $j$, and normalize.
+- (ii) Since $U-\tfrac12\|\cdot\|^2_K$ is convex, its subdifferential is monotone, which gives $(g_x-g_y)^\top(x-y)\ge\|x-y\|_K^2$ for subgradients $g_x\in\partial U(x)$, $g_y\in\partial U(y)$. At the mode, $0\in\partial U(x^\star)$, so $\partial U(x)^\top(x-x^\star)\ge\|x-x^\star\|^2_K$ for almost every $x$. Take expectations and use (i) with $c=x^\star$.
+- (iii) For $a\ne0$, $W=a^\top X$ is $\kappa_a$-strongly log-concave on $\mathbb R$ by Lemma A.1. Apply (ii) with $d=1$ to $W$ and its mode $w^\star$: $\mathrm{Var}(W)\le E(W-w^\star)^2\le1/\kappa_a=a^\top K^{-1}a$. $\square$
+
+*Remark.* Part (iii) is the linear-test-function case of the Brascamp–Lieb variance inequality (Brascamp and Lieb 1976, Theorem 4.1; stated with $C^2$, strictly convex potentials in Saumard and Wellner 2014, Proposition 10.1(a), and in Bobkov and Ledoux 2000, Proposition 2.1). The proof above avoids the $C^2$ hypothesis of those statements. It needs only a convex potential, which matters for piecewise-quadratic likelihoods, whose potentials are only $C^{1,1}$, and for likelihoods with kinks, allowed under Assumption LC.
+
+**Lemma A.3 (quantile Lipschitz bound).** Let $g_s\propto e^{sw-U(w)}$ on $\mathbb R$, with $U-\tfrac\kappa2w^2$ convex, $\kappa>0$, and let $w_u(s)$ be its $u$-quantile, $u\in(0,1)$. Then $0\le\partial_sw_u\le1/\kappa$.
+
+*Proof (ours).* Let $\mu_s=E_sW$ and $G(w)=\int_{-\infty}^w(\mu_s-t)\,g_s(t)\,dt$. Then $G\ge0$, because $G(\pm\infty)=0$ and $G'=(\mu_s-w)g_s$ changes sign once. Since $\partial_sg_s=(w-\mu_s)g_s$, one has $\partial_sF_s(w)=-G(w)$, hence $\partial_sw_u=G(w_u)/g_s(w_u)\ge0$. Let $H=g_s/\kappa-G$. Almost everywhere, $H'=g_s\,\bigl(w-(U'(w)-s)/\kappa-\mu_s\bigr)$, and $w\mapsto w-(U'(w)-s)/\kappa$ is non-increasing because $U'-\kappa w$ is non-decreasing. So $H'$ is positive and then negative, with at most one sign change. Since $H(\pm\infty)=0$, $H\ge0$, that is, $G\le g_s/\kappa$. Differentiation in $s$ under the integral is justified as in Lemma A.7. $\square$
+
+**Lemma A.4 (tilts in $W_2$).** Let $\mu_\theta$ have density $\propto e^{\theta^\top x-V(x)}$ on $\mathbb R^d$, with $V$ $K$-strongly convex. Then for all $\theta,\theta'$:
+
+(i) $\mathrm{KL}(\mu_\theta\|\mu_{\theta'})\le\tfrac12\|\theta-\theta'\|^2_{K^{-1}}$;
+
+(ii) $W_{2,K}(\mu_\theta,\mu_{\theta'})\le\|\theta-\theta'\|_{K^{-1}}$, where $W_{2,K}$ is the quadratic Wasserstein distance for the norm $\|\cdot\|_K$;
+
+(iii) an optimal coupling attaining $W_{2,K}$ exists. If $\theta$ and $\theta'$ depend measurably on a parameter, an optimal coupling can be chosen measurably in that parameter.
+
+*Proof.*
+
+- (i) Let $\Lambda_V(\theta)=\log\int e^{\theta^\top x-V}$. By dominated differentiation, $\nabla\Lambda_V(\theta)=E_\theta X$ and $\nabla^2\Lambda_V(\theta)=\mathrm{Cov}_\theta X\preceq K^{-1}$, by Lemma A.2(iii). Directly, $\mathrm{KL}(\mu_\theta\|\mu_{\theta'})=\Lambda_V(\theta')-\Lambda_V(\theta)-\nabla\Lambda_V(\theta)^\top(\theta'-\theta)$, a Bregman divergence. By Taylor's theorem with integral remainder it is at most $\tfrac12\|\theta'-\theta\|^2_{K^{-1}}$.
+- (ii) *Source:* Bobkov and Ledoux (2000), Proposition 4.2. On a finite-dimensional normed space $(E,\|\cdot\|)$, for $\mu=e^{-V}dx$ with $V$ convex satisfying their condition (3.6) with exponent $p=2$ and constant $c>0$, every $\nu\ll\mu$ with finite second moment satisfies $W_2^2(\nu,\mu)\le\tfrac2c\,D(\nu\|\mu)$. No $C^2$ assumption is required. *Verification:* with $\|\cdot\|=\|\cdot\|_K$ and $t+s=1$, $K$-strong convexity gives $tV(x)+sV(y)-V(tx+sy)\ge\tfrac{ts}2\|x-y\|_K^2=\tfrac12(s-s^2)\|x-y\|^2_K$. That is condition (3.6) with $p=2$ and $c=1$. The potential of $\mu_{\theta'}$ is $V-\theta'^\top x$ plus a constant, still $K$-strongly convex. Take $\nu=\mu_\theta$ and combine with (i).
+- (iii) *Source:* Villani (2009), Theorem 4.1 (existence of an optimal coupling, for Polish spaces and a lower semicontinuous cost bounded below) and Corollary 5.22 (measurable selection of optimal plans, for a continuous cost bounded below and a measurable map $\omega\mapsto(\mu_\omega,\nu_\omega)$). The cost $\|x-y\|^2_K$ is continuous and non-negative, $\mathbb R^d$ is Polish, and $\theta\mapsto\mu_\theta$ is continuous in total variation by dominated convergence, hence measurable. $\square$
+
+### A.2 The block-1 conditionals
+
+**Lemma A.5 (tilt representation).** With $V_i(\beta_i)=-\ell_i(\beta_i)+\tfrac12\beta_i^\top\Psi_i^{-1}\beta_i$,
+
+\[
+f_i(\beta_i\mid\gamma)\propto\exp\{\theta_i^\top\beta_i-V_i(\beta_i)\},\qquad\theta_i=A_i\gamma,
+\]
+
+Under Assumption LC, $V_i$ is $\Psi_i^{-1}$-strongly convex. Under LC and LB, it is $K_i^{\rm lo}$-strongly convex. Under UB in addition, $\nabla V_i$ is globally Lipschitz and $\nabla^2V_i\preceq K_i^{\rm hi}$ almost everywhere (Lemma 2.8).
+
+*Proof.* Expand $-\tfrac12(\beta_i-H_i\gamma)^\top\Psi_i^{-1}(\beta_i-H_i\gamma)$ and drop terms free of $\beta_i$. For the curvature statements, $V_i(\beta_i)-\tfrac12\beta_i^\top\Psi_i^{-1}\beta_i=-\ell_i(\beta_i)$ is convex by LC, and $V_i(\beta_i)-\tfrac12\beta_i^\top K_i^{\rm lo}\beta_i=-\bigl(\ell_i(\beta_i)+\tfrac12\beta_i^\top C_{i,\min}\beta_i\bigr)$ is convex because $C_{i,\min}$ is a curvature floor (LB, Definition 2.7). This is strong convexity in the sense of Definition 2.6. Under UB, $V_i(\beta_i)-\tfrac12\beta_i^\top K_i^{\rm hi}\beta_i=-\bigl(\ell_i(\beta_i)+\tfrac12\beta_i^\top C_{i,\max}\beta_i\bigr)$ is concave, and Lemma 2.8 gives the Lipschitz gradient and the a.e. Hessian bound. $\square$
+
+**Lemma A.6 (covariance sandwich).** For every $\gamma$:
+
+1. under Assumptions LC and LB, $\mathrm{Cov}(\beta_i\mid\gamma)\preceq(K_i^{\rm lo})^{-1}$;
+2. under Assumptions LC, LB and UB, $\mathrm{Cov}(\beta_i\mid\gamma)\succeq(K_i^{\rm hi})^{-1}$.
+
+*Proof.* *Part 1:* Lemma A.5 and Lemma A.2(iii). *Part 2 (Cramér–Rao for the location family, proved here):* write $U(\beta_i)=V_i(\beta_i)-\theta_i^\top\beta_i$, and let $X\sim f_i(\cdot\mid\gamma)$. By UB and Lemma 2.8, $\nabla U$ is globally Lipschitz and $\nabla^2U\preceq K_i^{\rm hi}$ a.e. Let $S=\nabla U(X)$.
+
+1. By Lemma A.2(i) applied coordinatewise (the same one-dimensional integration by parts with $(t-c_j)$ replaced by $t$ and $e_k$), $E[S]=0$ and $E[(X-\mu)S^\top]=I$.
+2. The same argument applied to $\partial_kU\,e^{-U}$ gives $E[SS^\top]=E[\nabla^2U(X)]\preceq K_i^{\rm hi}$. This is valid because $\partial_kU$ is locally Lipschitz, so $\partial_kU\,e^{-U}$ is absolutely continuous on lines, and $|\nabla U|$ grows at most linearly, since $\nabla^2U\preceq K_i^{\rm hi}$. This step is the one place in Appendix A where UB is used.
+3. For any $u,v$: $(u^\top v)^2=\bigl(E[u^\top(X-\mu)\,S^\top v]\bigr)^2\le u^\top\mathrm{Cov}(X)u\cdot v^\top E[SS^\top]v$. Taking $v=E[SS^\top]^{-1}u$ gives $u^\top E[SS^\top]^{-1}u\le u^\top\mathrm{Cov}(X)u$.
+
+So $\mathrm{Cov}(X)\succeq E[SS^\top]^{-1}\succeq(K_i^{\rm hi})^{-1}$. $\square$
+
+### A.3 The marginal posterior of the population parameter
+
+**Lemma A.7 (drift and curvature of $\pi_\gamma$).** Let $d(\gamma)=E[\gamma'\mid\gamma]$, $R(\gamma)=\sum_iA_i^\top\mathrm{Cov}(\beta_i\mid\gamma)A_i$ and $R_{\rm lo/hi}=\sum_iA_i^\top(K_i^{\rm hi/lo})^{-1}A_i$.
+
+**(1)** Under Assumption LC,
+
+\[
+\nabla d=P_0^{-1}R(\gamma),\qquad\nabla\log\pi_\gamma(\gamma)=-\Lambda(\gamma-\mu_\gamma)+\sum_iA_i^\top\bigl(E[\beta_i\mid\gamma]-H_i\gamma\bigr),\qquad-\nabla^2\log\pi_\gamma=P_0-R(\gamma).
+\]
+
+**(2)** Under LC and LB, $R(\gamma)\preceq R_{\rm hi}$, so $-\nabla^2\log\pi_\gamma\succeq K_\gamma:=P_0-R_{\rm hi}\succeq(1-\rho_{\rm hi})P_0$.
+
+**(3)** Under LC, LB and UB, also $R(\gamma)\succeq R_{\rm lo}$.
+
+*Proof.* Let $Z_i(\gamma)=\int e^{\ell_i(\beta_i)}\phi_q(\beta_i;H_i\gamma,\Psi_i)\,d\beta_i$, so that $\pi_\gamma\propto\phi_p(\gamma;\mu_\gamma,\Lambda^{-1})\prod_iZ_i(\gamma)$. Since $\ell_i$ is concave, $e^{\ell_i(\beta_i)}\le e^{a+b^\top\beta_i}$ for some $a,b$. So for $\gamma$ in a compact set, $\beta_i\mapsto e^{\ell_i(\beta_i)}\phi_q(\beta_i;H_i\gamma,\Psi_i)$ and its first two $\gamma$-derivatives are dominated by an integrable function of $\beta_i$, and differentiation under the integral is justified by dominated convergence. This gives $\nabla\log Z_i=A_i^\top(E[\beta_i\mid\gamma]-H_i\gamma)$, a multivariate form of Tweedie's formula (Efron 2011, who attributes it to Robbins 1956), and $\nabla^2\log Z_i=A_i^\top\mathrm{Cov}(\beta_i\mid\gamma)A_i-H_i^\top\Psi_i^{-1}H_i$. Summing, and adding the prior, gives the two displayed identities for $\pi_\gamma$. For the drift, $d(\gamma)=P_0^{-1}\bigl(\Lambda\mu_\gamma+\sum_iA_i^\top E[\beta_i\mid\gamma]\bigr)$; by the same dominated differentiation of the tilt family, $\nabla_{\theta_i}E_{\theta_i}[\beta_i]=\mathrm{Cov}_{\theta_i}(\beta_i)$. The bounds on $R$ in parts 2 and 3 follow from parts 1 and 2 of Lemma A.6. Finally, $R_{\rm hi}=P_0^{1/2}\tilde A(C_{\min})P_0^{1/2}\preceq\rho_{\rm hi}P_0$. $\square$
+
+*(Efron states the scalar normal-means form; the identity used here is proved directly above, and the citation is for attribution only.)*
+
+**Lemma A.8 (the mode–mean segment is admissible).** Under Assumptions LC and LB and Condition R, every $c\in[\gamma^\star,\bar\gamma]$ belongs to $\mathcal C$.
+
+*Proof.* By Lemma A.7(2), $\pi_\gamma$ is $K$-strongly log-concave with $K=(1-\rho_{\rm hi})P_0$. For $c$ on the segment, $\|c-\bar\gamma\|_K\le\|\gamma^\star-\bar\gamma\|_K$, so
+
+\[
+E\|\tilde\gamma-c\|^2_K=\mathrm{tr}(K\mathrm{Cov})+\|c-\bar\gamma\|^2_K\le E\|\tilde\gamma-\gamma^\star\|^2_K\le p,
+\]
+
+by Lemma A.2(ii). Divide by $1-\rho_{\rm hi}$. $\square$
+
+### A.4 From contraction to total variation and the L² rate
+
+**Lemma A.9 (Gaussian smoothing).**
+
+\[
+\bigl\|\mathcal N(\mu,P_0^{-1})-\mathcal N(\tilde\mu,P_0^{-1})\bigr\|_{TV}=2\Phi\bigl(\tfrac12\|\mu-\tilde\mu\|_{P_0}\bigr)-1\le\frac{\|\mu-\tilde\mu\|_{P_0}}{\sqrt{2\pi}} .
+\]
+
+Moreover, total variation is jointly convex: for Markov kernels $P_z,Q_z$ and a probability $\lambda$, $\bigl\|\int P_z\,\lambda(dz)-\int Q_z\,\lambda(dz)\bigr\|_{TV}\le\int\|P_z-Q_z\|_{TV}\,\lambda(dz)$.
+
+*Proof.* TV is invariant under the bijection $x\mapsto P_0^{1/2}(x-\tilde\mu)$, which maps the pair to $\mathcal N(\Delta,I)$ and $\mathcal N(0,I)$ with $\|\Delta\|=\|\mu-\tilde\mu\|_{P_0}$. Rotating so that $\Delta=\|\Delta\|e_1$, both laws share the same factor in the other coordinates. So the TV equals that of $\mathcal N(\|\Delta\|,1)$ and $\mathcal N(0,1)$, whose densities cross once at $\|\Delta\|/2$, giving $\Phi(\|\Delta\|/2)-\Phi(-\|\Delta\|/2)$. The inequality is $\Phi(x/2)-\Phi(-x/2)\le x\,\varphi(0)$. Convexity: for any set $B$, $|\int(P_z(B)-Q_z(B))\lambda(dz)|\le\int\sup_B|P_z(B)-Q_z(B)|\,\lambda(dz)$, and the supremum over $B$ is measurable in $z$ (for kernels on a countably generated space). $\square$
+
+**Lemma A.10 (spectral bound from contraction).** Suppose that for all $x,y$, $W_1\bigl(K(x,\cdot),K(y,\cdot)\bigr)\le\rho\,\|x-y\|_{P_0}$ with $\rho<1$. Then the spectral radius $\rho_\star$ of $K$ on $L^2(\pi_\gamma)$ restricted to mean-zero functions satisfies $\rho_\star\le\rho$.
+
+*Source.* Ollivier (2009), Proposition 29, as numbered in arXiv:math/0701886v4. That statement: for a metric space with random walk $(X,d,m)$ and invariant distribution $\nu$, if the coarse Ricci curvature is at least $\kappa>0$ and the average spread $\sigma<\infty$, and $\nu$ is reversible (or $X$ is finite), then the spectral radius of the averaging operator on $L^2(X,\nu)/\{\mathrm{const}\}$ is at most $1-\kappa$. Ollivier's standing assumptions (his Definitions 1–3) are: $(X,d)$ Polish, $x\mapsto m_x$ measurable, each $m_x$ with finite first moment, and $\kappa(x,y)=1-W_1(m_x,m_y)/d(x,y)$. The average spread is $\sigma=\|\sigma(x)\|_{L^2(\nu)}$, with $\sigma(x)^2=\tfrac12\iint d(y,z)^2\,dm_x(y)\,dm_x(z)$ (his Definition 18).
+
+*Verification.* Take $X=\mathbb R^p$, $d(x,y)=\|x-y\|_{P_0}$, $m_x=K(x,\cdot)$ and $\nu=\pi_\gamma$.
+
+- $\mathbb R^p$ is Polish, and $x\mapsto K(x,\cdot)$ is measurable.
+- $K(x,\cdot)$ has finite moments of all orders, since it is a Gaussian mixture with bounded mean shift.
+- The hypothesis gives $\kappa\ge1-\rho>0$.
+- $\sigma(x)^2=\mathrm{tr}\bigl(P_0\mathrm{Cov}(\gamma'\mid\gamma=x)\bigr)$. Since $\mathrm{Cov}(\gamma'\mid\gamma=x)=P_0^{-1}+P_0^{-1}R(x)P_0^{-1}\preceq P_0^{-1}(1+\rho_{\rm hi})$, by Lemma A.7(2), we have $\sigma(x)^2\le p\,(1+\rho_{\rm hi})$ and $\sigma<\infty$.
+- Reversibility: write $T:L^2(\pi_\beta)\to L^2(\pi_\gamma)$, $(Tf)(\gamma)=E[f(\beta)\mid\gamma]$. Then $K=TT^*$, where $(T^*g)(\beta)=E[g(\gamma)\mid\beta]$. So $K$ is self-adjoint, hence $\pi_\gamma$ is reversible, and $\langle g,Kg\rangle=\|T^*g\|^2\ge0$, so the spectrum is non-negative. These are standard facts for two-block samplers (Liu, Wong and Kong 1994).
+
+*(The numbering in the published version, J. Funct. Anal., DOI 10.1016/j.jfa.2008.11.001, has not been checked here and may differ.)* $\square$
+
+### A.5 Proofs of Lemmas 2.8, 2.9, 2.11 and 2.13
+
+*Proof of Lemma 2.8.* Let $f=-\ell_i$ and $q(\beta_i)=\tfrac12\beta_i^\top C_{i,\max}\beta_i$, so that $f$ and $h=q-f$ are convex.
+
+1. *Differentiability.* Fix $x$ and take subgradients $g\in\partial f(x)$ and $u\in\partial h(x)$. Adding the two subgradient inequalities gives $q(y)\ge q(x)+(g+u)^\top(y-x)$ for all $y$, so $g+u=\nabla q(x)$, because $q$ is differentiable. The inequality for $h$ then reads $f(y)\le f(x)+g^\top(y-x)+\tfrac12\|y-x\|^2_{C_{i,\max}}$. With $f(y)\ge f(x)+g^\top(y-x)$, this shows that $f$ is differentiable at $x$, with $\nabla f(x)=g$.
+2. *Lipschitz gradient.* A differentiable convex function on $\mathbb R^q$ is continuously differentiable (Rockafellar 1970, Corollary 25.5.1). Step 1 gives the bound $0\le f(y)-f(x)-\nabla f(x)^\top(y-x)\le\tfrac L2\|y-x\|^2$ with $L=\lambda_{\max}(C_{i,\max})$. For convex $C^1$ functions this bound is equivalent to $\|\nabla f(x)-\nabla f(y)\|\le L\|x-y\|$ (Nesterov 2004, Theorem 2.1.5).
+3. *Hessian bound.* By Rademacher's theorem, $\nabla f$ is differentiable almost everywhere. At such points, convexity of $h$ gives $\nabla^2f\preceq C_{i,\max}$. $\square$
+
+*Proof of Lemma 2.9.* $C_i^Q\succeq0$, since the Hessian of a concave function is negative semidefinite wherever it exists. For (1), $\ell_i^\omega$ is finite and concave as a convex combination of concave functions, and $\ell_i^\omega(\beta_i)+\tfrac12\beta_i^\top C^\omega_{i,\min}\beta_i=(1-\omega)\bigl(\ell_i(\beta_i)+\tfrac12\beta_i^\top C_{i,\min}\beta_i\bigr)+\omega\bigl(T_{m_i}(\beta_i)+\tfrac12\beta_i^\top C_i^Q\beta_i\bigr)$. The first bracket is concave because $C_{i,\min}$ is a floor for $\ell_i$, and the second is affine, since the Hessian of $T_{m_i}$ is $-C_i^Q$. Part (2) is the same identity with $C_{\max}$ in place of $C_{\min}$ and convex in place of concave. The bound $\rho_{\rm hi}\le\rho^{\rm G}(\omega C^Q)$ holds because $\rho^{\rm G}$ is non-increasing in the floors, as in the proof of Corollary 4.2. $\square$
+
+*Proof of Lemma 2.11.* Let $S=\sum_iA_i^\top(C_{i,\min}+\Psi_i^{-1})^{-1}A_i$, so that $\tilde A(C_{\min})=P_0^{-1/2}SP_0^{-1/2}$ is symmetric and positive semidefinite, and $\rho_{\rm hi}<1$ exactly when $P_0-S\succ0$. Since $A_i^\top\Psi_iA_i=H_i^\top\Psi_i^{-1}H_i$,
+
+\[
+P_0-S=\Lambda+\sum_iA_i^\top\bigl[\Psi_i-(C_{i,\min}+\Psi_i^{-1})^{-1}\bigr]A_i .
+\]
+
+With $M_i=\Psi_i^{1/2}C_{i,\min}\Psi_i^{1/2}$, the bracket is $\Psi_i^{1/2}\bigl[I-(I+M_i)^{-1}\bigr]\Psi_i^{1/2}=\Psi_i^{1/2}M_i(I+M_i)^{-1}\Psi_i^{1/2}\succeq0$. So $P_0-S\succeq0$, which gives $\rho_{\rm hi}\le1$, and for $v\in\mathbb R^p$, with $w_i=\Psi_i^{-1/2}H_iv$,
+
+\[
+v^\top(P_0-S)v=v^\top\Lambda v+\sum_iw_i^\top M_i(I+M_i)^{-1}w_i .
+\]
+
+Every term is non-negative. The first vanishes exactly when $\Lambda v=0$, since $\Lambda\succeq0$. The $i$-th term vanishes exactly when $M_iw_i=0$, since $M_i(I+M_i)^{-1}$ is positive semidefinite with the same kernel as $M_i$; and $M_iw_i=\Psi_i^{1/2}C_{i,\min}H_iv$, so this is $C_{i,\min}H_iv=0$. Hence $P_0-S\succ0$ exactly when no $v\ne0$ lies in $\ker\Lambda$ and in every $\ker(C_{i,\min}H_i)$. For case (1), $\ker\Lambda=\{0\}$. For case (2), $\ker(C_{i,\min}H_i)=\ker H_i$, and $\ker\Lambda\cap\bigcap_i\ker H_i=\ker P_0=\{0\}$ because $P_0\succ0$. The bounds quoted in (1) and (2) are Corollaries 4.2 and 4.4. $\square$
+
+*Proof of Lemma 2.13.* *Part (1).* Fix $\Lambda\succeq0$. Up to a constant,
+\[
+F(\gamma,\beta)=-\log\pi(\gamma,\beta)=\tfrac12(\gamma-\mu_\gamma)^\top\Lambda(\gamma-\mu_\gamma)+\tfrac12\sum_i(\beta_i-H_i\gamma)^\top\Psi_i^{-1}(\beta_i-H_i\gamma)-\sum_i\ell_i(\beta_i),
+\]
+which is convex and finite by LC. Every term is bounded below, since $\Lambda\succeq0$ and each $\ell_i$ is bounded above. *Bounded sublevel sets.* Suppose $F$ stays bounded along a sequence $(\gamma_n,\beta_n)$. Then every term stays bounded. For $i\in\mathcal G$, $-\ell_i(\beta_{i,n})$ bounded forces $\beta_{i,n}$ bounded, because $\ell_i\to-\infty$ at infinity. The Gaussian terms then force $H_i\gamma_n$ bounded for every $i\in\mathcal G$, hence $\gamma_n$ bounded by ML. Finally, for $i\notin\mathcal G$, $\beta_{i,n}-H_i\gamma_n$ is bounded, so $\beta_{i,n}$ is bounded. So the sublevel sets of $F$ are bounded. A convex function with bounded sublevel sets grows at least linearly at infinity, so $e^{-F}$ is integrable and the posterior is proper; and $F$, being continuous, attains its minimum, which is a joint mode. *Uniqueness.* If $F$ were affine along a segment in direction $(u,v)\ne0$, each convex term would be affine along it. The Gaussian terms force $u^\top\Lambda u=0$ and $v_i=H_iu$ for every $i$. Strict concavity of $\ell_i$ for $i\in\mathcal G$, from ML(a), forces $v_i=0$ for $i\in\mathcal G$, so $H_iu=0$ for every $i\in\mathcal G$, so $u=0$ by ML, and then every $v_i=H_iu=0$, a contradiction. So $F$ is strictly convex and its minimizer is unique. Write $F_\Lambda$ for $F$ with prior precision $\Lambda$; the argument used only $\Lambda\succeq0$, so it holds for every such $\Lambda$. The minimizer is a point of $\mathbb R^p\times\mathbb R^{Jq}$, so every component of the joint mode is finite, including those of groups outside $\mathcal G$.
+
+*Part (2).* Let $x=(\gamma,\beta)$, let $x_\Lambda$ minimize $F_\Lambda$, and note $F_\Lambda=F_0+\tfrac12(\gamma-\mu_\gamma)^\top\Lambda(\gamma-\mu_\gamma)\ge F_0$. Then $F_0(x_\Lambda)\le F_\Lambda(x_\Lambda)\le F_\Lambda(x_0)=F_0(x_0)+\tfrac12(\hat\gamma_0-\mu_\gamma)^\top\Lambda(\hat\gamma_0-\mu_\gamma)$, and the last term tends to $0$. So for $\Lambda$ near $0$ the points $x_\Lambda$ lie in the bounded sublevel set $\{F_0\le F_0(x_0)+1\}$, and every limit point $x^\ast$ satisfies $F_0(x^\ast)\le F_0(x_0)$ by continuity of $F_0$. By uniqueness, $x^\ast=x_0$; so $x_\Lambda\to x_0$. Continuity of $\nabla^2\ell_i$ gives $C_i^Q(\Lambda)\to C_i^Q(0)$, and the smallest eigenvalue is continuous, which gives $\kappa_Q(\Lambda)\to\kappa_Q(0)$.
+
+*Part (3).* By Lemma 2.9, $\ell_i^\omega$ has the floor $C^\omega_{i,\min}=(1-\omega)\cdot0+\omega C_i^Q(\Lambda)$, positive definite for $i\in\mathcal G$ by ML(a). In the proof of Lemma 2.11, $P_0-S=\Lambda+\sum_iA_i^\top\Psi_i^{1/2}M_i(I+M_i)^{-1}\Psi_i^{1/2}A_i$ with $M_i=\Psi_i^{1/2}C^\omega_{i,\min}\Psi_i^{1/2}$. Every term is positive semidefinite. For $i\in\mathcal G$, $M_i\succeq\omega\kappa_{\mathcal G}I$, and $m\mapsto m/(1+m)$ is increasing, so $M_i(I+M_i)^{-1}\succeq c\,I$ with $c=\omega\kappa_{\mathcal G}/(1+\omega\kappa_{\mathcal G})$, and the $i$-th term is at least $c\,A_i^\top\Psi_iA_i=c\,H_i^\top\Psi_i^{-1}H_i$. Dropping the other groups, $P_0-S\succeq\Lambda+c\sum_{i\in\mathcal G}H_i^\top\Psi_i^{-1}H_i$, which is positive definite by ML(b). Since $\rho_{\rm hi}=\lambda_{\max}(\tilde A)=1-\lambda_{\min}\bigl(P_0^{-1/2}(P_0-S)P_0^{-1/2}\bigr)$, this gives the displayed bound, which is below one, so Condition R holds. *Joint mode.* The ridge-modified likelihoods are concave and bounded above, and $\ell_i^\omega$ is strongly concave for $i\in\mathcal G$, so the argument of part (1), applied to the ridge model with the same set $\mathcal G$, shows that its joint posterior has a unique mode, which is its unique stationary point. At $(\hat\gamma_\Lambda,\hat\beta_\Lambda)$ the $\gamma$-equation is the same for both models, since it does not involve the likelihood, and $\nabla\ell_i^\omega(\hat\beta_{\Lambda,i})=\nabla\ell_i(\hat\beta_{\Lambda,i})$, because $T_{m_i}$ has the gradient of $\ell_i$ at $m_i$. So $(\hat\gamma_\Lambda,\hat\beta_\Lambda)$ is stationary for the ridge model, hence its joint mode. *Uniformity and the strong-LB case.* The uniform bound near $\Lambda=0$ follows from part (2) and continuity of $\lambda_{\min}$. If every $C_i^Q(\Lambda)\succ0$, the floors are all positive definite, which is strong LB, and Corollary 4.4 applies with $\kappa\ge\omega\kappa_Q(\Lambda)$. $\square$
+
+---
+
+
+## Appendix A (continued). Supporting lemmas and proofs
+
+### A.6 Proof of Theorem 3.1
+
+*Proof of Theorem 3.1(1).* Write $\Delta\gamma=\gamma-\tilde\gamma$.
+
+**Coupling for rank-one $A_i=a_iv_i^\top$.** The tilt is along $a_i$, with parameter $s_i=v_i^\top\gamma$ (Lemma A.5). Draw $w_i=a_i^\top\beta_i$ by inversion with a common uniform, and $\beta_i$ given $w_i$ with common randomness. By Lemmas A.3 and A.1, $w_i-\tilde w_i=D_iv_i^\top\Delta\gamma$ with $0\le D_i\le a_i^\top(K_i^{\rm lo})^{-1}a_i$.
+
+**Coupling for other $A_i$.** Use a $W_{2,K_i^{\rm lo}}$-optimal coupling of $f_i(\cdot\mid\gamma)$ and $f_i(\cdot\mid\tilde\gamma)$, chosen measurably in $(\gamma,\tilde\gamma)$ by Lemma A.4(iii), so that the coupled chain is a Markov chain on pairs. By Lemma A.4(ii), $E\|\Delta\beta_i\|^2_{K_i^{\rm lo}}\le\|A_i\Delta\gamma\|^2_{(K_i^{\rm lo})^{-1}}$. The rank-one coupling is an explicit measurable map of a common uniform, and satisfies the same inequality pathwise, by Lemma A.3.
+
+**Block 2** uses common normal noise, so
+
+\[
+P_0^{1/2}(\gamma'-\tilde\gamma')=\sum_iP_0^{-1/2}A_i^\top\Delta\beta_i=Bv,
+\]
+
+with $v=\bigl((K_i^{\rm lo})^{1/2}\Delta\beta_i\bigr)_i$ and $B=\bigl[P_0^{-1/2}A_i^\top(K_i^{\rm lo})^{-1/2}\bigr]_i$.
+
+Since $BB^\top=\tilde A(C_{\min})$, pathwise $\|Bv\|^2\le\rho_{\rm hi}\|v\|^2$. Taking expectations,
+
+\[
+E\|\gamma'-\tilde\gamma'\|^2_{P_0}\le\rho_{\rm hi}\sum_i\|A_i\Delta\gamma\|^2_{(K_i^{\rm lo})^{-1}}=\rho_{\rm hi}\,\Delta\gamma^\top R_{\rm hi}\Delta\gamma\le\rho_{\rm hi}^2\|\Delta\gamma\|^2_{P_0}.
+\]
+
+In the all-rank-one case, $P_0^{1/2}(\gamma'-\tilde\gamma')=P_0^{-1/2}\bigl[\sum_iv_iD_iv_i^\top\bigr]P_0^{-1/2}\,P_0^{1/2}\Delta\gamma$, with a symmetric matrix between $0$ and $\tilde A(C_{\min})$. This gives the pathwise statement. $\square$
+
+*Proof of Theorem 3.1(2).* Couple the chain with a stationary copy $\tilde\gamma^{(0)}\sim\pi_\gamma$, using the coupling of part 1 at each step and common noise in the final $\gamma$-update. Let $\mathcal F$ be all randomness except the final normal draw.
+
+**(1)** By convexity of TV and Lemma A.9,
+
+\[
+\|\mathcal L(\gamma^{(k)})-\pi_\gamma\|_{TV}\le E\,\|\gamma^{(k)}-\tilde\gamma^{(k)}\|_{P_0}/\sqrt{2\pi}.
+\]
+
+(With common final noise, the difference of the conditional means equals $\gamma^{(k)}-\tilde\gamma^{(k)}$.)
+
+**(2)** Iterating part 1, $E\|\gamma^{(k)}-\tilde\gamma^{(k)}\|_{P_0}\le\rho_{\rm hi}^k\bigl(E\|\gamma^{(0)}-\tilde\gamma^{(0)}\|^2_{P_0}\bigr)^{1/2}$.
+
+**(3)** By Minkowski's inequality and $c\in\mathcal C$, $\bigl(E\|\gamma^{(0)}-\tilde\gamma^{(0)}\|^2_{P_0}\bigr)^{1/2}\le\|\gamma^{(0)}-c\|_{P_0}+\sqrt{p/(1-\rho_{\rm hi})}$.
+
+The bounded form uses Jensen's inequality for the concave map $x\mapsto2\Phi(x/2)-1$. The joint statement holds because $\beta^{(k+1)}$ is drawn from the same conditional in both chains. $\square$
+
+*Proof of Theorem 3.1(3).* $W_1\le W_2$, part 1, and Lemma A.10. $\square$
+
+*Proof of Theorem 3.1(4).* For $f$ linear, the autocorrelation lower-bounds $\rho_\star$. Summing over the coordinates of $x=P_0^{1/2}\gamma$, with $\tilde d$ the drift in these coordinates, Lemma A.7(1) and (3) give
+
+\[
+\tfrac12E\bigl[(X-X')^\top(\tilde d(X)-\tilde d(X'))\bigr]\ge\rho_{\rm lo}\mathrm{tr}\mathrm{Cov}X .\qquad\square
+\]
+
+### A.7 Proofs for Section 4 and Appendix F
+
+*Proof of Corollary 4.1.* Part 1: minimize the bound of Theorem 3.1(2) over $c\in\mathcal C$. Part 2: take $c=\gamma^{(0)}$, so the first term of $D$ vanishes. Part 3: solve the bounded form for $k$. Lemma A.8 is what shows that the posterior mode, the posterior mean and the segment between them lie in $\mathcal C$; the inequalities themselves do not use it. $\square$
+
+*Proof of Corollary 4.2.* For each $i$, $(C_{i,\min}+\Psi_i^{-1})^{-1}\preceq\Psi_i$, so $\tilde A(C_{\min})\preceq\tilde A(0)$ and $\rho_{\rm hi}\le\rho^{\rm G}(0)$. Since $\sum_iA_i^\top\Psi_iA_i=\sum_iH_i^\top\Psi_i^{-1}H_i=P_0-\Lambda$, $\tilde A(0)=I-P_0^{-1/2}\Lambda P_0^{-1/2}$, whose largest eigenvalue is $1-\lambda_{\min}(P_0^{-1/2}\Lambda P_0^{-1/2})$. $\square$
+
+*Proof of Corollary 4.3.* If $0$ is the only floor, Assumption LB holds only with $C_{i,\min}=0$, and then $\rho_{\rm hi}=\rho^{\rm G}(0)=1-\lambda_{\min}(P_0^{-1/2}\Lambda P_0^{-1/2})$ by Corollary 4.2, which tends to $1$ as $\Lambda\to0$. For the scalar criterion: a floor $c\ge0$ must satisfy $c\le-\ell_i''(\beta_i)$ for every $\beta_i$, since a twice-differentiable function is concave exactly when its second derivative is non-positive; so $c\le\inf_{\beta_i}(-\ell_i''(\beta_i))=0$. For vector $\beta_i$, $\inf_{\beta_i}\lambda_{\min}(-\nabla^2\ell_i(\beta_i))=0$ only forces every floor to be singular, not zero, which is why the corollary is stated in terms of floors. $\square$
+
+*Proof of Corollary 4.4.* Fix $i$ and write $M_i=\Psi_i^{1/2}C_{i,\min}\Psi_i^{1/2}\succeq\kappa I$. Then
+
+\[
+\bigl(C_{i,\min}+\Psi_i^{-1}\bigr)^{-1}=\Psi_i^{1/2}(I+M_i)^{-1}\Psi_i^{1/2}\preceq\frac1{1+\kappa}\,\Psi_i .
+\]
+
+Since $A_i^\top\Psi_iA_i=H_i^\top\Psi_i^{-1}H_i$, summing over $i$ gives
+
+\[
+\sum_iA_i^\top\bigl(C_{i,\min}+\Psi_i^{-1}\bigr)^{-1}A_i\preceq\frac1{1+\kappa}\sum_iH_i^\top\Psi_i^{-1}H_i=\frac1{1+\kappa}\,(P_0-\Lambda).
+\]
+
+Conjugating by $P_0^{-1/2}$, $\tilde A(C_{\min})\preceq(1+\kappa)^{-1}\bigl(I-P_0^{-1/2}\Lambda P_0^{-1/2}\bigr)$. Taking the largest eigenvalue, and using the expression for $\rho^{\rm G}(0)$ in the proof of Corollary 4.2, gives $\rho_{\rm hi}\le\rho^{\rm G}(0)/(1+\kappa)$, and $\rho^{\rm G}(0)\le1$ because $\Lambda\succeq0$. None of the steps uses $\Lambda\succ0$; only $P_0\succ0$ is needed for $\tilde A$ to be defined. In the scalar case, $\tilde A(C_{\min})$ is a weighted average of the numbers $(1+c_{i,\min}\Psi_i)^{-1}$ times $1-\Lambda/P_0$, which gives the scalar form. $\square$
+
+*Proof of Lemma 4.5.* Let $U=-\log\pi_\gamma$. Lemma A.2(i) gives $E[\nabla U(X)^\top(X-c)]=p$ for **every** $c$, not only the mode. Strong convexity gives $(\nabla U(x)-\nabla U(c))^\top(x-c)\ge\|x-c\|^2_K$. Hence
+
+\[
+E\|X-c\|^2_K\le p-\nabla U(c)^\top(\bar\gamma-c)\le p+G(c)\,\|\bar\gamma-c\|_K\le p+G(c)\,\bigl(E\|X-c\|^2_K\bigr)^{1/2},
+\]
+
+using Jensen in the last step. Solve the quadratic inequality for $(E\|X-c\|^2_K)^{1/2}$. $\square$
+
+*Proof of Corollary 4.6.* The proof of Theorem 3.1(2), with $\bigl(E\|\gamma^{(0)}-\tilde\gamma^{(0)}\|^2_{P_0}\bigr)^{1/2}\le D$ by Lemma 4.5. $\square$
+
+*Proof of Lemma F.1.* Up to a constant, $-\log\pi(\gamma,\beta)=\tfrac12Q(\gamma,\beta)+\sum_ig_i(\beta_i)+\text{(linear terms)}$, with
+
+\[
+Q(\gamma,\beta)=\gamma^\top\Lambda\gamma+\sum_i(\beta_i-H_i\gamma)^\top\Psi_i^{-1}(\beta_i-H_i\gamma)+\sum_i\beta_i^\top C_{i,\min}\beta_i,\qquad g_i(\beta_i)=-\ell_i(\beta_i)-\tfrac12\beta_i^\top C_{i,\min}\beta_i .
+\]
+
+Each $g_i$ is convex because $C_{i,\min}$ is a curvature floor (LB). $Q$ is positive definite. If $\Lambda\succ0$, $Q=0$ forces $\gamma=0$ and then every $\beta_i=0$. If every $C_{i,\min}\succ0$, $Q=0$ forces every $\beta_i=0$, and then $\gamma^\top P_0\gamma=0$, so $\gamma=0$. So $-\log\pi$ is strongly convex, hence coercive with a unique minimizer. Write $-\log\pi=q+\sum_ig_i$ with $q$ the differentiable quadratic part. By the sum rule for subdifferentials of a finite convex function and a differentiable convex function, $0\in\partial(-\log\pi)$ exactly when $\nabla_\gamma q=0$ and $0\in\nabla_{\beta_i}q+\partial g_i(\beta_i)$ for each $i$. These are the displayed $\gamma$-equation, and the statement that $\hat\beta_i$ maximizes the strictly concave $f_i(\cdot\mid\hat\gamma)$. For ICM: $-\log\pi$ is a differentiable strongly convex function plus a block-separable convex function, and for such functions block coordinate descent converges to the minimizer (Tseng 2001). $\square$
+
+*Proof of Proposition F.2.*
+1. *Gradient at the joint mode.* Joint stationarity in $\gamma$ gives $-\Lambda(\hat\gamma-\mu_\gamma)+\sum_iA_i^\top(\hat\beta_i-H_i\hat\gamma)=0$, where $\hat\beta_i$ is the mode of $f_i(\cdot\mid\hat\gamma)$. Subtracting this from the gradient formula above, $\nabla\log\pi_\gamma(\hat\gamma)=\sum_iA_i^\top\delta_i$, with $\delta_i=E[\beta_i\mid\hat\gamma]-\hat\beta_i$, the mean minus the mode of group $i$'s conditional.
+2. *Each mean–mode offset.* $f_i(\cdot\mid\hat\gamma)$ is $K_i^{\rm lo}$-strongly log-concave (Lemma A.5). Lemma A.2 in dimension $q_i$ and Jensen give $\|\delta_i\|_{K_i^{\rm lo}}\le\sqrt{q_i}$.
+3. *Sum over groups.* $P_0^{-1/2}\nabla\log\pi_\gamma(\hat\gamma)=Bv$, with $v_i=(K_i^{\rm lo})^{1/2}\delta_i$ and $BB^\top=\tilde A(C_{\min})$. So $\|Bv\|^2\le\rho_{\rm hi}\sum_i\|\delta_i\|^2_{K_i^{\rm lo}}$. $\square$
+
+*Proof of Proposition F.3.* Both parts start from $E\nabla U(X)=0$. This is the one-dimensional integration by parts in the proof of Lemma A.2(i), with the factor $(t-c_j)$ replaced by $1$, and it needs only that $U$ is finite and convex. Both parts also use $\nabla U(m)=0$ and $E\|h\|^2_{K_{\rm lo}}\le q$, with $h=X-m$, from Lemma A.2(ii).
+
+- (a) $\nabla U(X)=M(X)h$ with $M(X)=\int_0^1\nabla^2U(m+th)\,dt\in[K_{\rm lo},K_{\rm hi}]$. So $\bar M\delta=-E[(M(X)-\bar M)h]$. The matrix $N=\bar M^{-1/2}(M-\bar M)\bar M^{-1/2}$ lies between $\pm\bar M^{-1/2}\Delta_K\bar M^{-1/2}$, so its spectral norm is at most $\theta$. Hence $\|\delta\|_{\bar M}\le\theta\,E\|h\|_{\bar M}\le\theta\,(c\,E\|h\|^2_{K_{\rm lo}})^{1/2}\le\theta\sqrt{cq}$, by Lemma A.2.
+- (b) $\nabla U(X)=Ah+R$ by Taylor's theorem with integral remainder, valid since $U\in C^3$, with $v^\top R=\int_0^1(1-s)\,D^3U(m+sh)[h,h,v]\,ds$, so $|v^\top R|\le\tfrac12L\|h\|^2_{K_{\rm lo}}\|v\|_A$. Then $A\delta=-ER$, and $\|\delta\|_A=\sup_{\|v\|_A\le1}v^\top A\delta\le\tfrac12L\,E\|h\|^2_{K_{\rm lo}}\le\tfrac12Lq$. $\square$
+
+
+*Proof of Corollaries 4.7 and 4.8.* By the gradient formula after Lemma 4.5 and the definition of $r$, $\nabla\log\pi_\gamma(\hat\gamma)=r+\sum_iA_i^\top\delta_i$; at the joint mode $r=0$, which is step 1 of the proof of Proposition F.2. So $P_0^{-1/2}(\nabla\log\pi_\gamma(\hat\gamma)-r)=\sum_iB_iv_i$ with $B_i=P_0^{-1/2}A_i^\top(K_i^{\rm lo})^{-1/2}$ and $v_i=(K_i^{\rm lo})^{1/2}\delta_i$, so that $\|v_i\|=\|\delta_i\|_{K_i^{\rm lo}}\le b_i$. The triangle inequality gives $\|\sum_iB_iv_i\|\le\sum_i\|B_i\|\,b_i$. Writing $\sum_iB_iv_i=Bv$ with $BB^\top=\tilde A(C_{\min})$, as in step 3 of that proof, gives $\|Bv\|^2\le\rho_{\rm hi}\sum_ib_i^2$. So $\|\nabla\log\pi_\gamma(\hat\gamma)\|_{P_0^{-1}}\le\|r\|_{P_0^{-1}}+\bar g$ by the triangle inequality. With $K=(1-\rho_{\rm hi})P_0$, $G(\hat\gamma)=\|\nabla\log\pi_\gamma(\hat\gamma)\|_{K^{-1}}\le(\|r\|_{P_0^{-1}}+\bar g)/\sqrt{1-\rho_{\rm hi}}$, and $t$ in Lemma 4.5 is increasing in $G$. Hence $\bigl(E\|\hat\gamma-\tilde\gamma\|^2_{P_0}\bigr)^{1/2}\le D$, and Corollary 4.6 gives the bound. For Corollary 4.8 the argument is the same, with one more admissible choice of $b_i$. The admissible choices of $b_i$ are valid under the stated hypotheses (see "Use at the ICM point") because $K_i^{\rm lo}\preceq\bar M$ in Proposition F.3(a) and $K_i^{\rm lo}\preceq\nabla^2U(m)$ in Proposition F.3(b), so each bound in those norms is also a bound in the $K_i^{\rm lo}$-norm. $\square$
+
+*Proof of Proposition F.4.* $\hat g-\nabla\log\pi_\gamma(c)=\sum_iA_i^\top(\bar\beta_i-E[\beta_i\mid c])$, a sum of independent mean-zero terms with $\mathrm{Cov}(\bar\beta_i)\preceq(K_i^{\rm lo})^{-1}/M$ (Lemma A.6(1)). So the second moment is $\sum_i\mathrm{tr}\bigl(P_0^{-1}A_i^\top\mathrm{Cov}(\bar\beta_i)A_i\bigr)\le\mathrm{tr}\tilde A(C_{\min})/M$. Then apply Markov's inequality. $\square$
+
+### A.8 Further starting-value results
+
+This subsection collects two further starting-value results. They are not needed for Procedure 4.9.
+
+**Sharpening Proposition F.2 under UB.** If Assumption UB holds, Cramér–Rao (Lemma A.6(2)) gives $\mathrm{Cov}\succeq(K_i^{\rm hi})^{-1}$, so $\|\delta_i\|^2_{K_i^{\rm lo}}\le q_i-\mathrm{tr}\bigl(K_i^{\rm lo}(K_i^{\rm hi})^{-1}\bigr)$. That is a modest gain.
+
+**Proposition A.11 (random start).** Let $\gamma^{(0)}$ be random, independent of the stationary copy. Then $E\|\gamma^{(0)}-\tilde\gamma^{(0)}\|^2_{P_0}=E\|\gamma^{(0)}-\bar\gamma\|^2_{P_0}+\mathrm{tr}(P_0\mathrm{Cov}_{\pi_\gamma})$, and
+
+\[
+\bigl\|\mathcal L(\gamma^{(k)})-\pi_\gamma\bigr\|_{TV}\le2\Phi\Bigl(\tfrac12\rho_{\rm hi}^{\,k}\Bigl(E\|\gamma^{(0)}-\bar\gamma\|^2_{P_0}+\frac p{1-\rho_{\rm hi}}-\|\gamma^\star-\bar\gamma\|^2_{P_0}\Bigr)^{1/2}\Bigr)-1 .
+\]
+
+*Proof.* The cross term vanishes because $E\tilde\gamma^{(0)}=\bar\gamma$ and the two starts are independent. By Lemma A.2, $\mathrm{tr}(K\mathrm{Cov})+\|\gamma^\star-\bar\gamma\|^2_K\le p$. Then proceed as in Theorem 3.1(2), using the bounded form. $\square$
+
+Dropping the last term gives a slightly weaker form, $E\|\gamma^{(0)}-\bar\gamma\|^2+p/(1-\rho_{\rm hi})$. That form combines Pythagoras with the covariance bound of Lemma A.2(iii), which is sharper than the Minkowski step of Theorem 3.1(2) for starts outside $\mathcal C$. Keeping the last term recovers Corollary 4.1(2) at the mode.
+
+*Remark (pilot chains).* Averaging $n_p$ independent pilot chains run for $k_p$ sweeps gives a random start with $E\|\bar X-\bar\gamma\|^2_{P_0}\le(\rho_{\rm hi}^{k_p}D_p)^2+V/n_p$, where $D_p$ is the pilot's starting constant and $V=(\rho_{\rm hi}^{k_p}D_p+\sqrt{p/(1-\rho_{\rm hi})})^2$; Proposition A.11 then applies. This is valid, but at best it recovers the constant of a start on the mode–mean segment, at a cost of $n_pk_p$ sweeps. It pays only when many main chains share one pilot. For scalar $\beta_i$, a Newton step with Lemma 4.5 reaches the same constant deterministically.
+
+---
+
+## Appendix B (continued). Lineage of the main results
+
+Each list shows what a result rests on: assumptions, external results (stated in Appendix D below) and the lemmas proved above. Dotted entries mark a supporting step rather than a direct input. Appendix B.1, the table of assumptions behind each result, is at the end of Core 29.
+
+### B.2 Lineage of Theorem 3.1
+
+The lists below show which assumptions, external theorems (stated in Appendix D) and lemmas each part of Theorem 3.1 rests on. Lemma A.7 is split into its three parts, because they need different assumptions. Steps carried out inside a proof, such as the weighted Cauchy–Schwarz inequality in part 1, are not shown.
+
+**Part 1 (contraction).** Lemma A.5 is the only place where LC and LB enter. The two couplings are the rank-one quantile coupling and the general $W_2$-optimal coupling.
+
+- **Lemma A.5: tilt representation** uses: Assumption LC: log-concave likelihood; Assumption LB: lower curvature bound.
+- **Lemma A.1: one-dimensional projections** uses: Saumard–Wellner (2014): Theorem 3.8.
+- **Lemma A.2: moments; Cov ⪯ K⁻¹** uses: Lemma A.1: one-dimensional projections.
+- **Lemma A.4: tilts in W₂** uses: Lemma A.2: moments; Cov ⪯ K⁻¹; Bobkov–Ledoux (2000): Proposition 4.2; Villani (2009): Theorem 4.1, Corollary 5.22.
+- **Theorem 3.1(1): contraction at rate ρ_hi** uses: Lemma A.5: tilt representation; Lemma A.3: quantile Lipschitz bound (rank-one coupling); Lemma A.1: one-dimensional projections (rank-one coupling); Lemma A.4: tilts in W₂ (general coupling).
+
+**Part 2 (total variation).** Part 1 plus Gaussian smoothing. The dotted entry marks Lemma A.8: the bound holds for every $c\in\mathcal C$ without it, and the lemma only shows that the posterior mode, the mean and the segment between them lie in $\mathcal C$.
+
+- **Lemma A.5: tilt representation** uses: Assumption LC: log-concave likelihood; Assumption LB: lower curvature bound.
+- **Lemma A.7(1): Tweedie identities** uses: Assumption LC: log-concave likelihood.
+- **Lemma A.6(1): Cov upper bound** uses: Lemma A.5: tilt representation; Lemma A.2: moments; Cov ⪯ K⁻¹: (via Lemma A.1).
+- **Lemma A.7(2): curvature floor of π_γ** uses: Lemma A.7(1): Tweedie identities; Lemma A.6(1): Cov upper bound.
+- **Lemma A.8: mode–mean segment in 𝒞** uses: Lemma A.7(2): curvature floor of π_γ; Lemma A.2: moments; Cov ⪯ K⁻¹: (via Lemma A.1).
+- **Theorem 3.1(2): total-variation bound** uses: Theorem 3.1(1): contraction (Part 1 above); Lemma A.9: Gaussian smoothing; convexity of TV; Definition 2.14: admissible set 𝒞; Lemma A.8: mode–mean segment in 𝒞 (mode and mean lie in 𝒞) [dotted: supporting]; Condition R: ρ_hi < 1.
+
+**Part 3 (upper bound on the $L^2$ rate).** Part 1 plus Ollivier's theorem. The curvature floor of $\pi_\gamma$ enters only through the finite-spread check in Lemma A.10.
+
+- **Lemma A.5: tilt representation** uses: Assumption LC: log-concave likelihood; Assumption LB: lower curvature bound.
+- **Lemma A.7(1): Tweedie identities** uses: Assumption LC: log-concave likelihood.
+- **Lemma A.6(1): Cov upper bound** uses: Lemma A.5: tilt representation; Lemma A.2: moments; Cov ⪯ K⁻¹: (via Lemma A.1).
+- **Lemma A.7(2): curvature floor of π_γ** uses: Lemma A.7(1): Tweedie identities; Lemma A.6(1): Cov upper bound.
+- **Lemma A.10: W₁ contraction gives L² rate** uses: Ollivier (2009): Proposition 29; Lemma A.7(2): curvature floor of π_γ (finite spread); Condition R: ρ_hi < 1.
+- **Theorem 3.1(3): ρ⋆ ≤ ρ_hi** uses: Theorem 3.1(1): contraction (Part 1 above) (W₁ ≤ W₂); Lemma A.10: W₁ contraction gives L² rate.
+
+**Part 4 (lower bound on the $L^2$ rate).** This part does not use part 1. Assumption UB enters only through the Cramér–Rao bound, Lemma A.6(2), directly and through the smoothness it implies (Lemma 2.8).
+
+- **Lemma A.5: tilt representation** uses: Assumption LC: log-concave likelihood; Assumption LB: lower curvature bound.
+- **Lemma A.7(1): Tweedie identities; linear drift** uses: Assumption LC: log-concave likelihood.
+- **Lemma 2.8: smoothness from UB** uses: Assumption UB: upper curvature bound; Assumption LC: log-concave likelihood.
+- **Lemma A.6(2): Cramér–Rao lower bound** uses: Lemma 2.8: smoothness from UB; Assumption UB: upper curvature bound; Lemma A.5: tilt representation; Lemma A.2(i): integration by parts: (via Lemma A.1).
+- **Lemma A.7(3): R(γ) ⪰ R_lo** uses: Lemma A.6(2): Cramér–Rao lower bound; Lemma A.7(1): Tweedie identities; linear drift.
+- **Theorem 3.1(4): ρ⋆ ≥ ρ_lo** uses: Lemma A.7(1): Tweedie identities; linear drift (drift of linear functions); Lemma A.7(3): R(γ) ⪰ R_lo.
+
+### B.3 Lineage of Corollaries 4.7 and 4.8
+
+**Lineage of Corollary 4.7.** The hypotheses of the corollary are LC, LB and Condition R. The other assumptions in the list are needed only for the branch they feed. TD is needed only for the choice of $b_i$ from Proposition F.3(b); without it, $b_i=\sqrt q$ from Proposition F.2 is always available. The condition of Lemma F.1 only guarantees that ICM reaches the joint mode, where $r=0$; without it, the corollary still holds at whatever point ICM returns, with the computed residual $r$. UB does not appear.
+
+- **Lemma A.5: conditionals K_i^lo-strongly log-concave** uses: Assumption LC: log-concave likelihood; Assumption LB: curvature floor C_i,min.
+- **Proposition F.2, step 2: b_i = √q** uses: Lemma A.5: conditionals K_i^lo-strongly log-concave.
+- **Proposition F.3(b): b_i from the third derivative** uses: Lemma A.5: conditionals K_i^lo-strongly log-concave; Assumption TD: bounded third derivative.
+- **Per-group offsets at the start: ‖δ_i‖ ≤ b_i, with b_i = √q or from TD** uses: Proposition F.2, step 2: b_i = √q; Proposition F.3(b): b_i from the third derivative.
+- **Lemma F.1: joint mode exists; ICM converges** uses: PP, strong LB with FD, or ML: (proper prior; positive floors and full-rank design; enough groups with an MLE); Assumption LC: log-concave likelihood.
+- **Residual r of the γ-equation: r = 0 at the joint mode** uses: Lemma F.1: joint mode exists; ICM converges (ICM output).
+- **Gradient identity: ∇ log π_γ(γ̂) = r + Σ A_iᵀ δ_i** uses: Per-group offsets at the start: ‖δ_i‖ ≤ b_i, with b_i = √q or from TD; Residual r of the γ-equation: r = 0 at the joint mode.
+- **Aggregation over groups: ‖g‖ ≤ ‖r‖ + ḡ** uses: Gradient identity: ∇ log π_γ(γ̂) = r + Σ A_iᵀ δ_i.
+- **Lemma 4.5: gradient certificate** uses: Aggregation over groups: ‖g‖ ≤ ‖r‖ + ḡ (G = (‖r‖ + ḡ) / √(1 − ρ_hi)); Lemma A.7(2): curvature floor of π_γ; Condition R: ρ_hi < 1.
+- **Lemma A.7(2): curvature floor of π_γ** uses: Assumption LC: log-concave likelihood; Assumption LB: curvature floor C_i,min.
+- **Corollary 4.7, without UB: TV ≤ 2Φ(½ ρ_hi^k D) − 1** uses: Theorem 3.1(2): total-variation bound; Lemma 4.5: gradient certificate (starting constant D).
+
+**Lineage of Corollary 4.8.** The chain is that of Corollary 4.7 with one more branch. UB, now a hypothesis, gives the Lipschitz gradient and the curvature ceiling through Lemma 2.8, which Proposition F.3(a) needs alongside the strong log-concavity of Lemma A.5. The new choice of $b_i$ joins the per-group offsets, and everything after that step is unchanged.
+
+- **Lemma A.5: conditionals K_i^lo-strongly log-concave** uses: Assumption LC: log-concave likelihood; Assumption LB: curvature floor C_i,min.
+- **Proposition F.2, step 2: b_i = √q** uses: Lemma A.5: conditionals K_i^lo-strongly log-concave.
+- **Proposition F.3(b): b_i from the third derivative** uses: Lemma A.5: conditionals K_i^lo-strongly log-concave; Assumption TD: bounded third derivative.
+- **Per-group offsets at the start: ‖δ_i‖ ≤ b_i, smallest of the three bounds** uses: Proposition F.2, step 2: b_i = √q; Proposition F.3(b): b_i from the third derivative; Proposition F.3(a): b_i from the curvature range.
+- **Lemma F.1: joint mode exists; ICM converges** uses: PP, strong LB with FD, or ML: (proper prior; positive floors and full-rank design; enough groups with an MLE); Assumption LC: log-concave likelihood.
+- **Residual r of the γ-equation: r = 0 at the joint mode** uses: Lemma F.1: joint mode exists; ICM converges (ICM output).
+- **Gradient identity: ∇ log π_γ(γ̂) = r + Σ A_iᵀ δ_i** uses: Per-group offsets at the start: ‖δ_i‖ ≤ b_i, smallest of the three bounds; Residual r of the γ-equation: r = 0 at the joint mode.
+- **Aggregation over groups: ‖g‖ ≤ ‖r‖ + ḡ** uses: Gradient identity: ∇ log π_γ(γ̂) = r + Σ A_iᵀ δ_i.
+- **Lemma 4.5: gradient certificate** uses: Aggregation over groups: ‖g‖ ≤ ‖r‖ + ḡ (G = (‖r‖ + ḡ) / √(1 − ρ_hi)); Lemma A.7(2): curvature floor of π_γ; Condition R: ρ_hi < 1.
+- **Lemma A.7(2): curvature floor of π_γ** uses: Assumption LC: log-concave likelihood; Assumption LB: curvature floor C_i,min.
+- **Corollary 4.8, with UB: TV ≤ 2Φ(½ ρ_hi^k D) − 1** uses: Theorem 3.1(2): total-variation bound; Lemma 4.5: gradient certificate (starting constant D).
+- **Lemma 2.8: Lipschitz gradient from UB** uses: Assumption UB: curvature ceiling C_i,max.
+- **Proposition F.3(a): b_i from the curvature range** uses: Lemma 2.8: Lipschitz gradient from UB; Lemma A.5: conditionals K_i^lo-strongly log-concave.
+
+---
+
+
+## Appendix C. Sources of external results
+
+Full statements of the cited results are in Appendix D. Each row gives the result as used, where it is used, the exact source, the source's hypotheses, and how our setting meets them. Results not listed are proved in the text or in Appendix A, or are standard inequalities (Jensen, Minkowski, Cauchy–Schwarz, Markov, the triangle inequality).
+
+| result used | where | exact source | hypotheses in the source | verification here |
+|---|---|---|---|---|
+| Marginals of strongly log-concave densities are strongly log-concave, with the marginal covariance parameter | Lemma A.1, hence A.2(iii), A.6, A.7, A.4 | Saumard and Wellner (2014), Theorem 3.8; attributed there to Brascamp and Lieb (1976), Theorem 4.3, p. 380, and to Simon (2011), Theorem 13.13 | $p\in\mathrm{SLC}_2(0,\Sigma,m+n)$, i.e. $p=g\varphi_\Sigma$ with $g$ log-concave; no smoothness | $K$-strong log-concavity is $\mathrm{SLC}_2$ with $\Sigma=K^{-1}$ (Saumard and Wellner, Definition 2.9); the affine change of variables is in the proof of Lemma A.1 |
+| Transportation inequality $W_2^2\le\tfrac2c\,D$ for uniformly convex potentials, arbitrary norms | Lemma A.4(ii), hence Theorem 3.1(1) when $\mathrm{rank}A_i\ge2$ | Bobkov and Ledoux (2000), Proposition 4.2 | $\mu=e^{-V}dx$ on a finite-dimensional normed space, $V$ convex, condition (3.6) with $p\ge2$, $c>0$; $\nu\ll\mu$ with finite $p$-th moment; no $C^2$ | (3.6) holds with $p=2$, $c=1$ in the norm $\Vert \cdot\Vert _K$, by $K$-strong convexity; tilts have Gaussian tails |
+| Existence of optimal couplings | Lemma A.4(iii) | Villani (2009), Theorem 4.1 | Polish spaces; cost lower semicontinuous and bounded below | $\mathbb R^q$; cost $\Vert x-y\Vert ^2_K\ge0$, continuous |
+| Measurable selection of optimal plans | Lemma A.4(iii), Theorem 3.1(1) | Villani (2009), Corollary 5.22 | Polish spaces; cost continuous and bounded below; $\omega\mapsto(\mu_\omega,\nu_\omega)$ measurable | $(\gamma,\tilde\gamma)\mapsto(f_i(\cdot\mid\gamma),f_i(\cdot\mid\tilde\gamma))$ is continuous in TV by dominated convergence |
+| $W_1$-contraction implies an $L^2$ spectral-radius bound for reversible chains | Lemma A.10, Theorem 3.1(3) | Ollivier (2009), Proposition 29 (arXiv:math/0701886v4 numbering); definitions in Definitions 1–3 and 18 | Polish space; $x\mapsto m_x$ measurable with finite first moments; coarse Ricci curvature $\ge\kappa>0$; average spread $\sigma<\infty$; $\nu$ reversible | Checked in the proof of Lemma A.10: $\kappa\ge1-\rho$, $\sigma^2\le p(1+\rho_{\rm hi})$, reversibility from $K=TT^*$ |
+| Brascamp–Lieb variance inequality | not needed (the linear case is Lemma A.2(iii)) | Brascamp and Lieb (1976), Theorem 4.1; Saumard and Wellner (2014), Proposition 10.1(a); Bobkov and Ledoux (2000), Proposition 2.1 | $V\in C^2$, strictly convex | not used; Lemma A.2(iii) proves the needed case without $C^2$ |
+| Tweedie's formula (attribution only) | Lemma A.7 | Efron (2011); Robbins (1956) | normal location model | the identity used is proved directly in Lemma A.7 |
+| A differentiable convex function on $\mathbb R^d$ is continuously differentiable | Lemma 2.8 | Rockafellar (1970), Corollary 25.5.1 | $f$ convex and finite on an open convex set, differentiable there | $f=-\ell_i$ is finite and convex on $\mathbb R^q$ (LC), and differentiable by step 1 of the proof |
+| For convex $C^1$ functions, the quadratic upper bound is equivalent to an $L$-Lipschitz gradient | Lemma 2.8 | Nesterov (2004), Theorem 2.1.5 | $f$ convex and continuously differentiable on $\mathbb R^n$ | step 2 of the proof |
+| Aleksandrov's theorem; measure-valued Hessian of convex functions | §2.5 remark 2 (not used in proofs); Definition 2.1, remark 3 (existence of reference points) | Evans and Gariepy (2015), §6.3–6.4 | $f$ convex on $\mathbb R^n$ | $-\ell_i$ is convex (LC) |
+| Block coordinate descent converges for a differentiable convex function plus a block-separable convex function | Lemma F.1 (convergence of ICM) | Tseng (2001) | the function is the sum of a differentiable convex part and convex functions of disjoint blocks, with bounded level sets | $-\log\pi$ is a strongly convex quadratic plus the convex $g_i(\beta_i)$ (proof of Lemma F.1) |
+| Reversibility and non-negative spectrum of the two-block marginal chain | Lemma A.10, Theorem 3.1(3)–(4) | Liu, Wong and Kong (1994) (context) | two-component Gibbs sampler | proved directly in Lemma A.10 ($K=TT^*$) |
+
+**Results proved in the text rather than cited:** the quantile Lipschitz bound (Lemma A.3); second moments about the mode and the covariance bound (Lemma A.2); the Cramér–Rao lower bound (Lemma A.6(2)); the Bregman form of the KL divergence and its bound (Lemma A.4(i)); the Gaussian total-variation formula and convexity of total variation (Lemma A.9); the gradient certificate (Lemma 4.5); the mean–mode bounds (Propositions F.2 and A.11); and the ridge bounds (Propositions 5.1–5.2).
+
+**Items still to verify against the original sources:**
+
+1. Ollivier (2009): the proposition numbering in the journal version (only the arXiv v4 numbering was checked), and the journal volume and pages (only the DOI was checked).
+2. Brascamp and Lieb (1976), Theorem 4.3: checked only through Saumard and Wellner's attribution; the dimension labelling in Saumard and Wellner's Theorem 3.8 should be compared with the original.
+3. Simon (2011), Theorem 13.13: not checked.
+4. Villani (2009), Theorem 4.1 and Corollary 5.22: checked only through statements quoted in other papers, not against the book (Appendix D.3).
+5. Rockafellar (1970), Corollary 25.5.1; Nesterov (2004), Theorem 2.1.5; Evans and Gariepy (2015), §6.3–6.4 (Lemma 2.8, Lemma 2.9, §2.5): cited from standard knowledge of these books; numbering not checked against the editions.
+6. Tseng (2001): cited for convergence of block coordinate descent; the exact theorem number and its hypotheses have not been checked against the paper.
+
+## Appendix D. Statements of the cited results
+
+The results the proofs rely on are restated below in full, with the original numbering, so that the proofs can be followed without the source papers. Each is restated in the source's own notation where that differs from ours, followed by how it is used. Each entry also records how closely the statement was checked.
+
+### D.1 Saumard and Wellner (2014): strongly log-concave densities and their marginals
+
+**Definition 2.9 ($\mathrm{SLC}_2$).** Let $\mu\in\mathbb R^d$ and let $\Sigma$ be a $d\times d$ positive definite matrix. A density $p$ on $\mathbb R^d$ belongs to $\mathrm{SLC}_2(\mu,\Sigma,d)$ if
+
+\[
+p(x)=g(x)\,\varphi_\Sigma(x-\mu)\qquad\text{for all }x\in\mathbb R^d,
+\]
+
+for some log-concave function $g$, where $\varphi_\Sigma$ is the $\mathcal N_d(0,\Sigma)$ density. Equivalently, $-\log p(x)-\tfrac12(x-\mu)^\top\Sigma^{-1}(x-\mu)$ is convex. With $\Sigma=\sigma^2I$ this is the class $\mathrm{SLC}_1(\sigma^2,d)$ of their Definition 2.8.
+
+**Theorem 3.8 (preservation of strong log-concavity under marginalization).** Let $p\in\mathrm{SLC}_2(0,\Sigma,m+n)$ be a density on $\mathbb R^{m+n}$, with $x\in\mathbb R^m$, $y\in\mathbb R^n$, and partition
+
+\[
+\Sigma=\begin{pmatrix}\Sigma_{11}&\Sigma_{12}\\\Sigma_{21}&\Sigma_{22}\end{pmatrix},\qquad\Sigma_{11}\in\mathbb R^{m\times m}.
+\]
+
+Then the marginal $q(x)=\int_{\mathbb R^n}p(x,y)\,dy$ belongs to $\mathrm{SLC}_2(0,\Sigma_{11},m)$. No smoothness is assumed. Saumard and Wellner attribute the result to Brascamp and Lieb (1976), Theorem 4.3, p. 380, and to Simon (2011), Theorem 13.13.
+
+*Use.* Lemma A.1, with $\Sigma=K^{-1}$, after a translation (the class is translation-covariant) and the linear change of variables in the proof.
+
+*Checked:* against the arXiv text of the review (arXiv:1404.5886). The review's statement labels the marginal's dimension inconsistently; the version above, with $\Sigma_{11}$ the block of the retained coordinates, is the one its proof supports.
+
+### D.2 Bobkov and Ledoux (2000): transportation inequality
+
+**Setting.** $(E,\|\cdot\|)$ is a finite-dimensional normed space with a fixed Lebesgue measure $dx$. For $p\ge1$ and Borel probability measures $\mu,\nu$ on $E$,
+
+\[
+W_p(\mu,\nu)=\inf_\pi\Bigl(\iint_{E\times E}\|x-y\|^p\,d\pi(x,y)\Bigr)^{1/p},
+\]
+
+the infimum over all probability measures $\pi$ on $E\times E$ with marginals $\mu$ and $\nu$. For $\nu\ll\mu$, the relative entropy is $D(\nu\|\mu)=\int\frac{d\nu}{d\mu}\log\frac{d\nu}{d\mu}\,d\mu$.
+
+**Condition (3.6).** $V$ is convex on $E$ and, for some $p\ge2$ and $c>0$,
+
+\[
+tV(x)+sV(y)-V(tx+sy)\ \ge\ \frac cp\,\bigl(s+o(s)\bigr)\,\|x-y\|^p
+\]
+
+for all $t,s>0$ with $t+s=1$ and all $x,y\in E$, where $o(s)/s\to0$ as $s\to0$.
+
+**Proposition 4.2.** Let $\mu$ be the probability measure $d\mu=e^{-V}dx$ on $E$, with $V$ convex and satisfying (3.6). Then for every probability measure $\nu$ on $E$ that is absolutely continuous with respect to $\mu$ and has a finite moment of order $p$,
+
+\[
+W_p^{\,p}(\mu,\nu)\ \le\ \frac pc\,D(\nu\|\mu).
+\]
+
+No $C^2$ assumption is made.
+
+*Use.* Lemma A.4(ii), with $E=\mathbb R^d$, $\|\cdot\|=\|\cdot\|_K$, $p=2$ and $c=1$, which gives $W_{2,K}^2(\mu,\nu)\le2D(\nu\|\mu)$. Condition (3.6) is verified in that proof, with $o(s)=-s^2$.
+
+*Checked:* against the authors' posted PDF of the published article.
+
+### D.3 Villani (2009): optimal couplings
+
+**Theorem 4.1 (existence of an optimal coupling).** Let $(\mathcal X,\mu)$ and $(\mathcal Y,\nu)$ be Polish probability spaces, and let $c:\mathcal X\times\mathcal Y\to\mathbb R\cup\{+\infty\}$ be a lower semicontinuous cost function such that $c(x,y)\ge a(x)+b(y)$ for some upper semicontinuous $a\in L^1(\mu)$ and $b\in L^1(\nu)$. Then there is a coupling $\pi$ of $(\mu,\nu)$ that minimizes $\int c\,d\pi$ among all couplings. In particular this holds when $c$ is lower semicontinuous and bounded below.
+
+*Use.* Lemma A.4(iii), with $c(x,y)=\|x-y\|^2_K\ge0$, continuous on $\mathbb R^q\times\mathbb R^q$.
+
+**Corollary 5.22 (measurable selection of optimal plans).** Let $\mathcal X,\mathcal Y$ be Polish spaces and $c:\mathcal X\times\mathcal Y\to\mathbb R$ a continuous cost function with $\inf c>-\infty$. Let $\Omega$ be a measurable space and $\omega\mapsto(\mu_\omega,\nu_\omega)$ a measurable map $\Omega\to\mathcal P(\mathcal X)\times\mathcal P(\mathcal Y)$, where $\mathcal P(\cdot)$ carries the Borel $\sigma$-algebra of weak convergence. Then there is a measurable map $\omega\mapsto\pi_\omega$ such that, for each $\omega$, $\pi_\omega$ is an optimal transference plan between $\mu_\omega$ and $\nu_\omega$.
+
+*Use.* Lemma A.4(iii) and Theorem 3.1(1), with $\Omega=\mathbb R^p\times\mathbb R^p\ni(\gamma,\tilde\gamma)$ and $(\mu_\omega,\nu_\omega)=(f_i(\cdot\mid\gamma),f_i(\cdot\mid\tilde\gamma))$. This map is continuous, even in total variation, by dominated convergence.
+
+*Checked:* only through statements quoted in several recent papers (for example arXiv:2311.05672, Propositions 2.4–2.5, and arXiv:2402.04159, Lemma 4.20), **not against the book itself**. The general lower bound $c\ge a+b$ in Theorem 4.1 is recalled from the book and should be checked. Only the special case "$c$ bounded below", which is the one quoted in those papers, is used here.
+
+### D.4 Ollivier (2009): coarse Ricci curvature and the spectral gap
+
+Numbering as in arXiv:math/0701886v4 (30 July 2007).
+
+**Standing setting (Definitions 1–2).** $(X,d)$ is a Polish metric space with its Borel $\sigma$-algebra. A random walk $m$ on $X$ is a family $(m_x)_{x\in X}$ of probability measures on $X$ such that $x\mapsto m_x$ is measurable, and each $m_x$ has finite first moment: $\int d(o,y)\,dm_x(y)<\infty$ for some (hence every) $o\in X$. $T_1$ denotes the $L^1$ transportation distance,
+
+\[
+T_1(\mu,\nu)=\inf_\xi\iint d(x,y)\,d\xi(x,y),
+\]
+
+over couplings $\xi$ of $\mu$ and $\nu$; this is $W_1$ in our notation. The averaging operator is $Mf(x)=\int f\,dm_x$.
+
+**Definition 3 (coarse Ricci curvature).** For distinct $x,y\in X$,
+
+\[
+\kappa(x,y)=1-\frac{T_1(m_x,m_y)}{d(x,y)}.
+\]
+
+The Ricci curvature of $X$ is at least $\kappa$ if $\kappa(x,y)\ge\kappa$ for all distinct $x,y$.
+
+**Definition 18 (spread).** The spread of the walk at $x$ is
+
+\[
+\sigma(x)=\Bigl(\tfrac12\iint d(y,z)^2\,dm_x(y)\,dm_x(z)\Bigr)^{1/2}.
+\]
+
+If $\nu$ is an invariant distribution, the average spread is $\sigma=\|\sigma(\cdot)\|_{L^2(X,\nu)}$.
+
+**Proposition 29 (spectral radius).** Let $(X,d,m)$ be a metric space with random walk and invariant distribution $\nu$. Suppose that the Ricci curvature of $X$ is at least $\kappa>0$ and that $\sigma<\infty$. Suppose also that $\nu$ is reversible, or that $X$ is finite. Then the spectral radius of the averaging operator $M$ acting on $L^2(X,\nu)/\{\mathrm{const}\}$ is at most $1-\kappa$.
+
+(Corollary 30 restates this as a lower bound $\kappa$ on the spectral gap of $-\Delta=\mathrm{Id}-M$, for an ergodic random walk with reversible $\nu$.)
+
+*Use.* Lemma A.10, with $X=\mathbb R^p$, $d(x,y)=\|x-y\|_{P_0}$, $m_x=K(x,\cdot)$, $\nu=\pi_\gamma$ and $\kappa=1-\rho$. The hypotheses are checked in that proof.
+
+*Checked:* against the arXiv v4 text. The journal version's numbering was not checked.
+
+### D.5 Brascamp and Lieb (1976), Theorem 4.1, for reference only
+
+**Brascamp–Lieb variance inequality** (as stated in Saumard and Wellner 2014, Proposition 10.1(a)). Let $X$ have density $e^{-\phi}$ on $\mathbb R^d$, with $\phi\in C^2(\mathbb R^d)$ strictly convex, and let $G\in C^1(\mathbb R^d)\cap L^2$. Then
+
+\[
+\mathrm{Var}\bigl(G(X)\bigr)\le E\bigl[\nabla G(X)^\top(\nabla^2\phi(X))^{-1}\nabla G(X)\bigr].
+\]
+
+*Not used.* Lemma A.2(iii) proves the case $G(x)=a^\top x$ that Core 29 needs, with $\nabla^2\phi\succeq K$ replaced by $K$-strong convexity and no $C^2$ assumption.
+
+### D.6 Tweedie's formula, for attribution only
+
+If $z\mid\mu\sim\mathcal N(\mu,\sigma^2)$ and $\mu$ has prior $g$, with marginal density $f$ of $z$, then $E[\mu\mid z]=z+\sigma^2\,\tfrac{d}{dz}\log f(z)$ (Efron 2011, who attributes it to Robbins 1956).
+
+*Use.* Lemma A.7 proves the multivariate analogue, $\nabla\log Z_i=A_i^\top(E[\beta_i\mid\gamma]-H_i\gamma)$, directly by differentiation under the integral. The formula is cited only for its name.
+
+---
+
+## References
+
+- Bobkov, S. G. and Ledoux, M. (2000). From Brunn–Minkowski to Brascamp–Lieb and to logarithmic Sobolev inequalities. *Geometric and Functional Analysis* 10(5), 1028–1052. doi:10.1007/PL00001645.
+- Brascamp, H. J. and Lieb, E. H. (1976). On extensions of the Brunn–Minkowski and Prékopa–Leindler theorems, including inequalities for log concave functions, and with an application to the diffusion equation. *Journal of Functional Analysis* 22(4), 366–389. doi:10.1016/0022-1236(76)90004-5.
+- Efron, B. (2011). Tweedie's formula and selection bias. *Journal of the American Statistical Association* 106(496), 1602–1614. doi:10.1198/jasa.2011.tm11181.
+- Evans, L. C. and Gariepy, R. F. (2015). *Measure Theory and Fine Properties of Functions*, revised edition. CRC Press, Boca Raton.
+- Liu, J. S., Wong, W. H. and Kong, A. (1994). Covariance structure of the Gibbs sampler with applications to the comparisons of estimators and augmentation schemes. *Biometrika* 81(1), 27–40. doi:10.1093/biomet/81.1.27.
+- Madras, N. and Sezer, D. (2010). Quantitative bounds for Markov chain convergence: Wasserstein and total variation distances. *Bernoulli* 16(3), 882–908. doi:10.3150/09-BEJ238.
+- Nesterov, Y. (2004). *Introductory Lectures on Convex Optimization: A Basic Course*. Kluwer Academic Publishers, Boston.
+- Nygren, K. (2020). On the total variation distance between multivariate normal densities with applications to two-block Gibbs samplers. Manuscript, version dated 20 July 2020.
+- Nygren, K. and Nygren, L. M. (2006). Likelihood subgradient densities. *Journal of the American Statistical Association* 101(475), 1144–1156. doi:10.1198/016214506000000357.
+- Ollivier, Y. (2009). Ricci curvature of Markov chains on metric spaces. *Journal of Functional Analysis*. doi:10.1016/j.jfa.2008.11.001. Cited by the numbering of arXiv:math/0701886v4 (30 July 2007).
+- Robbins, H. (1956). An empirical Bayes approach to statistics. *Proceedings of the Third Berkeley Symposium on Mathematical Statistics and Probability*, Vol. 1. *(Cited only through Efron 2011; details to be checked.)*
+- Roberts, G. O. and Rosenthal, J. S. (2002). One-shot coupling for certain stochastic recursive sequences. *Stochastic Processes and their Applications* 99(2), 195–208. doi:10.1016/S0304-4149(02)00096-0.
+- Rockafellar, R. T. (1970). *Convex Analysis*. Princeton University Press, Princeton.
+- Rosenthal, J. S. (1995). Minorization conditions and convergence rates for Markov chain Monte Carlo. *Journal of the American Statistical Association* 90, 558–566.
+- Sampford, M. R. (1953). Some inequalities on Mill's ratio and related functions. *Annals of Mathematical Statistics* 24(1), 130–132. doi:10.1214/aoms/1177729093.
+- Saumard, A. and Wellner, J. A. (2014). Log-concavity and strong log-concavity: a review. *Statistics Surveys* 8, 45–114. doi:10.1214/14-SS107.
+- Simon, B. (2011). *Convexity: An Analytic Viewpoint*. Cambridge Tracts in Mathematics 187. Cambridge University Press.
+- Tseng, P. (2001). Convergence of a block coordinate descent method for nondifferentiable minimization. *Journal of Optimization Theory and Applications* 109(3), 475–494.
+- Vehtari, A., Simpson, D., Gelman, A., Yao, Y. and Gabry, J. (2024). Pareto smoothed importance sampling. *Journal of Machine Learning Research* 25(72), 1–58.
+- Villani, C. (2009). *Optimal Transport: Old and New*. Grundlehren der mathematischen Wissenschaften 338. Springer, Berlin.

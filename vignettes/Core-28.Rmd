@@ -1,0 +1,351 @@
+---
+title: "Core 28: Implementation companion for rlmerb() — overview, model and routes"
+author: "Kjell Nygren"
+date: "`r Sys.Date()`"
+output: rmarkdown::html_vignette
+bibliography: REFERENCES.bib
+reference-section-title: References
+vignette: >
+  %\VignetteIndexEntry{Core 28: Implementation companion for rlmerb() — overview, model and routes}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 6,
+  fig.height = 4
+)
+```
+
+```{r setup}
+library(glmbayesCore)
+```
+
+```{r load-helper, include = FALSE}
+core28_rds <- function(name) {
+  p <- system.file("extdata", name, package = "glmbayesCore")
+  if (!nzchar(p)) {
+    cand <- c(file.path("..", "inst", "extdata", name),
+              file.path("inst", "extdata", name))
+    p <- cand[file.exists(cand)][1L]
+  }
+  if (is.na(p) || !nzchar(p)) {
+    stop("Cannot find ", name, " in inst/extdata/. ",
+         "Run the matching data-raw/make_Core-28*.R script.", call. = FALSE)
+  }
+  readRDS(p)
+}
+```
+
+```{r load-stored}
+C01 <- core28_rds("Core-28-bwc-setup.rds")
+meta <- C01$meta
+```
+
+# Core 28: Implementation companion for `rlmerb()`
+
+`rlmerb()` fits Gaussian linear mixed models by a two-stage, Lindley–Smith
+hierarchy. When the observation variance \(\sigma^2\) and the between-group
+variances \(\Psi\) are known, the posterior is exactly multivariate normal.
+It can then be sampled in two ways: directly, by an exact iid sampler, or by
+a two-block Gibbs sampler whose run length is certified by the theory of
+Core 27 [@Nygren2020]. This vignette sets out the model, the running
+example and the routes. The three subsections work through them:
+
+| Vignette | Contents |
+|---|---|
+| Core 28 (this vignette) | The model, the Big Word Club example, the priors, and how `rlmerb()` chooses a route |
+| Core 28-S01 | The exact iid route (`sim_method = "DEFAULT"`) |
+| Core 28-S02 | The two-block route (`sim_method = "TWO_BLOCK_GIBBS"`): the rate matrix and the certified sweep count `m_convergence` |
+| Core 28-S03 | The sweep history and the convergence plots, for `rlmerb()` and `rglmerb()` fits |
+
+Core 27 holds the theory: total-variation distances between multivariate
+normal densities and the convergence of two-block Gibbs samplers on a
+Gaussian target. Core 25 and Core 26 list the R helpers and the C++ that the
+engines call. Core 29 and Core 30 cover `rglmerb()`, for log-concave group
+likelihoods. Core 20 and its subsections build the inputs: `model_setup()`,
+`Prior_Setup_GLMM()` and `pfamily_list()`.
+
+The subsections share one model, one dataset and one set of priors, so their
+results can be compared directly. This vignette sets out all three. Nothing
+is sampled here.
+
+## The theoretical model
+
+A mixed model describes data that arrive in groups — pupils within schools,
+patients within hospitals, measurements within subjects. Its defining idea
+is that each group gets its own regression coefficients, and those
+coefficients are themselves given a model rather than estimated freely.
+
+That gives two levels of unknowns, and the distinction between them runs
+through the whole series.
+
+### Group effects
+
+Write \(j = 1, \dots, J\) for the groups. Group \(j\) contributes \(n_j\)
+observations \(y_j\) with its own design matrix \(D_j\), and has its own
+coefficient vector \(\beta_j\):
+
+\[
+y_j \mid \beta_j \sim N\!\left(D_j \beta_j,\; \sigma^2 I_{n_j}\right).
+\]
+
+The \(\beta_j\) are the **group effects**. There are \(J \times
+p_{\mathrm{re}}\) of them, which is far too many to estimate
+independently from the data available, and \(\sigma^2\) is the observation
+variance describing how tightly a group's observations cluster around its
+own fitted line.
+
+### Population effects
+
+The group effects are not free parameters. They are assumed to be drawn
+from a common distribution, whose mean is itself a regression on
+group-level characteristics \(\mathcal{W}_j\):
+
+\[
+\beta_j \mid \gamma \sim N\!\left(\mathcal{W}_j \gamma,\; \Psi\right).
+\]
+
+The vector \(\gamma\) holds the **population effects**: the coefficients
+that explain how group effects vary with group characteristics. The matrix
+\(\Psi\) is the between-group variance, describing how far groups scatter
+around the population pattern after those characteristics are accounted
+for. Finally \(\gamma\) receives a prior of its own,
+
+\[
+\gamma \sim N(\mu_0, V).
+\]
+
+Two features of this parameterization matter for what follows. First, it is
+*centered*: \(\beta_j\) is the group's own coefficient vector, not a
+deviation from an average. Second, both levels have the same shape — a
+normal likelihood paired with a normal prior — which is what allows a
+single sampling machine to serve the group level and the population level
+alike. This is the Lindley--Smith formulation [@LindleySmith1972], and
+Core 25 describes how the engine exploits it.
+
+### What is fixed and what has a prior
+
+The group effects \(\beta_j\) and the population effects \(\gamma\) always
+have priors and are always sampled; they are what a fit is *for*. The two
+variance quantities may be held at known values or, for \(\sigma^2\), given
+a prior. In this package the between-group variances \(\Psi\) are always
+known: every population component is a `dNormal()` pfamily. Estimated
+between-group variances are still developed in **lmebayesCore**.
+
+| \(\Psi\) | \(\sigma^2\) | Posterior | Samplers | Vignette |
+|---|---|---|---|---|
+| known | fixed | exactly normal | exact iid (default), or two-block Gibbs | Core 28-S01, Core 28-S02 |
+| known | `dGamma()` prior | not normal | two-block Gibbs with a dispersion step | Core 25 |
+
+Fixing both variances is what makes the posterior exactly normal, so that
+it can be drawn from directly. Core 28-S02 then runs the iterative sampler
+at that same posterior, where the correct answer is already known and any
+error is visible.
+
+## The Big Word Club data
+
+The running example is `big_word_club` from the **bayesrules** package
+[@JohnsonLauEtAl2022]. It comes from an evaluation of Big Word Club, a
+digital vocabulary program aimed at narrowing the gap in vocabulary between
+children from higher- and lower-income households [@KalilMayerOreopoulos2020].
+
+The grouping structure is the reason this dataset suits the series: pupils
+are nested within schools, schools differ in both intake and circumstances,
+and the number of pupils per school is small enough that pooling across
+schools genuinely matters.
+
+The version used here is a prepared analysis dataset, restricted to
+complete records with a valid assessment score:
+
+```{r dims}
+c(pupils = meta$n_obs, schools = meta$J, columns = meta$n_cols)
+```
+
+Each school contributes only a handful of pupils:
+
+```{r sizes}
+summary(C01$sizes)   # pupils per school
+```
+
+Estimating three coefficients per school from around a dozen observations
+is exactly the situation in which pooling across schools earns its keep,
+and it is why the shrinkage in the subsections is substantial.
+
+### Variables used
+
+The full dataset carries `r meta$n_cols` columns covering pupils, teachers
+and schools. The model below uses seven of them:
+
+```{r vars}
+knitr::kable(C01$model_vars[, c("variable", "level", "meaning", "values")])
+```
+
+The `level` column is worth noting. `private_school`, `title1` and
+`free_reduced_lunch` are properties of the *school*, so they take one value
+for all pupils in a school and are natural candidates for explaining
+group effects. The `distracted_*` ratings vary from pupil to pupil within a
+school.
+
+Other columns not used here include a treatment indicator, pupil age and
+sex, two earlier assessment scores, and a set of teacher-level measures:
+
+```{r other-cols}
+setdiff(C01$all_columns, C01$model_vars$variable)
+```
+
+## The model being estimated
+
+```{r formula, eval = FALSE}
+form <- score_ppvt ~
+  private_school + title1 + free_reduced_lunch +
+  distracted_ppvt + distracted_a1 +
+  free_reduced_lunch:distracted_a1 +
+  (1 + distracted_ppvt + distracted_a1 || school_id)
+```
+
+The bracketed term specifies the group effects. Each school gets its own
+intercept and its own two distraction slopes, so schools may differ both in
+average score and in how strongly distraction depresses scores. That makes
+\(p_{\mathrm{re}} = `r meta$p_re`\):
+
+```{r re-names}
+meta$groupef_names
+```
+
+The `||` requests that these three be uncorrelated, which makes \(\Psi\)
+diagonal. Everything outside the brackets specifies the population effects
+that explain those three quantities.
+
+### How the population effects are indexed
+
+Because \(\gamma\) explains group effects, it is not a flat vector. It is
+grouped by *which* group effect each coefficient explains:
+
+```{r popef-names}
+C01$popef_names
+```
+
+Reading these three blocks in turn: the intercept block holds the
+school-level predictors of a school's average score. The `distracted_ppvt`
+block holds a single entry, its own intercept, which is the average
+`distracted_ppvt` slope across schools. The `distracted_a1` block holds
+that same average plus a `free_reduced_lunch` term — a cross-level
+interaction, asking whether distraction matters more in poorer schools.
+
+This indexing is why the summary tables in the subsections label rows
+`component::parameter`, and why lining them up against a flat `lmer`
+coefficient vector takes some care.
+
+### The priors
+
+`Prior_Setup_GLMM()` calibrates priors from the data rather than asking for
+hyperparameters directly:
+
+```{r prior-setup, eval = FALSE}
+ps <- Prior_Setup_GLMM(form, data = dat, pop.pwt = 0.01)
+pf <- pfamily_list(ps)
+```
+
+For \(\gamma\) it produces the normal prior of Section 1, with `pop.pwt`
+setting its weight. At `0.01` that is about one percent of the weight of
+the data, so it regularizes without materially moving the answer:
+
+```{r pop-prior}
+C01$pop_prior
+```
+
+The prior means are zero apart from the intercept, and the standard
+deviations are large relative to the coefficients they cover, which is what
+makes this prior weak.
+
+`pfamily_list(ps)` then wraps each component of \(\Psi\). A `dNormal`
+component declares \(\tau^2_k\) known, so no sampling step is needed for
+it; `dIndependent_Normal_Gamma` estimates it instead. The same choice
+arises one level down for \(\sigma^2\). In this package every population
+component is `dNormal`, so \(\Psi\) is known.
+
+Where a quantity is fixed, it is worth knowing what it is fixed *at*. The
+natural assumption is the REML estimate, and that assumption is wrong:
+
+```{r fixed-vs-reml}
+tab <- C01$fixed_vs_reml
+tab$ratio <- round(tab$calibrated / tab$reml, 3)
+tab
+```
+
+The between-school variances are calibrated to values well below the REML
+ones, while the residual runs the other way, because `Prior_Setup_GLMM()`
+uses a pooled marginal estimate rather than the classical residual:
+
+```{r dispersion-source}
+c(source = C01$dispersion_source,
+  classical_reml = round(C01$dispersion_classical, 2))
+```
+
+This does not affect whether a sampler is correct: any fixed \(\Psi\) and
+\(\sigma^2\) still define a legitimate posterior, and reaching that
+posterior is what the subsections verify. It does mean the draws are not
+interchangeable with an `lmer` plug-in analysis, which is why the reference
+comparisons there are judged against `lmer`'s own standard errors rather
+than against exact agreement. Core 20-S02 covers the calibration itself.
+
+
+
+## How `rlmerb()` chooses a route
+
+`rlmerb()` resolves the observation-dispersion argument into a mode and
+looks the route up in a table, `REG_ROUTE_TABLE`
+(`.lmebayes_reg_route_key()`). Every population component must be
+`dNormal()`; otherwise the call stops.
+
+| Observation dispersion | Route key | Engine |
+|---|---|---|
+| fixed scalar, or a named per-group vector | `lmm_fixed_known` | `rLMMNormal_reg_known_vcov()` |
+| a `dGamma()` prior, or a per-group list of them | `lmm_gamma_known` | `rLMMindepNormalGamma_reg_known_vcov()` |
+| none (non-Gaussian family, through `rglmerb()`) | `glmm_known` | `rGLMM_reg_known_vcov()`; see Core 30 |
+
+`.lmebayes_run_lmm_engine()` performs the lookup and calls the engine. Only
+the `lmm_fixed_known` route has two engines, and only it uses `sim_method`:
+
+| `sim_method` | Engine | Sweeps | `convergence_info$method` | Vignette |
+|---|---|---|---|---|
+| `"DEFAULT"` | `rLMMNormal_reg_known_vcov_iid()` | none | `"exact_iid"` | Core 28-S01 |
+| `"TWO_BLOCK_GIBBS"` | `rLMMNormal_reg_known_vcov_two_bg()` | `m_convergence` | `"exact"` | Core 28-S02 |
+
+`rLMMNormal_reg_known_vcov()` is a thin dispatcher.
+`.rLMM_validate_sim_method()` accepts exactly these two values. Both engines
+validate their inputs the same way, and both reshape their output through
+`.rLMM_format_v2_out()`, so downstream code needs no engine-specific
+branches.
+
+**The Block 1 precision is never supplied by the caller.**
+`.lmebayes_block1_prior_list()` builds only `list(dispersion = ..., ddef =
+FALSE)`. Every engine derives the Block 1 prior precision \(\Psi^{-1}\) from
+the validated `pfamily_list` through `.rLMM_P_from_pfamily_list()`, which
+takes one \(\tau^2_k\) per component (`.two_block_tau2_plug_in_vector()`),
+assembles \(\mathrm{diag}(\tau^2)\) and inverts it. Each engine rejects a
+caller-supplied `P` or `Sigma`. So the precision can never disagree with
+`pfamily_list`, because it is always a function of it.
+
+**When the exact route does not apply.** A `dGamma()` prior on
+\(\sigma^2\) moves the fit to `lmm_gamma_known`: the posterior is no longer
+normal and only the Gibbs sampler is available. A non-Gaussian family moves
+it to `rglmerb()`, whose sweep count is certified by a different argument
+(Core 29 and Core 30).
+
+## See also
+
+- Core 28-S01 — the exact iid sampler on this design.
+- Core 28-S02 — the two-block Gibbs sampler on the same posterior, and where
+  its sweep count comes from.
+- Core 28-S03 — the sweep history and convergence plots.
+- Core 27 — the total-variation theory behind the sweep count.
+- Core 20, Core 20-S01 and Core 20-S02 — `model_setup()`,
+  `check_identifiability()` and `Prior_Setup_GLMM()`.
+- `?rlmerb`, `?model_setup`, `?Prior_Setup_GLMM`, `?pfamily_list`.
+- `data-raw/make_Core-28.R` and `data-raw/core28_gaussian_setup.R` in the
+  package sources for the code that prepares this dataset and design.

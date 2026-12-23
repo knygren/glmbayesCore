@@ -1,0 +1,191 @@
+---
+title: "Core 29-S03: Assumptions for common GLM families"
+author: "Kjell Nygren"
+date: "`r Sys.Date()`"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Core 29-S03: Assumptions for common GLM families}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+```{r setup}
+library(glmbayesCore)
+```
+
+# Core 29-S03: Assumptions for common GLM families
+
+This vignette is Appendix E of the theory of Core 29. It checks the assumptions of Core 29, Section 2.5 for the families `rglmerb()` supports, gives their curvature floors and ceilings and third-derivative constants, and says which results apply to each. The summary table is in Core 29, Section 6. Section E.6 checks the logit and probit constants numerically.
+
+
+## Appendix E. Families
+
+This appendix checks the assumptions of §2.5 for the families used in practice. By the convention of §2.3, Sections 3 and 4 are applied to the **ridge-modified** likelihoods $\ell_i^\omega=(1-\omega)\ell_i+\omega T_{m_i}$, so these are what must satisfy the assumptions. The original model is the case $\omega=0$. At $\omega=1$, $\ell_i^1=T_{m_i}$ is a Gaussian log-likelihood for every family, and every assumption holds; the families differ only for $\omega\in[0,1)$.
+
+**From the original likelihood to the ridge likelihood.** For each family it is enough to check the original $\ell_i$, because the properties transfer as follows for $\omega\in[0,1)$ (Lemma 2.9).
+
+- **LC** holds for $\ell_i^\omega$ if it holds for $\ell_i$, since $T_{m_i}$ is a concave quadratic.
+- **Floor.** If $C_{i,\min}$ is a floor for $\ell_i$, then $C^\omega_{i,\min}=(1-\omega)C_{i,\min}+\omega C_i^Q$ is a floor for $\ell_i^\omega$.
+- **Ceiling.** If $C_{i,\max}$ is a ceiling for $\ell_i$, then $C^\omega_{i,\max}=(1-\omega)C_{i,\max}+\omega C_i^Q$ is a ceiling for $\ell_i^\omega$. If $\ell_i$ has no finite ceiling, neither has $\ell_i^\omega$.
+- **Third derivative.** $D^3\ell_i^\omega=(1-\omega)D^3\ell_i$, because $T_{m_i}$ is quadratic. So TD holds for $\ell_i^\omega$ with $T_i^\omega=(1-\omega)T_i$ exactly when it holds for $\ell_i$.
+- **Strong LB.** For $\omega>0$, $C^\omega_{i,\min}\succeq\omega C_i^Q$. For every family below, the weight $w_{ij}$ defined next is positive at every finite linear predictor, so $C_i^Q\succ0$ exactly when group $i$'s design has full rank $q$ (Lemma 2.11). This holds even for groups with separation in a binomial model or with all-zero counts in a Poisson model, because the reference point $m_i$ is finite: it is the $\beta_i$-component of the joint mode, which exists under PP or ML (Lemma 2.13).
+
+So the ridge supplies the positive floor that most of these families lack, and it neither creates nor removes a ceiling or a bounded third derivative. The ridge gap $d_i=T_{m_i}-\ell_i$ of §5 does not depend on $\omega$, so its properties are those of the original likelihood.
+
+**Generalized linear form.** Group $i$ has observations $j=1,\dots,n_i$ with design rows $x_{ij}\in\mathbb R^q$, offsets $o_{ij}$ and linear predictors $\eta_{ij}=o_{ij}+x_{ij}^\top\beta_i$, so that
+
+\[
+\ell_i(\beta_i)=\sum_ja_{ij}(\eta_{ij}),\qquad -\nabla^2\ell_i(\beta_i)=\sum_jw_{ij}(\eta_{ij})\,x_{ij}x_{ij}^\top,\quad w_{ij}=-a_{ij}'' ,
+\]
+
+where $a_{ij}$ is the log-likelihood of observation $j$ as a function of its linear predictor. Every assumption for $\ell_i$ then reduces to a property of the scalar functions $a_{ij}$:
+
+- **LC** holds if every $a_{ij}$ is finite and concave on $\mathbb R$, that is, $w_{ij}\ge0$.
+- **LB** holds with $C_{i,\min}=\sum_j\underline w_{ij}x_{ij}x_{ij}^\top$ whenever $w_{ij}\ge\underline w_{ij}\ge0$ for all $\eta$; always with $\underline w_{ij}=0$. For the logit, complementary log-log, Poisson and Gamma families $\inf_\eta w_{ij}(\eta)=0$, so $0$ is the only global floor of $\ell_i$ (Corollary 4.3), and the floor of $\ell_i^\omega$ is $\omega C_i^Q$. The exceptions are the Gaussian family and the probit link with grouped trials (§E.3).
+- **UB** holds if $w_{ij}\le\bar w_{ij}<\infty$ for all $\eta$, with ceiling $C_{i,\max}=\sum_j\bar w_{ij}x_{ij}x_{ij}^\top$.
+- **TD** holds if $|a_{ij}'''|\le\bar t_{ij}<\infty$, with $T_i\le\sum_j\bar t_{ij}\|x_{ij}\|^3$, since $|D^3\ell_i[u,u,v]|=|\sum_ja_{ij}'''(x_{ij}^\top u)^2(x_{ij}^\top v)|$.
+
+For display, the subsections write the scalar case of a group intercept with $n_i$ binomial trials or Poisson exposures; the per-observation constants carry over to the general form unchanged.
+
+*Remark (observed and expected curvature).* For a link $\mu=F(\eta)$ with variance function $V$,
+
+\[
+w_{ij}(\eta)=\frac{F'(\eta)^2}{V(\mu)}-(y_{ij}-\mu)\,\frac{d}{d\eta}\Bigl(\frac{F'(\eta)}{V(\mu)}\Bigr).
+\]
+
+The first term is the expected (Fisher) weight. For a canonical link $F'=V$, the second term vanishes, and the two weights coincide: logit, Poisson-log and Gaussian-identity below. For the probit and complementary log-log links and for Gamma regression with the log link they differ, and the second term depends on $y_{ij}$. Everything in Core 29 uses the observed curvature: the floors and ceilings of Definition 2.7, the reference curvature $C_i^Q=-\nabla^2\ell_i(m_i)$ of the ridge, and so the floor $\omega C_i^Q$ of Lemma 2.9.
+
+*Remark (the exponential moment of §5).* Under LC and Assumption PP, $E_\pi e^{2\omega S}<\infty$ for every $\omega<\tfrac12$, for every family. Indeed $e^{2\omega S}\pi\propto e^{(1-2\omega)\ell+2\omega T}\times\text{prior}$, where each $T_{m_i}$ is a concave quadratic and $(1-2\omega)\ell_i\le(1-2\omega)\bigl(\ell_i(m_i)+g_i^\top(\beta_i-m_i)\bigr)$ for a supergradient $g_i$, so the integrand is bounded by the exponential of an affine function times a proper Gaussian prior. So Propositions 5.1 and 5.2(a) apply to every family below for $\omega<\tfrac12$. Proposition 5.2(b) needs more, namely $S\le M$, and that holds only when every $d_i$ is bounded above.
+
+### E.1 Binomial logit
+
+$\ell_i(\beta_i)=y_i\beta_i-n_i\log(1+e^{\beta_i})$ and $-\ell_i''(\beta_i)=n_iw(\beta_i)\in(0,n_i/4]$, with $w=p(1-p)$.
+
+**Original likelihood:** LC; floor $0$ only; ceiling $C_{i,\max}=n_i/4$; TD with $T_i=n_i/(6\sqrt3)$.
+
+**Ridge likelihood:** floor $\omega C_i^Q$; ceiling $(1-\omega)n_i/4+\omega C_i^Q$; TD with $(1-\omega)T_i$.
+
+- **Rate.** At $\omega=0$ the only floor is $0$, so Corollary 4.3 applies, and $\rho_{\rm hi}$ tends to one as the prior weakens. For $\omega>0$ and a full-rank group design the floor is positive definite, and Corollary 4.4 keeps $\rho_{\rm hi}$ below one however weak the prior.
+- **Lower bound on the rate.** By Theorem 3.1(4), $\rho_\star\ge\rho_{\rm lo}=\lambda_{\min}(\tilde A(C^\omega_{\max}))$. At $\omega=0$ and for scalar $\gamma$ this is $\rho^{\rm G}(n/4)$ (Böhning): no logit hierarchical model mixes faster than the Gaussian model with group precisions $n_i/4$.
+- **Starting values.** UB and TD hold for every $\omega<1$, so Corollary 4.7 with either choice of $b_i$ and Corollary 4.8 apply.
+- **$d_i=T_{m_i}-\ell_i$ is bounded above.** The tangent quadratic exceeds $\ell_i$ only on a bounded interval, and $d_i\to-\infty$ quadratically. So Proposition 5.2(b) applies, with $M$ computed by one-dimensional maximization.
+
+### E.2 Poisson
+
+$\ell_i(\beta_i)=y_i\beta_i-n_ie^{\beta_i}$ and $-\ell_i''(\beta_i)=n_ie^{\beta_i}\in(0,\infty)$.
+
+**Original likelihood:** LC; floor $0$ only. UB and TD fail.
+
+**Ridge likelihood:** floor $\omega C_i^Q$, positive even when $y_i=0$; no ceiling; TD fails.
+
+- **Everything except Theorem 3.1(4) applies.** The contraction, the total-variation bound, $\rho_\star\le\rho_{\rm hi}$, the starting-value results of §4.3 and the results of §5 hold, with the rate controlled by the floor $\omega C^Q$.
+- **What is lost without UB:** the lower bound on the rate, Theorem 3.1(4); the Cramér–Rao bound, Lemma A.6(2); and the curvature-ratio offsets, Proposition F.3(a) and Corollary 4.8, together with the UB sharpening of Proposition F.2 in Appendix A.8. Proposition F.3(b) is also unavailable, since TD fails: the third derivative $-(1-\omega)n_ie^{\beta_i}$ is unbounded. At the ICM point, use $b_i=\sqrt q$ in Corollary 4.7 or the exact gradient (Lemma 4.5).
+- **$d_i$ is unbounded above** ($d_i(\beta_i)\to+\infty$ as $\beta_i\to+\infty$), but $E_\pi e^{2\omega S}<\infty$ for $\omega<\tfrac12$ (second remark at the start of this appendix). So Propositions 5.1 and 5.2(a) apply.
+
+### E.3 Binomial probit
+
+$a_{ij}(\eta)=y_{ij}\log\Phi(\eta)+(n_{ij}-y_{ij})\log\Phi(-\eta)$. With $\lambda_1=\phi(\eta)/\Phi(\eta)$ and $\lambda_0=\phi(\eta)/\Phi(-\eta)$,
+
+\[
+w_{ij}(\eta)=y_{ij}\,\lambda_1(\eta+\lambda_1)+(n_{ij}-y_{ij})\,\lambda_0(\lambda_0-\eta),
+\]
+
+and each of the two terms per trial lies in $(0,1)$. This is the classical bound on the derivative of the inverse Mills ratio (Sampford 1953).
+
+**Original likelihood:** LC; floor $C_{i,\min}=\sum_j\underline w_{ij}x_{ij}x_{ij}^\top$ with $\underline w_{ij}=\inf_\eta w_{ij}(\eta)$; ceiling with $\bar w_{ij}=n_{ij}$; TD with $\bar t_{ij}=n_{ij}\sup_\eta|s'(\eta)|\approx0.296\,n_{ij}$, where $s(\eta)=\lambda_1(\eta+\lambda_1)$ is the per-trial curvature (computed numerically; the same constant serves the failure term by symmetry).
+
+**Ridge likelihood:** floor $(1-\omega)C_{i,\min}+\omega C_i^Q$; ceiling $(1-\omega)C_{i,\max}+\omega C_i^Q$; TD with $(1-\omega)T_i$.
+
+- **Grouped trials give a positive floor without the ridge.** As $\eta\to+\infty$, $w_{ij}\to n_{ij}-y_{ij}$, and as $\eta\to-\infty$, $w_{ij}\to y_{ij}$, because the probit tails are Gaussian. So $\underline w_{ij}>0$ whenever $0<y_{ij}<n_{ij}$; numerically it is about $0.471\,n_{ij}$ when $y_{ij}=n_{ij}/2$ and about $0.096\,n_{ij}$ when $y_{ij}=1$ of $n_{ij}=10$. If those observations' design rows span $\mathbb R^q$, the floor is positive definite even at $\omega=0$, and Corollary 4.4 keeps $\rho_{\rm hi}$ below one however weak the prior. For binary data ($n_{ij}=1$) every $\underline w_{ij}=0$, and the floor is $\omega C_i^Q$, as for the logit.
+- **The probit link behaves like the logit for every other result except Proposition 5.2(b).** Theorem 3.1(4), Corollary 4.7 with either choice of $b_i$, and Corollary 4.8 all apply.
+- **The ceiling is four times the logit's per trial** ($1$ against $\tfrac14$, on the linear-predictor scale). So in Proposition F.3(a) the curvature range is wider, and the offsets are smaller only in groups whose curvature is dominated by the prior.
+- **$d_i$ need not be bounded above.** In the tail where the failures dominate, $\ell_i\approx-\tfrac12(n_i-y_i)\beta_i^2$, while $T_{m_i}$ falls like $-\tfrac12C_i^Q\beta_i^2$ with $C_i^Q<n_i$. If $n_i-y_i>C_i^Q$, then $d_i\to+\infty$ quadratically. Under UB, $d_i(m_i+h)\le\tfrac12h^\top(C_{i,\max}-C_i^Q)h$, so the growth is at most quadratic, but Proposition 5.2(b) does not apply in general. Propositions 5.1 and 5.2(a) apply for $\omega<\tfrac12$.
+- **Observed and expected curvature differ.** The probit link is not canonical, so the first remark at the start of this appendix applies.
+
+### E.4 Binomial complementary log-log
+
+$a_{ij}(\eta)=y_{ij}\log\bigl(1-e^{-e^\eta}\bigr)-(n_{ij}-y_{ij})e^\eta$. With $u=e^\eta$ and $g=u/(e^u-1)$,
+
+\[
+w_{ij}(\eta)=y_{ij}\,g\,(u+g-1)+(n_{ij}-y_{ij})\,u .
+\]
+
+The success term is bounded, with per-trial maximum $\approx0.413$ near $\eta\approx0.62$ (computed numerically). The failure term $(n_{ij}-y_{ij})e^\eta$ is unbounded.
+
+**Original likelihood:** LC; floor $0$ only. UB and TD fail for every group with at least one failure, since the failure term has unbounded second and third derivatives. They hold only for groups with $y_{ij}=n_{ij}$ for all $j$.
+
+**Ridge likelihood:** floor $\omega C_i^Q$; no ceiling and no bounded third derivative in groups with a failure.
+
+- **The complementary log-log link behaves like the Poisson family.** Its failure term is exactly a Poisson log-likelihood in $\eta$ with no counts. Everything except Theorem 3.1(4) applies, as in §E.2. At the ICM point, use $b_i=\sqrt q$ in Corollary 4.7 (Proposition F.2), or the exact gradient. Corollary 4.8 and Proposition F.3(b) are not available.
+- **$d_i$ is unbounded above,** growing exponentially as $\beta_i\to+\infty$ through the failure term. Propositions 5.1 and 5.2(a) apply for $\omega<\tfrac12$; Proposition 5.2(b) does not.
+- **Observed and expected curvature differ.** The link is not canonical.
+
+### E.5 Gamma regression with the log link
+
+For $y_{ij}>0$ with mean $\mu_{ij}=e^{\eta_{ij}}$ and a **known** shape $\nu$, $a_{ij}(\eta)=-\nu\bigl(y_{ij}e^{-\eta}+\eta\bigr)$ up to a constant, and
+
+\[
+w_{ij}(\eta)=\nu\,y_{ij}\,e^{-\eta}\in(0,\infty),\qquad a_{ij}'''(\eta)=-\nu\,y_{ij}\,e^{-\eta}.
+\]
+
+**Original likelihood:** LC; floor $0$ only. UB and TD fail, since the curvature and the third derivative grow without bound as $\eta\to-\infty$.
+
+**Ridge likelihood:** floor $\omega C_i^Q$; no ceiling; TD fails.
+
+- **Gamma regression with the log link is a mirror image of the Poisson family:** its curvature is unbounded as $\eta\to-\infty$ instead of $+\infty$. Everything except Theorem 3.1(4) applies, with the same starting-value choices as for Poisson. $d_i$ is unbounded above, and Propositions 5.1 and 5.2(a) apply for $\omega<\tfrac12$.
+- **The shape must be fixed.** With $\nu$ known, the model is a hierarchical GLM of the form of §2.1. An unknown shape, like an unknown group covariance $\Psi_i$, adds a block that the two-block analysis does not cover.
+- **Other Gamma links are outside the scope.** The canonical (inverse) and identity links give log-likelihoods that are finite only on a half-space of $\eta$, so they fail Assumption LC as stated, which requires $\ell_i$ finite on $\mathbb R^q$. The same applies to the identity link for the binomial and Poisson families. Extending LC to extended-valued concave functions would need the admissible region to be handled in the sampler and in the proofs, and is not attempted here.
+
+### E.6 Numerical check of the constants
+
+The per-trial constants quoted for the logit and probit links can be checked on a fine grid of linear predictors. The logit third-derivative bound is $\sup|p(1-p)(1-2p)|=1/(6\sqrt3)$. For the probit link, the per-trial curvature $s(\eta)=\lambda_1(\eta+\lambda_1)$ lies in $(0,1)$, its derivative is bounded by about $0.296$, and the floor per trial is about $0.471$ when $y_{ij}=n_{ij}/2$ and about $0.096$ when $y_{ij}=1$ of $n_{ij}=10$.
+
+```{r e-check}
+eta <- seq(-12, 12, by = 0.001)
+## logit: per-trial third derivative p(1 - p)(1 - 2p)
+p <- plogis(eta)
+logit_td <- max(abs(p * (1 - p) * (1 - 2 * p)))
+## probit: per-trial curvature of the success term, s = lambda (eta + lambda)
+lam1 <- exp(dnorm(eta, log = TRUE) - pnorm(eta, log.p = TRUE))
+lam0 <- exp(dnorm(eta, log = TRUE) - pnorm(-eta, log.p = TRUE))
+s <- lam1 * (eta + lam1)
+sp <- lam1 - lam1 * (eta + lam1) * (eta + 2 * lam1)
+probit_floor <- function(y, n) min(y * lam1 * (eta + lam1) + (n - y) * lam0 * (lam0 - eta)) / n
+c(logit_TD = logit_td, logit_TD_formula = 1 / (6 * sqrt(3)),
+  probit_curv_min = min(s), probit_curv_max = max(s),
+  probit_TD = max(abs(sp)),
+  probit_floor_half = probit_floor(5, 10), probit_floor_1of10 = probit_floor(1, 10))
+```
+
+`rglmerb()` uses the same constants: `.rGLMM_td_constant()` returns the logit value in closed form and finds the probit value numerically (Core 30, Section 3.3).
+
+
+## References
+
+- Bobkov, S. G. and Ledoux, M. (2000). From Brunn–Minkowski to Brascamp–Lieb and to logarithmic Sobolev inequalities. *Geometric and Functional Analysis* 10(5), 1028–1052. doi:10.1007/PL00001645.
+- Brascamp, H. J. and Lieb, E. H. (1976). On extensions of the Brunn–Minkowski and Prékopa–Leindler theorems, including inequalities for log concave functions, and with an application to the diffusion equation. *Journal of Functional Analysis* 22(4), 366–389. doi:10.1016/0022-1236(76)90004-5.
+- Efron, B. (2011). Tweedie's formula and selection bias. *Journal of the American Statistical Association* 106(496), 1602–1614. doi:10.1198/jasa.2011.tm11181.
+- Evans, L. C. and Gariepy, R. F. (2015). *Measure Theory and Fine Properties of Functions*, revised edition. CRC Press, Boca Raton.
+- Liu, J. S., Wong, W. H. and Kong, A. (1994). Covariance structure of the Gibbs sampler with applications to the comparisons of estimators and augmentation schemes. *Biometrika* 81(1), 27–40. doi:10.1093/biomet/81.1.27.
+- Madras, N. and Sezer, D. (2010). Quantitative bounds for Markov chain convergence: Wasserstein and total variation distances. *Bernoulli* 16(3), 882–908. doi:10.3150/09-BEJ238.
+- Nesterov, Y. (2004). *Introductory Lectures on Convex Optimization: A Basic Course*. Kluwer Academic Publishers, Boston.
+- Nygren, K. (2020). On the total variation distance between multivariate normal densities with applications to two-block Gibbs samplers. Manuscript, version dated 20 July 2020.
+- Nygren, K. and Nygren, L. M. (2006). Likelihood subgradient densities. *Journal of the American Statistical Association* 101(475), 1144–1156. doi:10.1198/016214506000000357.
+- Ollivier, Y. (2009). Ricci curvature of Markov chains on metric spaces. *Journal of Functional Analysis*. doi:10.1016/j.jfa.2008.11.001. Cited by the numbering of arXiv:math/0701886v4 (30 July 2007).
+- Robbins, H. (1956). An empirical Bayes approach to statistics. *Proceedings of the Third Berkeley Symposium on Mathematical Statistics and Probability*, Vol. 1. *(Cited only through Efron 2011; details to be checked.)*
+- Roberts, G. O. and Rosenthal, J. S. (2002). One-shot coupling for certain stochastic recursive sequences. *Stochastic Processes and their Applications* 99(2), 195–208. doi:10.1016/S0304-4149(02)00096-0.
+- Rockafellar, R. T. (1970). *Convex Analysis*. Princeton University Press, Princeton.
+- Rosenthal, J. S. (1995). Minorization conditions and convergence rates for Markov chain Monte Carlo. *Journal of the American Statistical Association* 90, 558–566.
+- Sampford, M. R. (1953). Some inequalities on Mill's ratio and related functions. *Annals of Mathematical Statistics* 24(1), 130–132. doi:10.1214/aoms/1177729093.
+- Saumard, A. and Wellner, J. A. (2014). Log-concavity and strong log-concavity: a review. *Statistics Surveys* 8, 45–114. doi:10.1214/14-SS107.
+- Simon, B. (2011). *Convexity: An Analytic Viewpoint*. Cambridge Tracts in Mathematics 187. Cambridge University Press.
+- Tseng, P. (2001). Convergence of a block coordinate descent method for nondifferentiable minimization. *Journal of Optimization Theory and Applications* 109(3), 475–494.
+- Vehtari, A., Simpson, D., Gelman, A., Yao, Y. and Gabry, J. (2024). Pareto smoothed importance sampling. *Journal of Machine Learning Research* 25(72), 1–58.
+- Villani, C. (2009). *Optimal Transport: Old and New*. Grundlehren der mathematischen Wissenschaften 338. Springer, Berlin.

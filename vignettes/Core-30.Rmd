@@ -1,12 +1,12 @@
 ---
-title: "Core 30: Sweep length for rglmerb — convergence bounds for log-concave group likelihoods"
+title: "Core 30: Implementation companion for rglmerb() — ridge weight, certified run length and importance weights"
 author: "Kjell Nygren"
 date: "`r Sys.Date()`"
 output: rmarkdown::html_vignette
 bibliography: REFERENCES.bib
 reference-section-title: References
 vignette: >
-  %\VignetteIndexEntry{Core 30: Sweep length for rglmerb — convergence bounds for log-concave group likelihoods}
+  %\VignetteIndexEntry{Core 30: Implementation companion for rglmerb() — ridge weight, certified run length and importance weights}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -16,704 +16,541 @@ knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>"
 )
+run_example <- requireNamespace("bayesrules", quietly = TRUE)
 ```
 
 ```{r setup}
 library(glmbayesCore)
 ```
 
-# Core 30: Sweep length for `rglmerb`
+# Core 30: Implementation companion for `rglmerb()`
 
-This vignette gives an explicit sweep count for the two-block Gibbs sampler
-behind `rglmerb()`, when each group's log-likelihood is log-concave and its
-curvature is bounded below. The count is the non-Gaussian counterpart of
-the bound `rlmerb()` already uses.
+## 1. Introduction
 
-For a Gaussian linear mixed model with fixed variance components,
-`two_block_rate()` returns the largest eigenvalue `lambda_star` of the
-rate matrix in @Nygren2020. `two_block_l_for_tv()` inverts that
-total-variation bound, and the engine stores `m_convergence` equal to
-`two_block_l_for_tv(rate, tv_tol, method = "theorem3") + 1L`. The added
-sweep covers the group-effect draw, which lags the population block
-$\gamma$ by one update.
+This vignette follows the code path of `rglmerb()` for non-Gaussian
+families (Poisson, binomial and Gamma). Core 29 gives the theory: the ridge
+model, the convergence bound, the certified run length from a start at the
+joint posterior mode, and the distance between the ridge and true
+posteriors. This vignette shows where each of those quantities is computed,
+in what order, and what the user sees.
 
-For a non-Gaussian family the same function, called with weights at the
-mode, is a local-Gaussian heuristic. The bounds below replace that
-heuristic. If each group log-likelihood has curvature at least
-$C_{i,\min}$, the sampler contracts at the exact rate
-$\rho^{\mathrm{G}}(C_{\min})$ of the Gaussian hierarchical model with
-those precisions. Corollary 5.1 turns a total-variation tolerance $\tau$
-into a sweep count $k$ for a start between the marginal mode of $\gamma$
-and its mean. The sampler then uses
+The guarantee `rglmerb()` gives is:
+
+- **Certified:** each of the $n$ independent chains is run for
+  $m=k+1$ sweeps, with $k$ chosen so that the law of the population draw is
+  within total variation `tv_tol` of the **ridge** posterior at weight
+  `rwt` (Core 29, Procedure 4.9 and Corollary 4.6). With the Monte Carlo
+  certificate on (the default), this holds with confidence `1 - mc_alpha`
+  over the certification draws.
+- **Estimated:** the draws carry importance weights $e^{\omega h}$ to the
+  **true** ($\omega=0$) posterior. Their total-variation distance from
+  uniform weights, effective sample size and Pareto $\hat k$ are reported.
+  This is a Monte Carlo estimate, not a bound.
+
+All population components must be `dNormal()`, so the between-group
+variances are known. Gaussian responses go to the `rlmerb()` engines
+(Core 27 and 28) and are not covered here.
+
+**Notation.** The code and the paper index dimensions differently. This
+table is the key to reading the code against Core 29.
+
+| Core 29 | Code | Meaning |
+|---|---|---|
+| $\gamma\in\mathbb R^p$ | `fixef`, `popef`; $p$ = `rate$dims$q` = `ridge$q` | population effects |
+| $\beta_i\in\mathbb R^q$, $i=1..J$ | `b`, `groupef`; $q$ = `p_re` = `ncol(D)` | group effects |
+| $\sum_iq_i$ | `sum_q` $=J\cdot$`ncol(D)` | total group-effect dimension |
+| $H_i$ | row $j$ of `design$W[[k]]` | population design |
+| $\Psi_i$ | $\mathrm{diag}(\tau^2_k)$ from `pfamily_list` | group prior covariance |
+| $P_0$ | `rate$P11`, `ridge$P0` | block-2 precision |
+| $K_i^{\mathrm{lo}}$ | diagonal block of `rate$P22` | block-1 curvature floor plus $\Psi_i^{-1}$ |
+| $C_i^Q$ | `mode_w$B_lik[[j]]`; Taylor `C` in `spec$ridge_taylor` | curvature at the mode |
+| $\omega$ | `rwt` | ridge weight |
+| $\rho^{\mathrm G}(\omega C^Q)$ | `ridge$lambda_star`, printed `lambda*_ridge` | ridge rate |
+| $\bar g$, $\|r\|_{P_0^{-1}}$, $G$, $D$, $k$ | `ridge$g_bar`, `ridge$r_norm`, `ridge$G`, `ridge$D`, `ridge$k` | Procedure 4.9 |
+| $h=-S=\sum_i(\ell_i-T_{m_i})$ | `ridge_weights$h` | ridge gap |
+
+## 2. Entry point and routing
+
+`rglmerb(n, design, pfamily_list, family, ...)` checks its arguments, then:
+
+1. **`simulate = FALSE`.** Returns the joint mode from `rglmerb_point()`. No
+   sweeps run and no random numbers are used.
+2. **`family = gaussian()`.** Runs the `rlmerb()` engines. `rwt` is checked
+   but not used.
+3. **Otherwise.** Stops unless every population component is `dNormal()`,
+   then calls `rGLMM_reg_known_vcov()` through the internal
+   `.lmebayes_run_glmm_engine()`. When the sample is back, it adds summaries
+   and, if the conditions in Section 3.10 hold, a top-up run.
+
+`rGLMM_reg_known_vcov()` checks the matrix inputs
+(`.rGLMM_validate_matrix_inputs()`, which also checks `rwt` with
+`.lmebayes_validate_rwt()` and resolves `rwt_lambda_max`). It then runs
+`.rGLMM_reg_run()` with the compiled sweep `.rGLMM_sweep_cpp()`. The work is
+done in `.rGLMM_reg_run_pipeline()`.
+
+Two defaults differ between the two entry points:
+
+| Argument | `rglmerb()` | `rGLMM_reg_known_vcov()` |
+|---|---|---|
+| `gradient`, `newton` | `TRUE`, `TRUE` (Monte Carlo certificate and Newton step) | `FALSE`, `FALSE` (a priori bound only) |
+| `topup` | `TRUE` | not available |
+
+## 3. The pipeline, stage by stage
+
+`.rGLMM_reg_run_pipeline()` runs the stages below in order. Stages A to G
+use no posterior draws, except the certification draws of stages D and E. They
+decide the start, the weight and the sweep count before the main run.
+
+| Stage | Function | Core 29 |
+|---|---|---|
+| A. Joint mode by ICM | `.two_block_icm_at_start()` | Procedure 4.9(1), Lemma F.1 |
+| B. Curvature at the mode, rate, and the weight actually used | `.rGLMM_rate_at_mode()`, `.rGLMM_apply_rwt_lambda_cap()` | Definition 2.10, Lemma 2.9, Corollary 4.4 |
+| C. A priori sweep count | `.rGLMM_ridge_sweep_bound()`, `.rGLMM_icm_offsets()`, `.rGLMM_k_prop56()` | Corollaries 4.7–4.8, Procedure 4.9 |
+| D. Monte Carlo certificate | `.rGLMM_mc_plan_M()`, `.rGLMM_mc_certificate()` | Proposition F.4 |
+| E. Newton step | `.rGLMM_mc_newton_step()` | Appendix F.5 |
+| F. Forecast of the importance-weight ESS | `.rGLMM_ess_forecast()` | Section 5 (reweighting) |
+| G. Timing run and cost check | `.rGLMM_timing_chains()`, `.rGLMM_timing_sweeps()`, `.rGLMM_confirm_long_run()` | — |
+| H. Main stage | `.rGLMM_certified_start()`, `.rGLMM_sample_main()`, `.rGLMM_sweep_cpp()` | ridge sampler, Section 1.2 |
+| I. Importance weights | `.two_block_ridge_gap()`, `.rGLMM_ridge_distance()` | Section 5 (reweighting) |
+| J. Top-up and pooling | `.lmebayes_rglmerb_auto_topup()`, `.lmebayes_topup_n()`, `.lmebayes_combine_draws()` | — |
+
+### 3.1 Stage A: the joint mode
+
+`.two_block_icm_at_start()` calls `glmerb_posterior_mode()`, which runs
+iterated conditional modes (ICM) until the largest change in the population
+effects, in posterior standard deviations, is below `icm_tol` (default
+`1e-6`), with at most `icm_maxit` iterations (default `200`; a warning is
+given if ICM has not converged by then). It then takes a final $\beta$-step
+(`.two_block_icm_beta_step()`), so that each group mode $\hat\beta_i$ is
+exact at the returned $\hat\gamma$, as Corollaries 4.7 and 4.8 require.
+It returns:
+
+- `start`: $\hat\gamma$, the start of every main-stage chain;
+- `b_start`: the group modes $\hat\beta_i$, which are also the ridge
+  reference points $m_i$ (the mode-centred ridge of Core 29, Section 2.2);
+- `residual`: the residual
+  $r=-\Lambda(\hat\gamma-\mu_\gamma)+\sum_iA_i^\top(\hat\beta_i-H_i\hat\gamma)$
+  of the $\gamma$-equation (`.two_block_icm_residual()`), which enters the
+  sweep count through $\|r\|_{P_0^{-1}}$.
+
+### 3.2 Stage B: curvature, rate and the weight used
+
+`two_block_mode_weights()` evaluates the observed-information weights of
+each group at $\hat\beta_i$, giving $C_i^Q=-\nabla^2\ell_i(\hat\beta_i)$
+(option `glmbayesCore.mode_weights`, default `"observed"`).
+`.rGLMM_rate_at_mode()` then calls `two_block_rate_from_pfamily_list()`
+twice:
+
+- with weights $C_i^Q$: the local-Gaussian rate at full curvature. It is
+  not used for the certified count. It sets the reference bounds in the
+  sweep-history plots and the uncertified fallback schedule of Section 5;
+- with weights $\omega C_i^Q$: $\lambda^*_{\mathrm{ridge}}=\rho^{\mathrm G}(\omega C^Q)$,
+  the rate of Core 29 with the floor of Lemma 2.9. Using
+  $\omega C^Q$ as the floor is valid for every family in the table of Core
+  29, Section 6, because their own floor is $0$; for the probit it is
+  conservative.
+
+**Raising the weight.** A very small $\omega$ can leave
+$\lambda^*_{\mathrm{ridge}}$ so close to $1$ that the run is impractical.
+`.rGLMM_apply_rwt_lambda_cap()` raises the weight when
+$\lambda^*_{\mathrm{ridge}}$ at the requested `rwt` exceeds the cap
+`rwt_lambda_max`:
+
+1. the cap is the argument `rwt_lambda_max`, or option
+   `glmbayesCore.rwt_lambda_max` (set to `0.99` when the package loads);
+   `NULL` for the option, or `NA` for the argument, turns the raise off;
+2. if $\lambda^*_{\mathrm{ridge}}(\texttt{rwt})\le$ cap, `rwt` is kept;
+3. otherwise the weight is the root of
+   $\lambda^*_{\mathrm{ridge}}(\omega)=$ cap on
+   $(\texttt{rwt},\texttt{rwt\_max})$, found by `uniroot()` on the log scale,
+   where `rwt_max` is option `glmbayesCore.rwt_max` (default `0.5`);
+4. if even `rwt_max` does not reach the cap, the weight is `rwt_max` and a
+   message says the cap was not reached.
+
+The weight is never lowered. Because $\rho^{\mathrm G}$ is non-increasing in
+the floor (Core 29, Procedure 5.4(3)), the root is unique. The fit records
+`rwt_requested` and `rwt` (the weight used).
+
+The same stage computes, for weights `1, 0.5, 0.1, 0.05, 0.01` and the
+weight used, $\lambda^*$ and the per-component **prior share** of the group
+effects: how much of each group effect's precision comes from the
+population prior rather than the likelihood. With `verbose = TRUE` this
+table is printed. A component with a large prior share at the weight used
+is the usual cause of a long run.
+
+### 3.3 Stage C: the a priori sweep count
+
+`.rGLMM_ridge_sweep_bound()` implements Procedure 4.9 for the ridge model at
+the weight used.
+
+1. **Rate.** $\rho=\lambda^*_{\mathrm{ridge}}$.
+2. **Offsets** (`.rGLMM_icm_offsets()`). For each group, $b_i$ is the
+   smallest admissible bound on the offset between the conditional mean and
+   mode at the ICM point (Core 29, Section 4.3; the bounds and the
+   constants $\theta_i$, $c_i$ and $L_i$ are defined in Core 29-S02,
+   Proposition F.3, and the family constants are derived in Core 29-S03):
+   - every family: $b_i=\sqrt q$ (Proposition F.2);
+   - binomial logit and probit, which satisfy UB and TD: also
+     $\theta_i\sqrt{c_iq}$ (Proposition F.3(a)) from the ridge ceiling
+     $(1-\omega)\bar w\,Z_i^\top Z_i+\omega C_i^Q+\Psi_i^{-1}$ with
+     $\bar w=\tfrac14$ (logit) or $1$ (probit), and $L_iq/2$
+     (Proposition F.3(b)) with $L_i=(1-\omega)\bar t\sum_j\|z_j\|^2_{(K_i^{\mathrm{lo}})^{-1}}\|z_j\|_{(C_i^Q+\Psi_i^{-1})^{-1}}$,
+     where $\bar t$ is the per-trial third-derivative constant
+     (`.rGLMM_td_constant()`: $1/(6\sqrt3)$ for logit, found numerically
+     for probit).
+
+   For the curvature-ratio bound the code uses the general form
+   $\theta_i\sqrt{c_iq}$, which bounds $\|\delta_i\|_{\bar M}$ and hence
+   $\|\delta_i\|_{K_i^{\mathrm{lo}}}$. For $q=1$ the scalar form
+   $(\kappa_{\mathrm{hi}}-\kappa_{\mathrm{lo}})/(\kappa_{\mathrm{hi}}+\kappa_{\mathrm{lo}})$
+   of Proposition F.3(a) is smaller by the factor $\sqrt{c_i}$, so the code's
+   offset is valid but conservative there.
+
+   The aggregate is $\bar g=\min(g_{\mathrm{cs}},g_{\mathrm{tri}})$, with
+   $g_{\mathrm{cs}}=(\rho\sum_ib_i^2)^{1/2}$ and
+   $g_{\mathrm{tri}}=\sum_i\|P_0^{-1/2}A_i^\top(K_i^{\mathrm{lo}})^{-1/2}\|\,b_i$
+   (Corollaries 4.7 and 4.8).
+3. **Starting constant** (`.rGLMM_k_prop56()`):
+   $G=(\|r\|_{P_0^{-1}}+\bar g)/\sqrt{1-\rho}$ and
+   $D=(G+\sqrt{G^2+4p})/(2\sqrt{1-\rho})$ (Lemma 4.5).
+4. **Sweep count** (`.rGLMM_k_from_D()`):
+   $k=\max\{1,\lceil\log(D/z_\tau)/\log(1/\rho)\rceil\}$ with
+   $z_\tau=2\Phi^{-1}((1+\tau)/2)$ and $\tau=$ `tv_tol` (Corollary 4.6), and
+   $m=k+1$.
+
+Option `glmbayesCore.offset_bound` selects the offsets: `"sharp"` (the
+default, as above), `"sqrtq"` (Proposition F.2 only, with $r=0$), or
+`"compare"` (use the sharp count and print both). The result is stored as
+`convergence_info$ridge`, with `lambda_star`, `q` ($=p$), `sum_q`, `G`, `D`,
+`k`, `m_convergence`, `g_bar`, `r_norm`, the per-group `b` and `P0`.
+
+### 3.4 Stage D: the Monte Carlo certificate
+
+With `gradient = TRUE` (the default in `rglmerb()`), the a priori bound is
+compared with the Monte Carlo certificate of Proposition F.4. It applies
+when the family is non-Gaussian, `tv_tol` is set, and the ridge count from
+stage C is finite.
+
+1. **Draws per group** (`.rGLMM_mc_plan_M()`). With `mc_target_pct` set
+   (default `0.01`), $M$ is chosen so that, when the true gradient is zero,
+   the certified count is at most `mc_target_pct` above its best case
+   $D=\sqrt{p/(1-\rho)}$, with probability about `1 - mc_alpha`. $M$ is
+   capped by option `glmbayesCore.mc_M_max` (default $10^6$). With
+   `mc_target_pct = NULL`, $M$ is option `glmbayesCore.mc_M` (default
+   $10{,}000$).
+2. **The batch** (`.rGLMM_mc_certificate()`). At the ICM point, draw $M$
+   exact samples from each group's **ridge** conditional with the envelope
+   sampler of Core 03 (`.rNormalGLM_cpp()`, one envelope per group), average
+   them to $\bar\beta_i$, and form
+   $\hat g=-\Lambda(\hat\gamma-\mu_\gamma)+\sum_iA_i^\top(\bar\beta_i-H_i\hat\gamma)$.
+3. **The bound.** With slack $\sqrt{p\rho/(\alpha M)}$,
+   $G=(\|\hat g\|_{P_0^{-1}}+\text{slack})/\sqrt{1-\rho}$, then $D$ and $m$
+   as in stage C. The count used is the smaller of the a priori count and
+   this one (`D_min`, `m_min`).
+
+The certificate is evaluated at a point fixed before its batch is drawn, so
+one batch is valid. It is stored in `convergence_info$ridge$mc`. When it is
+used, the a priori values are kept as `D_cor48`, `m_cor48` and `k_cor48`.
+
+### 3.5 Stage E: the Newton step
+
+With `newton = TRUE` (the default in `rglmerb()`, and it implies
+`gradient = TRUE`), the batch of stage D also gives the Monte Carlo
+covariance $\hat V=\sum_iA_i^\top\widehat{\mathrm{Cov}}_iA_i$ of the
+$\gamma$-score. `.rGLMM_mc_newton_step()`:
+
+1. forms the marginal Hessian $\hat H=P_0-\hat V$, with the eigenvalues of
+   $P_0^{-1/2}\hat HP_0^{-1/2}$ clamped to $[1-\rho,1]$, the range allowed by
+   Lemma A.7(2);
+2. computes the step $\Delta=\hat H^{-1}\hat g$, its length
+   $L=\|\Delta\|_{P_0}$ and its noise
+   $\sigma^2=\mathrm{tr}(P_0\hat H^{-1}\hat V\hat H^{-1})/M$;
+3. takes the step only when $L>\sqrt2\,\sigma$, shrunk by
+   $\max(0,1-\sigma^2/L^2)$ (option `glmbayesCore.mc_newton_shrink`,
+   default `TRUE`).
+
+The new point is certified with a **fresh** batch. It becomes the start only
+if its $D$ is smaller than the a priori $D$ at the ICM point; otherwise the
+chains start at the ICM point with the a priori count. A warning
+("Newton step undershot") is given if $\|\hat g\|$ at the new point is more
+than three times its noise level. Because the step is decided from the first
+batch and certified with the second, only one certificate is used and the
+confidence stays at `1 - mc_alpha`.
+
+### 3.6 Stage F: forecasting the importance-weight ESS
+
+From the same batch, `.rGLMM_ess_forecast()` predicts how much the final
+importance weights will cost. The log weights are $\omega h$ with
+$h=-S$. If $h$ is roughly normal with variance $\sigma^2$, the weights are
+lognormal, so
 
 \[
-m_{\mathrm{convergence}} = k + 1.
-\]
-
-For the logit and Poisson the global floor is $0$, and that rate falls
-toward $1$ as the prior on $\gamma$ weakens. A ridge modification, mixing
-each log-likelihood with its quadratic approximation at a weight
-$\omega$, restores a floor that does not depend on the prior. Theorem 6.4
-is then a bound on the distance from the modified sampler to the true
-posterior. $\Psi_i$ and $\Lambda$ are treated as fixed.
-
-## 1. Model, sampler, and assumptions
-
-### 1.1 Model
-
-For $\gamma\in\mathbb{R}^p$ and groups $i=1,\ldots,J$ with
-$\beta_i\in\mathbb{R}^q$,
-
-\[
-\gamma\sim\mathcal{N}_p(\mu_\gamma,\Lambda^{-1}),
+\mathrm{ESS}/n\approx e^{-\omega^2\sigma^2},
 \qquad
-\beta_i\mid\gamma\sim\mathcal{N}_q(H_i\gamma,\Psi_i),
-\qquad
-p(y_i\mid\beta_i)=e^{\ell_i(\beta_i)},
+\mathrm{TV}\approx\omega\sigma/\sqrt{2\pi}.
 \]
 
-with $H_i\in\mathbb{R}^{q\times p}$, $\Psi_i\succ 0$, and
-$\Lambda\succeq 0$. Write
+$\sigma^2=V_{\mathrm{within}}+V_{\mathrm{between}}$ by the law of total
+variance: $V_{\mathrm{within}}=\sum_i\widehat{\mathrm{Var}}(d_i)$ from the
+first $\min(M,2000)$ draws of each group (option
+`glmbayesCore.ess_forecast_M`), and $V_{\mathrm{between}}=b^\top\hat H^{-1}b$
+with $b=\sum_iA_i^\top\widehat{\mathrm{Cov}}(\beta_i,d_i)$. The forecast is
+stored as `convergence_info$ridge$ess_forecast`, with `n_for_ess`, the
+number of draws needed for an ESS of $n$.
+
+### 3.7 Stage G: timing and the cost check
+
+When the ridge count is finite, the pilot stage is only a **timing run**:
+about 1% of the chains (at least 10, `.rGLMM_timing_chains()`) for at most
+50 sweeps (`.rGLMM_timing_sweeps()`), started at the same point. Its draws
+are kept in `pilot$draws` for inspection but are not used. The measured cost
+per chain-sweep is scaled to $n\cdot m$ to estimate the main run.
+
+If that estimate exceeds five minutes, `.rGLMM_confirm_long_run()` names the
+components with a large prior share (stage B) and suggests a larger `rwt`.
+In an interactive session it asks before continuing; otherwise it continues.
+
+### 3.8 Stage H: the main stage
+
+`.rGLMM_certified_start()` returns the start that the count was certified
+for: the ICM point, or the Newton point when stage E chose it. It stops with
+an error if anything else has changed the start, since the count is valid
+only for its own start.
+
+`.rGLMM_sample_main()` then runs $n$ independent chains for $m$ sweeps each
+with the compiled sweep `.rGLMM_sweep_cpp()`. Each sweep updates block 1
+(all groups) and then block 2. The ridge is built once, by
+`.two_block_ridge_attach()`, and enters block 1 only, exactly as in Core 29,
+Section 2.2:
+
+- the group likelihood weights are multiplied by $1-\omega$, giving
+  $(1-\omega)\ell_i$;
+- the group prior precision becomes $\Psi_i^{-1}+\omega C_i^Q$, and its
+  mean is shifted by $\omega(\Psi_i^{-1}+\omega C_i^Q)^{-1}(C_i^Qm_i+\nabla\ell_i(m_i))$,
+  which adds $\omega T_{m_i}$.
+
+$C_i^Q$ is computed here by central differences of the score at $m_i$.
+Block 1 is drawn exactly by the envelope sampler. Block 2 is the Gaussian
+update, which the ridge does not change. Only the final state of each chain
+is kept.
+
+The ridge is applied for the Poisson, binomial and Gamma families, and
+requires `rwt < 1`.
+
+### 3.9 Stage I: importance weights to the true posterior
+
+For each chain's final group effects, `.two_block_ridge_gap()` computes
 
 \[
-A_i=\Psi_i^{-1}H_i,
-\qquad
-P_0=\Lambda+\sum_i H_i^{\top}\Psi_i^{-1}H_i,
+h=\sum_i\bigl[\ell_i(\beta_i)-T_{m_i}(\beta_i)\bigr]=-S(\beta),
 \]
 
-and assume $P_0\succ 0$.
-
-$P_0$ is the precision of $\gamma$ given all the group effects: the
-precision of the block-2 conditional. It is neither the prior precision
-$\Lambda$ nor the posterior precision of $\gamma$, and it does not depend
-on the data.
-
-### 1.2 Sampler
-
-One iteration from $\gamma$:
-
-1. **Block 1.** Draw
-   $\beta_i\sim f_i(\cdot\mid\gamma)\propto
-   e^{\ell_i(\beta)}\phi_q(\beta;H_i\gamma,\Psi_i)$, independently over $i$.
-2. **Block 2.** Draw
-   \[
-   \gamma'\sim\mathcal{N}_p\bigl(
-     P_0^{-1}(\Lambda\mu_\gamma+\textstyle\sum_i A_i^{\top}\beta_i),\;
-     P_0^{-1}\bigr).
-   \]
-
-$K$ denotes the kernel of the $\gamma$-chain and $\pi_\gamma$ the marginal
-posterior of $\gamma$. $K$ is reversible with respect to $\pi_\gamma$ and
-has a non-negative spectrum [@LiuWongKong1994].
-$\mathcal{L}(\gamma^{(k)})$ is the law after $k$ iterations from a fixed
-$\gamma^{(0)}$.
-
-### 1.3 Assumption
-
-**Assumption LC.** Each $\ell_i$ is concave on $\mathbb{R}^q$, with
-locally Lipschitz gradient, and
-
-\[
-C_{i,\min}\preceq -\nabla^2\ell_i(\beta)\preceq C_{i,\max}
-\]
-
-for almost every $\beta$, for symmetric
-$0\preceq C_{i,\min}\preceq C_{i,\max}$. The upper bound may be infinite.
-It is used only for lower bounds on the rate.
-
-Each group's likelihood carries at least the information of a Gaussian
-observation with precision $C_{i,\min}$, and at most that of one with
-precision $C_{i,\max}$.
-
-### 1.4 Rate quantities
-
-**Definition 2.1.** For a collection $C=(C_i)$ of positive semidefinite
-matrices,
-
-\[
-\tilde A(C)
-=P_0^{-1/2}
-\Bigl[\sum_i A_i^{\top}(C_i+\Psi_i^{-1})^{-1}A_i\Bigr]
-P_0^{-1/2},
-\qquad
-\rho^{\mathrm{G}}(C)=\lambda_{\max}\bigl(\tilde A(C)\bigr).
-\]
-
-$\rho^{\mathrm{G}}(C)$ is the exact $L^2$ convergence rate of the two-block
-sampler in the Gaussian hierarchical model with group-likelihood precision
-$C_i$. `two_block_rate()` computes this eigenvalue when
-$C_i$ is the Gaussian (or mode-weight) precision. Write
-
-\[
-\rho_{\mathrm{hi}}=\rho^{\mathrm{G}}(C_{\min}),
-\qquad
-\rho_{\mathrm{lo}}=\lambda_{\min}\bigl(\tilde A(C_{\max})\bigr),
-\]
-\[
-K_i^{\mathrm{lo}}=C_{i,\min}+\Psi_i^{-1},
-\qquad
-K_i^{\mathrm{hi}}=C_{i,\max}+\Psi_i^{-1}.
-\]
-
-For scalar $\gamma$ and $\beta_i$,
-
-\[
-\rho_{\mathrm{hi}}
-=\frac{1}{P_0}\sum_i\frac{H_i^2}{\Psi_i(1+c_{i,\min}\Psi_i)}.
-\]
-
-**Definition 2.2 (admissible reference set).** With $\bar\gamma$ and
-$\gamma^\star$ the mean and mode of $\pi_\gamma$,
-
-\[
-\mathcal{C}
-=\Bigl\{c:\ E_{\pi_\gamma}\|\tilde\gamma-c\|_{P_0}^2
-\le\frac{p}{1-\rho_{\mathrm{hi}}}\Bigr\}
-=\Bigl\{c:\ \|c-\bar\gamma\|_{P_0}^2
-\le\frac{p}{1-\rho_{\mathrm{hi}}}
--\operatorname{tr}\bigl(P_0\operatorname{Cov}_{\pi_\gamma}\bigr)\Bigr\}.
-\]
-
-It is a closed ellipsoid in the $P_0$-metric, centered at the posterior
-mean, and it contains the segment $[\gamma^\star,\bar\gamma]$
-(Lemma 3.8).
-
-**Notation.** $\|v\|_M=(v^{\top}Mv)^{1/2}$. $\preceq$ is the Loewner
-order. $\varphi$ and $\Phi$ are the standard normal density and
-distribution function.
-
-## 2. Lemmas
-
-**Lemma 3.1 (tilt representation).** With
-$V_i(\beta)=-\ell_i(\beta)+\tfrac12\beta^{\top}\Psi_i^{-1}\beta$,
-
-\[
-f_i(\beta\mid\gamma)\propto\exp\{\theta_i^{\top}\beta-V_i(\beta)\},
-\qquad
-\theta_i=A_i\gamma,
-\]
-
-and $K_i^{\mathrm{lo}}\preceq\nabla^2 V_i\preceq K_i^{\mathrm{hi}}$ almost
-everywhere.
-
-**Lemma 3.2 (covariance sandwich).**
-$(K_i^{\mathrm{hi}})^{-1}\preceq\operatorname{Cov}(\beta_i\mid\gamma)
-\preceq(K_i^{\mathrm{lo}})^{-1}$.
-
-*Proof.* The upper bound is Brascamp--Lieb. The lower bound is the
-Cramér--Rao inequality for the location family,
-$\operatorname{Cov}\succeq(E\nabla^2 V_i)^{-1}$, which holds because
-$\nabla V_i$ is locally Lipschitz.
-
-**Lemma 3.3 (drift and curvature of $\pi_\gamma$).** With
-$d(\gamma)=E[\gamma'\mid\gamma]$ and
-$R(\gamma)=\sum_i A_i^{\top}\operatorname{Cov}(\beta_i\mid\gamma)\,A_i$,
-
-\[
-\nabla d=P_0^{-1}R(\gamma),
-\qquad
--\nabla^2\log\pi_\gamma=P_0-R(\gamma),
-\qquad
-R_{\mathrm{lo}}\preceq R(\gamma)\preceq R_{\mathrm{hi}},
-\]
-
-where
-$R_{\mathrm{lo/hi}}=\sum_i A_i^{\top}(K_i^{\mathrm{hi/lo}})^{-1}A_i$.
-Consequently
-
-\[
--\nabla^2\log\pi_\gamma
-\succeq K_\gamma:=P_0-R_{\mathrm{hi}}
-\succeq(1-\rho_{\mathrm{hi}})P_0.
-\]
-
-*Proof.* For an exponential tilt, the derivative of the mean in $\theta$ is
-the covariance. Differentiating $\log\int e^{\ell_i}\phi$ twice in
-$\gamma$ gives the second identity. Then apply Lemma 3.2.
-
-**Lemma 3.4 (quantile Lipschitz bound).** If
-$g_s\propto e^{sw-U(w)}$ on $\mathbb{R}$ with $U''\ge\kappa>0$ in the
-sense of distributions, the $u$-quantile $w_u(s)$ satisfies
-$0\le\partial_s w_u\le 1/\kappa$.
-
-*Proof.* With $G(w)=\int_{-\infty}^{w}(\mu_s-t)g_s(t)\,dt$, one has
-$\partial_s w_u=G(w_u)/g_s(w_u)\ge 0$. Let $H=g_s/\kappa-G$. Then
-$H'=g_s\bigl(w-U'(w)/\kappa+s/\kappa-\mu_s\bigr)$, whose bracket is
-non-increasing, so $H'$ changes sign at most once, from positive to
-negative. Since $H(\pm\infty)=0$, one has $H\ge 0$.
-
-**Lemma 3.5 (one-dimensional projections).** If $X$ has density
-$\propto e^{\theta^{\top}x-V(x)}$ with $\nabla^2 V\succeq K\succ 0$ and
-$a\in\mathbb{R}^q$, then $a^{\top}X$ has a log-concave density with
-curvature at least $(a^{\top}K^{-1}a)^{-1}$. If $\theta=sa$, the law of
-$a^{\top}X$ is a one-parameter tilt in $s$ of a fixed base.
-
-*Proof.* Strong log-concavity passes to linear marginals with the
-projected constant [@SaumardWellner2014].
-
-**Lemma 3.6 (tilts in $W_2$).** In the setting of Lemma 3.5,
-
-\[
-\mathrm{KL}(\mu_\theta\|\mu_{\theta'})
-\le\tfrac12\|\theta-\theta'\|^2_{K^{-1}},
-\qquad
-W_{2,K}(\mu_\theta,\mu_{\theta'})\le\|\theta-\theta'\|_{K^{-1}}.
-\]
-
-*Proof.* The Kullback--Leibler divergence is the Bregman divergence of the
-log-partition function, whose Hessian is
-$\operatorname{Cov}\preceq K^{-1}$. The $W_2$ bound is Talagrand's
-inequality in the coordinates $K^{1/2}x$.
-
-**Lemma 3.7 (second moment about the mode).** If
-$-\nabla^2\log\pi\succeq K\succ 0$ on $\mathbb{R}^p$, with mode $x^\star$
-and mean $\bar x$, then $E\|X-x^\star\|_K^2\le p$ and
-$\operatorname{Cov}(X)\preceq K^{-1}$.
-
-*Proof.* Integration by parts gives
-$E[\nabla U(X)^{\top}(X-x^\star)]=p$, and
-$\nabla U(x)^{\top}(x-x^\star)\ge\|x-x^\star\|_K^2$. The covariance bound
-is Brascamp--Lieb.
-
-**Lemma 3.8 (the mode--mean segment is admissible).** Every
-$c\in[\gamma^\star,\bar\gamma]$ belongs to $\mathcal{C}$.
-
-*Proof.* Let $K=(1-\rho_{\mathrm{hi}})P_0$, which is valid by Lemma 3.3.
-For $c$ on the segment, $\|c-\bar\gamma\|_K\le\|\gamma^\star-\bar\gamma\|_K$,
-so
-
-\[
-E\|\tilde\gamma-c\|_K^2
-=\operatorname{tr}(K\operatorname{Cov})+\|c-\bar\gamma\|_K^2
-\le E\|\tilde\gamma-\gamma^\star\|_K^2
-\le p
-\]
-
-by Lemma 3.7. Divide by $1-\rho_{\mathrm{hi}}$.
-
-**Lemma 3.9 (Gaussian smoothing).**
-
-\[
-\bigl\|\mathcal{N}(\mu,P_0^{-1})-\mathcal{N}(\tilde\mu,P_0^{-1})\bigr\|_{\mathrm{TV}}
-=2\Phi\bigl(\tfrac12\|\mu-\tilde\mu\|_{P_0}\bigr)-1
-\le\frac{\|\mu-\tilde\mu\|_{P_0}}{\sqrt{2\pi}}.
-\]
-
-**Lemma 3.10 (spectral bound from contraction).** If
-$W_1(K(x,\cdot),K(y,\cdot))\le\rho\,\|x-y\|_{P_0}$ for all $x,y$, then the
-$L^2(\pi_\gamma)$ spectral radius $\rho_\star$ of $K$ on mean-zero
-functions satisfies $\rho_\star\le\rho$ [@Ollivier2009].
-
-## 3. Main theorem
-
-**Theorem 4.1.** Under Assumption LC:
-
-1. **Contraction.** There is a coupling of one iteration from $\gamma$ and
-   from $\tilde\gamma$ with
-   \[
-   E\|\gamma'-\tilde\gamma'\|_{P_0}^2
-   \le\rho_{\mathrm{hi}}^2\,\|\gamma-\tilde\gamma\|_{P_0}^2.
-   \]
-   If every $A_i$ has rank one, which holds automatically when $p=1$ or
-   $q=1$, the contraction is pathwise:
-   $\|\gamma'-\tilde\gamma'\|_{P_0}
-   \le\rho_{\mathrm{hi}}\|\gamma-\tilde\gamma\|_{P_0}$.
-2. **Total variation.** For every $k\ge 1$ and every $c\in\mathcal{C}$,
-   \[
-   \bigl\|\mathcal{L}(\gamma^{(k)})-\pi_\gamma\bigr\|_{\mathrm{TV}}
-   \le
-   \frac{\rho_{\mathrm{hi}}^{\,k}}{\sqrt{2\pi}}
-   \Bigl(
-     \|\gamma^{(0)}-c\|_{P_0}
-     +\sqrt{\frac{p}{1-\rho_{\mathrm{hi}}}}
-   \Bigr),
-   \]
-   and the same bound holds for the joint law of
-   $(\gamma^{(k)},\beta^{(k+1)})$. In bounded form the right-hand side may
-   be replaced by $2\Phi(\tfrac12\rho_{\mathrm{hi}}^k D)-1$, with $D$ the
-   term in parentheses.
-3. **Rate sandwich.** $\rho_{\mathrm{lo}}\le\rho_\star\le\rho_{\mathrm{hi}}$.
-   The lower bound requires $C_{i,\max}$ finite.
-
-*Proof of 1.* Write $\Delta\gamma=\gamma-\tilde\gamma$.
-
-- If $A_i=a_i v_i^{\top}$ has rank one, the tilt is along $a_i$ with
-  parameter $s_i=v_i^{\top}\gamma$ (Lemma 3.1). Draw $w_i=a_i^{\top}\beta_i$
-  by inversion with a common uniform, and $\beta_i$ given $w_i$ with common
-  randomness. By Lemmas 3.4 and 3.5,
-  $w_i-\tilde w_i=D_i v_i^{\top}\Delta\gamma$ with
-  $0\le D_i\le a_i^{\top}(K_i^{\mathrm{lo}})^{-1}a_i$.
-- For any other $A_i$, use a $W_{2,K_i^{\mathrm{lo}}}$-optimal coupling.
-  By Lemma 3.6,
-  $E\|\Delta\beta_i\|_{K_i^{\mathrm{lo}}}^2
-  \le\|A_i\Delta\gamma\|_{(K_i^{\mathrm{lo}})^{-1}}^2$.
-  The rank-one coupling satisfies the same inequality pathwise.
-
-Block 2 uses common normal noise, so
-
-\[
-P_0^{1/2}(\gamma'-\tilde\gamma')
-=\sum_i P_0^{-1/2}A_i^{\top}\Delta\beta_i
-=Bv,
-\]
-
-with $v=\bigl((K_i^{\mathrm{lo}})^{1/2}\Delta\beta_i\bigr)_i$ and
-$B=\bigl[P_0^{-1/2}A_i^{\top}(K_i^{\mathrm{lo}})^{-1/2}\bigr]_i$.
-Since $BB^{\top}=\tilde A(C_{\min})$, pathwise
-$\|Bv\|^2\le\rho_{\mathrm{hi}}\|v\|^2$. Taking expectations,
-
-\[
-E\|\gamma'-\tilde\gamma'\|_{P_0}^2
-\le\rho_{\mathrm{hi}}\sum_i\|A_i\Delta\gamma\|_{(K_i^{\mathrm{lo}})^{-1}}^2
-=\rho_{\mathrm{hi}}\,\Delta\gamma^{\top} R_{\mathrm{hi}}\Delta\gamma
-\le\rho_{\mathrm{hi}}^2\|\Delta\gamma\|_{P_0}^2.
-\]
-
-If every $A_i$ has rank one,
-$P_0^{1/2}(\gamma'-\tilde\gamma')$ is a symmetric matrix between $0$ and
-$\tilde A(C_{\min})$ applied to $P_0^{1/2}\Delta\gamma$. That is the
-pathwise bound.
-
-*Proof of 2.* Couple the chain with a stationary copy, using the coupling
-of part 1 at each step and common noise in the final $\gamma$-update.
-
-1. By convexity of total variation and Lemma 3.9,
-   $\|\mathcal{L}(\gamma^{(k)})-\pi_\gamma\|_{\mathrm{TV}}
-   \le E\|\gamma^{(k)}-\tilde\gamma^{(k)}\|_{P_0}/\sqrt{2\pi}$.
-2. Iterating part 1,
-   $E\|\gamma^{(k)}-\tilde\gamma^{(k)}\|_{P_0}
-   \le\rho_{\mathrm{hi}}^k
-   \bigl(E\|\gamma^{(0)}-\tilde\gamma^{(0)}\|_{P_0}^2\bigr)^{1/2}$.
-3. By Minkowski's inequality and $c\in\mathcal{C}$,
-   $\bigl(E\|\gamma^{(0)}-\tilde\gamma^{(0)}\|_{P_0}^2\bigr)^{1/2}
-   \le\|\gamma^{(0)}-c\|_{P_0}+\sqrt{p/(1-\rho_{\mathrm{hi}})}$.
-
-The bounded form uses Jensen's inequality for the concave map
-$x\mapsto 2\Phi(x/2)-1$. The joint statement holds because
-$\beta^{(k+1)}$ is drawn from the same conditional in both chains.
-
-*Proof of 3.* For the upper bound, $W_1\le W_2$, so part 1 and Lemma 3.10
-apply. For the lower bound, take $f$ linear. Summing the coordinate
-autocorrelations of $x=P_0^{1/2}\gamma$, Lemma 3.3 gives
-
-\[
-\tfrac12 E\bigl[(X-X')^{\top}(\tilde d(X)-\tilde d(X'))\bigr]
-\ge\rho_{\mathrm{lo}}\,\operatorname{tr}\operatorname{Cov}(X).
-\]
-
-Parts 1 and 3 compare rates. $\rho^{\mathrm{G}}$ is the exact rate of a
-Gaussian model, so the true sampler's contraction and its $L^2$ rate sit
-between exact Gaussian rates. Part 2 is a bound that uses a Gaussian rate.
-It is not a comparison with the Gaussian sampler's actual distance from
-stationarity. It decays like $\rho^k$. The exact Gaussian analysis decays
-like $a^{2k}$ from the center [@Nygren2020].
-
-No small set is required. The contraction holds for every pair of states,
-because the curvature floor $C_{i,\min}+\Psi_i^{-1}$ is uniform, and the
-Gaussian final step plays the role a minorization plays in a
-drift--minorization argument [@Rosenthal1995; @RobertsRosenthal2002;
-@MadrasSezer2010]. The set $\mathcal{C}$ is not a small set. It only
-bounds the expected distance from the start to a stationary draw.
-
-## 4. Corollaries
-
-**Corollary 5.1 (start in the admissible set).**
-
-1. For any start, Theorem 4.1(2) holds with $\|\gamma^{(0)}-c\|_{P_0}$
-   replaced by the $P_0$-distance from $\gamma^{(0)}$ to $\mathcal{C}$.
-2. If $\gamma^{(0)}\in\mathcal{C}$, in particular if the chain starts at
-   the posterior mode, the posterior mean, or any point between them,
-   \[
-   \bigl\|\mathcal{L}(\gamma^{(k)})-\pi_\gamma\bigr\|_{\mathrm{TV}}
-   \le
-   \rho_{\mathrm{hi}}^{\,k}
-   \sqrt{\frac{p}{2\pi(1-\rho_{\mathrm{hi}})}}
-   \qquad(k\ge 1).
-   \]
-3. From such a start the total variation is at most $\tau$ once
-   \[
-   k\ge\max\Biggl\{1,\;
-   \Biggl\lceil
-   \frac{\log\bigl(\sqrt{p/(1-\rho_{\mathrm{hi}})}\,/\,z_\tau\bigr)}
-        {\log(1/\rho_{\mathrm{hi}})}
-   \Biggr\rceil
-   \Biggr\},
-   \qquad
-   z_\tau=2\,\Phi^{-1}\bigl((1+\tau)/2\bigr).
-   \]
-
-*Proof.* Minimize over $c\in\mathcal{C}$, and use Lemma 3.8 together with
-the bounded form of Theorem 4.1(2).
-
-The value of this bound is the same for every start in $\mathcal{C}$.
-That is the worst-case spread $p/(1-\rho_{\mathrm{hi}})$ used in the
-bound, not a property of the chain. The sharper quantity
-$E\|\gamma^{(0)}-\tilde\gamma\|_{P_0}$ is smaller at the posterior mean
-than at the mode when $\pi_\gamma$ is skewed.
-
-The Gaussian engines store `m_convergence = k + 1`. The same rule applies
-here. Corollary 5.1 certifies $\gamma^{(k)}$ and the following group-effect
-draw $\beta^{(k+1)}$. One sweep updates block 1 and then block 2, so the
-stored group effect from those $k$ sweeps was drawn before the certified
-$\gamma$.
-
-**Corollary 5.2 (a proper prior gives a rate below one).** Since
-$C_{i,\min}\succeq 0$,
-
-\[
-\rho_{\mathrm{hi}}
-\le\rho^{\mathrm{G}}(0)
-=1-\lambda_{\min}\bigl(P_0^{-1/2}\Lambda P_0^{-1/2}\bigr).
-\]
-
-This is strictly below $1$ whenever $\Lambda\succ 0$, for every
-hierarchical model with log-concave group likelihoods. For scalar
-$\gamma$, $\rho^{\mathrm{G}}(0)=1-\Lambda/P_0$.
-
-**Corollary 5.3 (zero curvature floor).** If the curvature of $\ell_i$
-tends to $0$ in some direction, then $C_{i,\min}=0$ is the best global
-floor, and Theorem 4.1 gives only the prior-only rate
-$\rho^{\mathrm{G}}(0)$. That rate is close to $1$ when the prior on
-$\gamma$ is weak.
-
-## 5. Ridge modification
-
-### 5.1 A floor that does not depend on the prior
-
-**Proposition 6.1.** For $\omega\in(0,1]$ and reference points $m_i$, let
-
-\[
-\ell_i^{\omega}(\beta)=(1-\omega)\,\ell_i(\beta)+\omega\, T_{m_i}(\beta),
-\]
-
-where $T_{m_i}$ is the second-order Taylor polynomial of $\ell_i$ at
-$m_i$, and $C_i^Q=-\nabla^2\ell_i(m_i)$. Then $\ell_i^{\omega}$ satisfies
-Assumption LC with
-
-\[
-C^{\omega}_{i,\min}
-=(1-\omega)C_{i,\min}+\omega C_i^Q
-\succeq\omega C_i^Q,
-\qquad
-C^{\omega}_{i,\max}
-=(1-\omega)C_{i,\max}+\omega C_i^Q.
-\]
-
-Theorem 4.1 applies to the modified model with rate at most
-$\rho^{\mathrm{G}}(\omega C^Q)$.
-
-A natural choice of $m_i$ is the mode of $\beta_i$ given
-$\eta_i=H_i\gamma^\star$, with $\gamma^\star$ a mode of $\pi_\gamma$.
-
-For scalar $\gamma$ and $\beta_i$, as $\Lambda\to 0$,
-
-\[
-\rho^{\mathrm{G}}(\omega C^Q)
-\to
-\frac{\sum_i (H_i^2/\Psi_i)\,(1+\omega c_i^Q\Psi_i)^{-1}}
-     {\sum_i H_i^2/\Psi_i}
-\le
-\max_i\frac{1}{1+\omega c_i^Q\Psi_i}
-<1.
-\]
-
-For small $\omega$,
-
-\[
-1-\rho^{\mathrm{G}}(\omega C^Q)
-\approx
-\frac{\Lambda+\omega\sum_i H_i^2 c_i^Q}{P_0}.
-\]
-
-The ridge acts like adding prior precision equal to a fraction $\omega$ of
-the data's information about $\gamma$, evaluated at the reference points.
-Unlike $\Lambda$, it remains when the prior on $\gamma$ is flat.
-
-The conditional $e^{\ell_i^\omega}\phi$ is log-concave, so block 1 can be
-drawn by the likelihood-subgradient accept--reject sampler
-[@Nygren2006].
-
-### 5.2 Distance between the true and modified posteriors
-
-Let $d_i=T_{m_i}-\ell_i$ and $S(\beta)=\sum_i d_i(\beta_i)$. Then
-
-\[
-\pi^{\omega}(\gamma,\beta)\propto\pi(\gamma,\beta)\,e^{\omega S(\beta)},
-\qquad
-\pi^{\omega}_\gamma(\gamma)\propto\pi_\gamma(\gamma)\,E_\pi[e^{\omega S}\mid\gamma].
-\]
-
-**Proposition 6.2.** If $E_\pi e^{\omega_0 S}<\infty$ for some $\omega_0>0$,
-then as $\omega\to 0$
-
-\[
-\|\pi-\pi^{\omega}\|_{\mathrm{TV}}
-=\tfrac{\omega}{2}E_\pi|S-E_\pi S|+O(\omega^2),
-\]
-\[
-\|\pi_\gamma-\pi^{\omega}_\gamma\|_{\mathrm{TV}}
-=\tfrac{\omega}{2}E_\pi\bigl|E_\pi[S\mid\gamma]-E_\pi S\bigr|+O(\omega^2).
-\]
-
-*Proof.* Expand $e^{\omega S}/E_\pi e^{\omega S}$ to first order in
-$L^1(\pi)$.
-
-**Proposition 6.3.** Let
-$\Lambda_S(\omega)=\log E_\pi e^{\omega(S-E_\pi S)}$. Then
-$\|\pi_\gamma-\pi^{\omega}_\gamma\|_{\mathrm{TV}}
-\le\|\pi-\pi^{\omega}\|_{\mathrm{TV}}$, and:
-
-(a) In general,
-
-\[
-\|\pi-\pi^{\omega}\|_{\mathrm{TV}}
-\le
-\frac{\omega}{2}
-\Bigl(\operatorname{Var}_\pi S+(\Lambda_S(\omega)/\omega)^2\Bigr)^{1/2}
-\Bigl(1+E_\pi e^{2\omega(S-E_\pi S)}\Bigr)^{1/2}.
-\]
-
-(b) If $S\le M$, with $\Delta=M-E_\pi S$,
-
-\[
-\|\pi-\pi^{\omega}\|_{\mathrm{TV}}
-\le
-\frac{\omega}{2}e^{\omega\Delta}
-\Bigl(
-  E_\pi|S-E_\pi S|
-  +\frac{\omega}{2}e^{\omega\Delta}\operatorname{Var}_\pi S
-\Bigr).
-\]
-
-*Proof.* Write the distance as
-$\tfrac12 E_\pi|e^{\omega(S-c)}-1|$ with
-$c=\omega^{-1}\log E_\pi e^{\omega S}\ge E_\pi S$. Use
-$|e^x-1|\le|x|e^{x^+}$ and Cauchy--Schwarz for (a). For (b), use
-$\omega(S-c)\le\omega\Delta$ and $e^x\le 1+x+\tfrac12 x^2 e^{x^+}$.
-
-**Theorem 6.4 (end-to-end bound).** For the sampler targeting
-$\pi^{\omega}$, with exact block-1 draws and a start in the admissible set
-of the modified model,
-
-\[
-\bigl\|\mathcal{L}^{\omega}(\gamma^{(k)})-\pi_\gamma\bigr\|_{\mathrm{TV}}
-\le
-\rho^{\mathrm{G}}(\omega C^Q)^{\,k}
-\sqrt{\frac{p}{2\pi\bigl(1-\rho^{\mathrm{G}}(\omega C^Q)\bigr)}}
-+\|\pi_\gamma-\pi^{\omega}_\gamma\|_{\mathrm{TV}}.
-\]
-
-*Proof.* The triangle inequality, Corollary 5.1 for the modified model,
-and Proposition 6.3.
-
-The first term decreases in $\omega$ and the second increases, about
-linearly. The sum bounds the distance to the true posterior. Since
-$\pi\propto\pi^{\omega}e^{-\omega S}$, draws from the modified sampler can
-be reweighted by $e^{-\omega S}$ to estimate true-posterior expectations.
-
-## 6. Families
-
-### 6.1 Binomial logit
-
-For $\ell_i(\beta)=y_i\beta-n_i\log(1+e^{\beta})$,
-$-\ell_i''=n_i w(\beta)\in(0,n_i/4]$, with $w=p(1-p)$.
-
-The global floor is $0$, so Corollary 5.3 applies. The upper bound
-$n_i/4$ gives $\rho_\star\ge\rho^{\mathrm{G}}(n/4)$: no logit hierarchical
-model mixes faster than the Gaussian model with group precisions $n_i/4$.
-
-The difference $d_i=T_{m_i}-\ell_i$ is bounded above. The tangent quadratic
-exceeds $\ell_i$ only on a bounded interval, and $d_i\to-\infty$
-quadratically. Proposition 6.3(b) applies, with $M$ from a one-dimensional
-maximization.
-
-### 6.2 Poisson
-
-For $\ell_i(\beta)=y_i\beta-n_i e^{\beta}$,
-$-\ell_i''=n_i e^{\beta}\in(0,\infty)$.
-
-The global floor is $0$, and there is no finite upper bound, so the lower
-end of the rate sandwich is not available globally. The difference $d_i$
-is unbounded above, but $E_\pi e^{2\omega S}<\infty$ for $\omega<1/2$.
-Propositions 6.2 and 6.3(a) apply.
+so that $\pi\propto\pi^\omega e^{\omega h}$ (Core 29, Section 5).
+`.rGLMM_ridge_distance()` turns these into:
+
+| Field of `ridge_weights` | Contents |
+|---|---|
+| `h`, `log_weights` | the gap and $\omega h$ |
+| `weights` | normalized weights $W_i\propto e^{\omega h_i}$ |
+| `psis_log_weights` | Pareto-smoothed log weights from `loo::psis()` |
+| `tv` | $\tfrac12\sum_i\lvert W_i-1/n\rvert$, the estimated distance between the ridge and true posteriors |
+| `ess` | $1/\sum_iW_i^2$ |
+| `k_hat` | the Pareto shape estimate |
+
+The message `[ridge] distance to the rwt = 0 posterior: TV ~ ... (ESS ... of n, Pareto k ...)`
+reports these. A Pareto $\hat k$ between 0.5 and 0.7 is flagged as noisy,
+and $\hat k\ge0.7$ gives a warning to rerun with a smaller `rwt`
+[@VehtariEtAl2024].
+
+Entry $i$ of the weights goes with row $i$ of each `popef` matrix and with
+the `groupef` rows where `draw == i`. To estimate true-posterior
+expectations, use the weighted draws.
+
+### 3.10 Stage J: top-up
+
+The Monte Carlo certificate and the Newton step make the sweep count
+cheaper, and the importance weights cost effective sample size. When
+`topup = TRUE`, `newton = TRUE` and the fit has ridge weights,
+`.lmebayes_rglmerb_auto_topup()` adds the smallest further run for which the
+ESS of the pooled weights reaches $n$ with probability at least $0.95$.
+`.lmebayes_topup_n()` finds that size from the weights of the main run by
+the delta method, allowing for the Monte Carlo error in their mean and
+variance. The extra chains use the same start, sweep count and weight, so
+they target the same distribution. The two runs are pooled by
+`.lmebayes_combine_draws()`, and the weights are rebuilt from the pooled
+gaps. The record is in `convergence$topup` (`n_main`, `n_topup`,
+`target_ess`, `prob`, `ess_main`, `ess_pooled`). No top-up runs when the main
+run already reaches the target.
+
+## 4. Dataflow
+
+| Quantity | Computed in | Used in |
+|---|---|---|
+| $\hat\gamma$, $\hat\beta$, $r$ | A | B, C, D, H |
+| $C_i^Q$ | B (mode weights), H (finite differences) | rate; ridge prior in block 1 |
+| weight used $\omega$ | B | C–J |
+| $\rho$, $P_0$ | B, C | C–F, sweep-history bounds |
+| $D$, $k$, $m$ | C, possibly lowered in D–E | H, top-up |
+| start | A, possibly moved in E | H, top-up |
+| $\hat V$, gap moments | D, E | E, F |
+| $h$ | I | weights, top-up planning |
+
+## 5. Relation to the theory
+
+The implementation follows Core 29 with these choices and limits.
+
+- **Mode-centred ridge.** The reference points are the ICM group modes, so
+  the ICM point is the joint mode of both the original and the ridge model,
+  and one start serves both.
+- **Floor.** The floor used is $\omega C^Q$, the floor of Lemma 2.9 when the
+  likelihood's own floor is $0$.
+- **The sweep count is certified for the ridge posterior.** The distance to
+  the true posterior is estimated by importance weighting, not bounded.
+- **The weight is chosen by a rate cap, not by Procedure 5.4.** The package
+  does not run the calibration of Core 29, Procedure 5.4. It keeps the
+  requested weight unless the rate exceeds the cap, and then reweights all
+  draws to $\omega=0$. The top-up compensates for the loss of ESS.
+- **Variance components are fixed.** All population components must be
+  `dNormal()`. Estimated between-group variances are not covered by Core 29
+  and are not available here.
+- **Offsets and prior weights.** `offset` and `weights` are recorded on the
+  fit but not yet used by the ICM or the sweeps, which assume a zero offset
+  and unit weights.
+- **Uncertifiable runs.** If the ridge count is not finite (for example
+  $\rho\ge1$), the engine falls back to the local-Gaussian pilot schedule of
+  Core 25, which is not certified.
+
+## 6. Settings and diagnostics
+
+### 6.1 Arguments
+
+| Argument | Default (`rglmerb()`) | Effect |
+|---|---|---|
+| `tv_tol` | `0.01` | $\tau$ in the sweep count |
+| `rwt` | `0.01` | requested ridge weight, in $(0,1)$ for the ridge families |
+| `rwt_lambda_max` | `NULL` (option) | cap on $\lambda^*_{\mathrm{ridge}}$; `NA` keeps `rwt` |
+| `gradient` | `TRUE` | Monte Carlo certificate (stage D) |
+| `newton` | `TRUE` | Newton step (stage E); implies `gradient` |
+| `mc_alpha` | `0.05` | confidence `1 - mc_alpha` of the certificate |
+| `mc_target_pct` | `0.01` | target excess over the best case when planning $M$ |
+| `topup` | `TRUE` | top-up to an ESS of $n$ (stage J) |
+
+### 6.2 Options
+
+| Option | Default | Effect |
+|---|---|---|
+| `glmbayesCore.rwt_lambda_max` | `0.99` | cap on $\lambda^*_{\mathrm{ridge}}$; `NULL` turns the raise off |
+| `glmbayesCore.rwt_max` | `0.5` | largest weight the cap may raise to |
+| `glmbayesCore.offset_bound` | `"sharp"` | `"sharp"`, `"sqrtq"` or `"compare"` (stage C) |
+| `glmbayesCore.mc_certificate` | `"off"` | `"use"` or `"compare"`; `gradient = TRUE` forces `"use"` |
+| `glmbayesCore.mc_M` | `10000` | draws per group when `mc_target_pct` is `NULL` |
+| `glmbayesCore.mc_M_max` | `1e6` | cap on planned draws per group |
+| `glmbayesCore.mc_newton` | `FALSE` | turn on the Newton step without the argument |
+| `glmbayesCore.mc_newton_shrink` | `TRUE` | shrink the Newton step by its noise |
+| `glmbayesCore.ess_forecast_M` | `2000` | draws per group for the ESS forecast |
+| `glmbayesCore.mode_weights` | `"observed"` | curvature at the mode; `"compare"` also prints the Fisher-weight rate |
+| `glmbayesCore.plan_detail` | `FALSE` | print the detailed plan (certificate, Newton step, forecast) |
+
+### 6.3 Messages
+
+With `verbose = TRUE` the run prints, in order: the ICM table; a
+`[plan]` block with the weight used, $\lambda^*_{\mathrm{ridge}}$, the
+prior-share table and the sweep count with its source (a priori, Monte Carlo
+at the ICM point, or Monte Carlo at the Newton point); the timing estimate;
+the `[ridge]` line of stage I; and, when one runs, a `[topup]` line.
+
+| Message or warning | Meaning |
+|---|---|
+| cap not reached (`glmbayesCore.rwt_max`) | even the largest allowed weight leaves $\lambda^*_{\mathrm{ridge}}$ above the cap |
+| Estimated main run exceeds 5 minutes | stage G; a larger `rwt`, or simplifying the flagged random effects, shortens it |
+| Newton step undershot | the gradient at the Newton point is still well above its noise level |
+| Pareto k ... is unreliable | $\hat k\ge0.7$; the importance weights cannot be trusted at this `rwt` |
+| main-stage start differs from the ICM point | the certified start was changed; the count is not valid |
 
 ## 7. Example
 
-Logit, $J=20$ groups, $n_i=10$, $H_i$ evenly spaced on $[-1,1]$,
-$\Psi_i=0.5$, $\Lambda=0.01$, so $P_0=14.75$. The counts are simulated
-from $\gamma=0.6$ and $\beta_i=0.6 H_i+e_i$ with
-$e_i\sim\mathcal{N}(0,0.5)$:
+The book-banning data from **bayesrules** [@JohnsonLauEtAl2022] record whether a
+challenged book was removed. The model has a random intercept and a random
+`violent` slope by state. The example keeps the eight largest states so it
+runs quickly, and turns the Monte Carlo certificate off so that the sweep
+count is the a priori bound of stage C.
 
-```{r y-example}
-y <- c(10, 3, 4, 2, 5, 4, 1, 5, 1, 9,
-        6, 3, 6, 7, 3, 5, 8, 5, 7, 7)
+```{r example-setup, eval = run_example}
+data(book_banning, package = "bayesrules")
+dat <- book_banning[, c("state", "removed", "violent")]
+dat <- dat[stats::complete.cases(dat), ]
+dat$removed_i <- as.integer(dat$removed == 1L | dat$removed == "1")
+dat$violent_i <- as.integer(
+  dat$violent == TRUE | dat$violent == 1L | dat$violent == "TRUE"
+)
+dat$state <- factor(dat$state)
+keep <- names(sort(table(dat$state), decreasing = TRUE))[seq_len(8L)]
+dat <- droplevels(subset(dat, state %in% keep))
+
+form <- removed_i ~ violent_i + (1 + violent_i || state)
+design <- model_setup(form, data = dat, family = binomial())
+ps <- Prior_Setup_GLMM(form, data = dat, family = binomial(), pop.pwt = 0.01)
 ```
 
-The ridge reference points $m_i$ are the modes of $\beta_i$ given
-$\eta_i=0.445 H_i$, and $c_i^Q=10\,w(m_i)$ lies in $[1.96, 2.50]$. Starts
-are in $\mathcal{C}$ and $\tau=0.01$. The marginal total-variation
-distances below were computed by quadrature for this design.
-
-| model | rate, $\Lambda=0.01$ | iterations | rate, $\Lambda=0$ | iterations | marginal TV |
-|-------|----------------------|------------|-------------------|------------|-------------|
-| true logit ($C_{\min}=0$) | 0.9993 | 10813 | 1 | none | 0 |
-| ridge $\omega=0.01$ | 0.98810 | 494 | 0.98877 | 526 | $3.1\times 10^{-4}$ |
-| ridge $\omega=0.05$ | 0.94565 | 93 | 0.94629 | 94 | $1.6\times 10^{-3}$ |
-| ridge $\omega=0.10$ | 0.8975 | 45 | 0.8981 | 45 | $3.1\times 10^{-3}$ |
-
-Corollary 5.1, evaluated at $P_0=14.75$ and $\Lambda=0.01$ for the logit
-floor, and at the three ridge rates:
-
-```{r run-length}
-k_for <- function(rho, tau = 0.01, p = 1) {
-  z_tau <- 2 * qnorm((1 + tau) / 2)
-  D <- sqrt(p / (1 - rho))
-  max(1L, as.integer(ceiling(log(D / z_tau) / log(1 / rho))))
-}
-data.frame(
-  model = c("logit floor 0", "omega = 0.01", "omega = 0.05", "omega = 0.10"),
-  rho = c(1 - 0.01 / 14.75, 0.98810, 0.94565, 0.8975),
-  k = c(
-    k_for(1 - 0.01 / 14.75),
-    k_for(0.98810),
-    k_for(0.94565),
-    k_for(0.8975)
-  )
+```{r example-fit, eval = run_example}
+set.seed(1)
+fit <- rglmerb(
+  n            = 200L,
+  design       = design,
+  pfamily_list = pfamily_list(ps),
+  family       = binomial(),
+  verbose      = FALSE,
+  progbar      = FALSE,
+  gradient     = FALSE,
+  newton       = FALSE
 )
 ```
 
-The iteration column of the table is the count reported for this design.
-The chunk evaluates Corollary 5.1 directly. At the unrounded prior-only
-rate $1-\Lambda/P_0$ that is $10815$ sweeps, and at the listed ridge
-rates $493$, $93$, and $45$. The gaps are rounding of $\rho$.
+The weight used, the ridge rate and the quantities of Procedure 4.9:
 
-The first-order prediction of Proposition 6.2 matches those marginal
-distances to within about one percent. For $\omega=0.01$ the sampler's
-contribution at $k=494$ is already far smaller than the posterior
-discrepancy $3.1\times 10^{-4}$, so Theorem 6.4 is then limited by the
-ridge bias rather than by mixing.
+```{r example-ridge, eval = run_example}
+c(rwt_requested = fit$rwt_requested, rwt = fit$rwt)
+r <- fit$convergence$ridge
+unlist(r[c("lambda_star", "q", "sum_q", "r_norm", "g_bar", "G", "D", "k",
+           "m_convergence")])
+```
 
-## 8. Open problems
+The importance weights to the true posterior, and the weighted posterior
+means of the population effects next to the unweighted ones:
 
-1. **Comparison of distances.** The natural strengthening of Theorem 4.1
-   is that the true sampler's total variation is at most the Gaussian
-   sampler's, for precisions $C_{\min}$ and a matched start. That would
-   let the $a^{2k}$ formulas of @Nygren2020 be used directly. It is not
-   established.
-2. **Decay from the center.** The coupling bound does not keep the
-   variance-deficit structure that gives $a^{2k}$ decay in the Gaussian
-   case. That is why `two_block_l_for_tv(method = "theorem3")` can certify
-   a smaller sweep count than Corollary 5.1 when the likelihood is
-   Gaussian and the two rates coincide.
-3. **Local floors.** For GLMs the curvature is positive where the
-   posterior mass is and tends to $0$ in the tails. A bound that uses a
-   floor on a region of high posterior probability, with control of the
-   chance of leaving it, would avoid both the prior-only rate and the
-   ridge bias. Piecewise-quadratic approximations of the likelihood are
-   one device for this. That construction is reserved for Core 31.
-4. **Directional rates** for $p\ge 2$ when the rate matrices do not share
-   eigenvectors.
-5. **Random variance components** $\Psi_i$ and $\Lambda$. The sweep count
-   above treats both as fixed.
-6. **Tighter bias bounds** for the ridge, without moments of $S$ under the
-   true posterior.
+```{r example-weights, eval = run_example}
+rw <- fit$ridge_weights
+c(tv = rw$tv, ess = rw$ess, n = rw$n, k_hat = rw$k_hat)
+w <- rw$weights
+rbind(
+  ridge    = unlist(lapply(fit$popef, colMeans)),
+  weighted = unlist(lapply(fit$popef, function(M) colSums(M * w)))
+)
+```
+
+With the defaults (`gradient = TRUE`, `newton = TRUE`, `topup = TRUE`) the
+sweep count usually falls, because the Monte Carlo gradient at the ICM or
+Newton point is much smaller than the a priori bound (Core 29, Section 4.3).
+The certification batch costs $M$ draws per group, and a top-up may follow:
+
+```{r example-default, eval = FALSE}
+fit2 <- rglmerb(n = 1000L, design = design, pfamily_list = pfamily_list(ps),
+                family = binomial())
+fit2$convergence$ridge[c("D_cor48", "m_cor48", "D", "m_convergence")]
+fit2$convergence$ridge$mc[c("M", "g_norm", "slack")]
+fit2$convergence$topup
+```
+
+## 8. Cross-references
+
+- Core 29 and its subsections: the theory behind every quantity above;
+  Core 29-S02 for the starting values and offsets, Core 29-S03 for the
+  family constants.
+- Core 03: the likelihood-subgradient envelope sampler that draws block 1
+  and the certification batches.
+- Core 20 and its subsections: `model_setup()`, `Prior_Setup_GLMM()` and
+  `pfamily_list()`, which build the inputs.
+- Core 25 and 26: the shared two-block helpers and the C++ sweep.
+- Core 27 and Core 28: the Gaussian engines of `rlmerb()`; Core 28-S03 for
+  the sweep history and convergence plots, which also apply to `rglmerb()`
+  fits.

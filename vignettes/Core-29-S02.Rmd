@@ -1,0 +1,267 @@
+---
+title: "Core 29-S02: Starting values at the ICM point"
+author: "Kjell Nygren"
+date: "`r Sys.Date()`"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Core 29-S02: Starting values at the ICM point}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+```{r setup}
+library(glmbayesCore)
+```
+
+# Core 29-S02: Starting values at the ICM point
+
+This vignette is Appendix F of the theory of Core 29. It collects the results behind Corollaries 4.7 and 4.8 and Procedure 4.9: the joint mode and iterated conditional modes, the a priori bounds on the per-group offsets, the Monte Carlo certificate, and the Newton step. It also defines the constants $\theta_i$, $c_i$ and $L_i$ that `rglmerb()` computes (Core 30, Section 3.3). The proofs are in Core 29-S01, §A.7. Section F.6 recomputes the paper's numerical check in R.
+
+
+## Appendix F. Starting values at the ICM point
+
+This appendix collects the results behind Corollaries 4.7 and 4.8 and Procedure 4.9: existence of the joint mode and convergence of ICM (F.1), the a priori offset bounds (F.2–F.3), a Monte Carlo certificate (F.4), and the optional gradient routes of Procedure 4.9 with a numerical check (F.5). Their proofs are in Appendix A.7.
+
+### F.1 The joint mode
+
+**Lemma F.1 (the joint mode).** Suppose Assumptions LC and LB hold, and either Assumption PP holds, or LB holds in its strong form (every $C_{i,\min}\succ0$) and $P_0\succ0$, which with a flat prior is Assumption FD. Then the joint posterior $\pi(\gamma,\beta)$ is strongly log-concave and has a unique mode $(\hat\gamma,\hat\beta)$. It is characterized by two conditions: each $\hat\beta_i$ is the mode of $f_i(\cdot\mid\hat\gamma)$, and
+
+\[
+-\Lambda(\hat\gamma-\mu_\gamma)+\sum_iA_i^\top(\hat\beta_i-H_i\hat\gamma)=0 .
+\]
+
+Iterated conditional modes (ICM), which maximizes alternately over $\gamma$ and over each $\beta_i$, converges to it.
+
+Under Assumption ML instead, with any $\Lambda\succeq0$, the joint mode of the original model exists by Lemma 2.13, and it is unique when $\ell_i$ is strictly concave for $i\in\mathcal G$; the joint posterior need not then be strongly log-concave. ICM still converges to it, because the sublevel sets of $-\log\pi$ are bounded (proof of Lemma 2.13) and the result of Tseng (2001) cited in the proof requires only that and the smooth-plus-separable structure.
+
+*Proof.* See Appendix A.7. $\square$
+
+### F.2 An a priori bound at the joint mode
+
+**Proposition F.2 (a priori bound at the joint mode).** Suppose Assumptions LC and LB and Condition R hold, and the joint mode $(\hat\gamma,\hat\beta)$ of the posterior exists, as it does under the condition of Lemma F.1. Then
+
+\[
+\|\nabla\log\pi_\gamma(\hat\gamma)\|^2_{P_0^{-1}}\le\rho_{\rm hi}\sum_iq_i,\qquad\text{so}\qquad G(\hat\gamma)\le\sqrt{\frac{\rho_{\rm hi}\sum_iq_i}{1-\rho_{\rm hi}}} .
+\]
+
+*Proof.* See Appendix A.7. $\square$
+
+*Remarks on Proposition F.2.*
+
+1. **The bound is valid but conservative.** Step 2 of its proof (Appendix A.7) is nearly sharp in the worst case: a half-Gaussian attains $\|\delta\|_K=\sqrt{2/\pi}$ in one dimension. But that is a density with unbounded skewness. For GLM conditionals the offset is driven by the skewness; to first order, $\|\delta_i\|_{K}\approx|\varepsilon_i|/2$ (formal). The a priori bound therefore overstates the gradient by an order of magnitude or more, and through $D\approx\|g\|_{P_0^{-1}}/(1-\rho_{\rm hi})$ that error is multiplied by $1/(1-\rho_{\rm hi})$.
+2. **Its $J$-dependence is real.** When the groups' skews have the same sign, $\hat\gamma-\gamma^\star$ is of order one in absolute terms, while the posterior s.d. of $\gamma$ shrinks like $J^{-1/2}$. So in posterior units the joint mode does drift away from the marginal mode as $J$ grows. The cost is only logarithmic in the run length.
+
+**Remark (the ridge sampler and the joint mode).** This is the mode-centred ridge model of Definition 2.12, and the remark is part (3) of Lemma 2.13. Since $\nabla T_{m_i}(m_i)=\nabla\ell_i(m_i)$, the ridge leaves the log-likelihood gradient unchanged at the centre. If the centres are the $\beta$-components of the joint mode of the original model, that point is also the joint mode of the modified model: the $\gamma$-equation does not involve the likelihood, and the $\beta_i$-equations are unchanged because the gradients agree at the centres. So the ICM point and Proposition F.2 carry over to the ridge sampler. With the gradient certificate (Lemma 4.5) this requirement is not needed, but the conditional means must then be computed under the modified model.
+
+Appendix A.8 has a modest further sharpening of Proposition F.2 under UB, and Proposition A.11 on random starts, including averages of pilot chains.
+
+### F.3 Sharper a priori offsets
+
+The bound of Proposition F.2 uses only strong log-concavity of each group's conditional, so it allows the worst case, a half-Gaussian, in every group. The next result sharpens the per-group offsets using the shape of the conditional: the range of its curvature, or a bound on its third derivative. It still needs no integrals, and it is the recommended a priori route in Procedure 4.9.
+
+**Proposition F.3 (sharper a priori offsets).** Let $f$ be a density on $\mathbb R^q$ with potential $U$, mode $m$ and mean $\mu$, and let $\delta=\mu-m$. Suppose $f$ is $K_{\rm lo}$-strongly log-concave (Definition 2.6). The two parts need different additional hypotheses on $U$.
+
+(a) *Curvature-ratio bound.* Suppose also that $U$ is differentiable with locally Lipschitz gradient and $\nabla^2U\preceq K_{\rm hi}$ almost everywhere, for a finite symmetric $K_{\rm hi}$. Let $\bar M=\tfrac12(K_{\rm lo}+K_{\rm hi})$ and $\Delta_K=\tfrac12(K_{\rm hi}-K_{\rm lo})$. Then
+
+\[
+\|\delta\|_{\bar M}\le\theta\sqrt{c\,q},\qquad\theta=\lambda_{\max}\bigl(\bar M^{-1/2}\Delta_K\bar M^{-1/2}\bigr),\quad c=\lambda_{\max}\bigl(K_{\rm lo}^{-1/2}\bar MK_{\rm lo}^{-1/2}\bigr).
+\]
+
+For $q=1$ this reads $\sqrt{\kappa_{\rm lo}}\,|\delta|\le(\kappa_{\rm hi}-\kappa_{\rm lo})/(\kappa_{\rm hi}+\kappa_{\rm lo})$. The offset vanishes as the curvature range closes, as it must for Gaussians.
+
+(b) *Third-derivative bound.* Suppose instead that $U\in C^3$. No upper bound on $\nabla^2U$ is needed. Let $A=\nabla^2U(m)$, and let $L$ satisfy $|D^3U(y)[u,u,v]|\le L\,\|u\|^2_{K_{\rm lo}}\|v\|_A$ for all $y,u,v$. Then $\|\delta\|_A\le Lq/2$. For $q=1$, with $L_3=\sup|U'''|$ and $a=U''(m)$,
+
+\[
+|\delta|\le\frac{L_3}{2\,a\,\kappa_{\rm lo}} .
+\]
+
+*Proof.* See Appendix A.7. $\square$
+
+*Which assumptions supply these hypotheses.* Proposition F.3 is stated for a generic density, so its hypotheses are conditions on $f$, not on the model. For group $i$'s conditional $f_i(\cdot\mid\hat\gamma)$ they are supplied as follows: strong log-concavity with $K_{\rm lo}=K_i^{\rm lo}$ by LC and LB (Lemma A.5); the extra hypotheses of part (a) by UB (Lemma 2.8); those of part (b) by TD. UB is not needed for part (b), and TD is not needed for part (a).
+
+*Use at the ICM point.* Apply Proposition F.3 to each conditional $f_i(\cdot\mid\hat\gamma)$. Its potential is $U_i(\beta_i)=-\ell_i(\beta_i)+\tfrac12\beta_i^\top\Psi_i^{-1}\beta_i-\theta_i^\top\beta_i$, its mode is $\hat\beta_i$, and it is $K_i^{\rm lo}$-strongly log-concave by Lemma A.5, under LC and LB.
+
+- *Part (a) needs Assumption UB.* Lemma 2.8 then supplies the locally Lipschitz gradient and the bound $\nabla^2U_i\preceq K_i^{\rm hi}$. Write $\theta_i$ and $c_i$ for the constants of part (a) with $K_{\rm lo}=K_i^{\rm lo}$ and $K_{\rm hi}=K_i^{\rm hi}$.
+- *Part (b) needs Assumption TD, and not UB.* Under TD, $U_i\in C^3$ with $D^3U_i=-D^3\ell_i$. With $A_i=\nabla^2U_i(\hat\beta_i)=-\nabla^2\ell_i(\hat\beta_i)+\Psi_i^{-1}$, the hypothesis of part (b) holds with $L_i=\sup_y\sup_{u,v\ne0}|D^3\ell_i(y)[u,u,v]|/(\|u\|^2_{K_i^{\rm lo}}\|v\|_{A_i})$, and $L_i\le T_i/\bigl(\lambda_{\min}(K_i^{\rm lo})\lambda_{\min}(A_i)^{1/2}\bigr)<\infty$. $L_i$ depends on the start only through $A_i$, which is computed at the ICM point.
+- *Norms.* Since $K_i^{\rm lo}\preceq\bar M$ and $K_i^{\rm lo}\preceq A_i$, either part also bounds $\|\delta_i\|_{K_i^{\rm lo}}$, the norm used to aggregate over groups in Corollaries 4.7 and 4.8.
+- *When neither UB nor TD holds,* as for the Poisson likelihood, use Proposition F.2, or the exact gradient with Lemma 4.5.
+
+Everything is evaluated at the ICM point, with no integrals.
+
+*Logit constants* (ridge weight $\omega$, centred at $\hat\beta_i$, scalar $\beta_i$):
+
+- $\kappa_{\rm lo}=\omega c_i^Q+\Psi_i^{-1}$;
+- $\kappa_{\rm hi}=(1-\omega)n_i/4+\omega c_i^Q+\Psi_i^{-1}$;
+- $a_i=n_iw(\hat\beta_i)+\Psi_i^{-1}$;
+- $L_3=(1-\omega)\,n_i\sup_p|w(1-2p)|=(1-\omega)\,n_i/(6\sqrt3)$.
+
+*What remains loose.*
+
+1. In (b), $E h^2\le1/\kappa_{\rm lo}$ uses the global floor, which for small $\omega$ is close to the prior precision alone. The actual curvature near the mode is about twice that in the example.
+2. The aggregation ignores signs, so there is no cancellation between groups.
+3. The factor $1/(1-\rho_{\rm hi})$ from the global floor of $\pi_\gamma$ multiplies whatever gradient bound is used. Only the exact gradient (Lemma 4.5) avoids paying it on a loose bound.
+
+**Check.** Section F.6 below evaluates every bound of this section on the example of Core 29, Section 7, and compares them with the actual offsets and the exact gradient.
+
+### F.4 A Monte Carlo certificate
+
+**Proposition F.4 (Monte Carlo certificate, for vector $\beta_i$).** Suppose Assumptions LC and LB and Condition R hold. At a fixed point $c$, draw $M$ independent exact samples from each $f_i(\cdot\mid c)$, with no chain and no burn-in, let $\bar\beta_i$ be their averages, and set $\hat g=-\Lambda(c-\mu_\gamma)+\sum_iA_i^\top(\bar\beta_i-H_ic)$. Then
+
+\[
+E\|\hat g-\nabla\log\pi_\gamma(c)\|^2_{P_0^{-1}}\le\frac{\mathrm{tr}\tilde A(C_{\min})}M\le\frac{p\,\rho_{\rm hi}}M,
+\]
+
+independently of $J$. Hence, with probability at least $1-\alpha$ over the draws,
+
+\[
+G(c)\le\frac{\|\hat g\|_{P_0^{-1}}+\sqrt{p\rho_{\rm hi}/(\alpha M)}}{\sqrt{1-\rho_{\rm hi}}} .
+\]
+
+*Proof.* See Appendix A.7. $\square$
+
+### F.5 Optional gradient routes
+
+Step (2) of Procedure 4.9 can replace the a priori bound by one of the following, at the cost of computing conditional means.
+
+- *Exact gradient, when the conditional means are available:* in closed form, as for piecewise-quadratic likelihoods, or by quadrature for scalar $\beta_i$, inflating $\|g\|$ by the quadrature error bound. Monte Carlo with exact block-1 draws (Proposition F.4) is a further option for vector $\beta_i$. The exact gradient gives the smallest constant, but it is not needed for a valid run length.
+- *Newton step:* one step, $\hat\gamma\leftarrow\hat\gamma+\bigl(P_0-\sum_iA_i^\top\mathrm{Cov}(\beta_i\mid\hat\gamma)A_i\bigr)^{-1}g$, which needs the conditional means and variances. Then recompute $g$ at the new point.
+
+### F.6 Numerical check
+
+The example is that of Core 29, Section 7: logit, $J=20$, $n_i=10$, $H_i$ evenly spaced on $[-1,1]$, $\Psi_i=0.5$, $\Lambda=0.01$, $\mu_\gamma=0$ and the same $y_i$. The ridge has $\omega=0.01$ and is centred at the ICM point (Definition 2.1 and the remark after Proposition F.2), so the ICM point is the joint mode of the modified model. The conditional moments, the exact gradient and the marginal posterior of $\gamma$ are computed by quadrature, and $\tau=0.01$. The function below does all of it.
+
+```{r f-check-fun}
+run_check <- function(H, omega = 0.01, tau = 0.01) {
+  J <- 20; n_tr <- 10; Psi <- 0.5; Lam <- 0.01; mu0 <- 0
+  y <- c(10, 3, 4, 2, 5, 4, 1, 5, 1, 9, 6, 3, 6, 7, 3, 5, 8, 5, 7, 7)
+  ell  <- function(b, i) y[i] * b - n_tr * log1p(exp(b))
+  w    <- function(b) plogis(b) * (1 - plogis(b))
+  P0 <- Lam + sum(H^2) / Psi
+  ## ICM: alternate beta-steps and the gamma-step, ending with a beta-step
+  g <- 0
+  bstep <- function(g) vapply(seq_len(J), function(i) optimize(function(b)
+    ell(b, i) + dnorm(b, H[i] * g, sqrt(Psi), log = TRUE), c(-15, 15),
+    maximum = TRUE, tol = 1e-12)$maximum, numeric(1))
+  for (it in 1:500) {
+    b <- bstep(g)
+    g_new <- (Lam * mu0 + sum(H * b) / Psi) / P0
+    if (abs(g_new - g) < 1e-12) { g <- g_new; break }
+    g <- g_new
+  }
+  b <- bstep(g)
+  r <- -Lam * (g - mu0) + sum(H * (b - H * g)) / Psi
+  cQ <- n_tr * w(b)
+  ## ridge conditional of beta_i given gamma, centred at b_i
+  logf <- function(x, i, gam) {
+    gi <- y[i] - n_tr * plogis(b[i])
+    Tm <- gi * (x - b[i]) - 0.5 * cQ[i] * (x - b[i])^2
+    (1 - omega) * (ell(x, i) - ell(b[i], i)) + omega * Tm +
+      dnorm(x, H[i] * gam, sqrt(Psi), log = TRUE)
+  }
+  mom <- function(i, gam) {
+    f <- function(x) exp(logf(x, i, gam) - logf(b[i], i, gam))
+    Z <- integrate(f, -20, 20, rel.tol = 1e-12)$value
+    m1 <- integrate(function(x) x * f(x), -20, 20, rel.tol = 1e-12)$value / Z
+    m2 <- integrate(function(x) (x - m1)^2 * f(x), -20, 20, rel.tol = 1e-12)$value / Z
+    c(m1, m2)
+  }
+  rho <- sum(H^2 / (Psi * (1 + omega * cQ * Psi))) / P0
+  k_lo <- omega * cQ + 1 / Psi
+  k_hi <- (1 - omega) * n_tr / 4 + omega * cQ + 1 / Psi
+  a_i  <- n_tr * w(b) + 1 / Psi
+  L3   <- (1 - omega) * n_tr / (6 * sqrt(3))
+  mm <- vapply(seq_len(J), mom, numeric(2), gam = g)
+  delta <- mm[1, ] - b
+  b_actual <- abs(delta) * sqrt(k_lo)
+  b_F2 <- rep(1, J)
+  b_a  <- (k_hi - k_lo) / (k_hi + k_lo)
+  b_b  <- L3 / (2 * a_i * sqrt(k_lo))
+  nrm  <- abs(H / Psi) / sqrt(P0 * k_lo)
+  z <- 2 * qnorm((1 + tau) / 2)
+  kD <- function(D) max(1L, as.integer(ceiling(log(D / z) / log(1 / rho))))
+  Dg <- function(gn) { G <- gn / sqrt(1 - rho); (G + sqrt(G^2 + 4)) / (2 * sqrt(1 - rho)) }
+  g_exact <- -Lam * (g - mu0) + sum(H * (mm[1, ] - H * g)) / Psi
+  rows <- list(
+    "Proposition F.2 (offsets <= 1, Cauchy-Schwarz)" = sqrt(rho * sum(b_F2^2)) + abs(r) / sqrt(P0),
+    "(a) ratio bound, Cauchy-Schwarz"               = sqrt(rho * sum(b_a^2)) + abs(r) / sqrt(P0),
+    "(b) third-derivative bound, Cauchy-Schwarz"    = sqrt(rho * sum(b_b^2)) + abs(r) / sqrt(P0),
+    "(b) third-derivative bound, triangle"          = sum(nrm * b_b) + abs(r) / sqrt(P0),
+    "exact gradient (quadrature)"                   = abs(g_exact) / sqrt(P0))
+  ## one marginal Newton step and the exact gradient there
+  Hess <- P0 - sum((H / Psi)^2 * mm[2, ])
+  g_new <- g + g_exact / Hess
+  mm2 <- vapply(seq_len(J), mom, numeric(2), gam = g_new)
+  g_exact2 <- -Lam * (g_new - mu0) + sum(H * (mm2[1, ] - H * g_new)) / Psi
+  rows[["one marginal Newton step from ICM"]] <- abs(g_exact2) / sqrt(P0)
+  tab <- data.frame(route = names(rows), g_bound = unlist(rows), row.names = NULL)
+  tab$D <- vapply(tab$g_bound, Dg, numeric(1))
+  tab <- rbind(tab, data.frame(route = "start on the mode-mean segment (Corollary 4.1)",
+                               g_bound = NA, D = sqrt(1 / (1 - rho))))
+  tab$iterations <- vapply(tab$D, kD, integer(1))
+  ## actual root-mean-square P0-distance from the ICM point to a ridge-posterior draw
+  log_marg <- function(gam) dnorm(gam, mu0, sqrt(1 / Lam), log = TRUE) +
+    sum(vapply(seq_len(J), function(i) log(integrate(function(x)
+      exp(logf(x, i, gam) - logf(b[i], i, g)), -20, 20, rel.tol = 1e-10)$value),
+      numeric(1)))
+  grid <- g + seq(-8, 8, length.out = 801) / sqrt(P0)
+  lw <- vapply(grid, log_marg, numeric(1)); pw <- exp(lw - max(lw)); pw <- pw / sum(pw)
+  actual <- sqrt(sum(pw * P0 * (grid - g)^2))
+  list(rho = rho, r = r, actual = actual, offsets = c(actual_max = max(b_actual), F2 = 1,
+       a = max(b_a), b_min = min(b_b), b_max = max(b_b)), table = tab)
+}
+```
+
+```{r f-check-run}
+chk <- run_check(seq(-1, 1, length.out = 20))
+c(rho_hi = chk$rho, icm_residual = chk$r)
+signif(chk$offsets, 3)
+```
+
+The offsets are in $\sqrt{\kappa_{\rm lo}}$ units, that is, bounds on $\|\delta_i\|_{K_i^{\rm lo}}$. The actual largest offset is about $0.04$. Proposition F.2 allows $1$, the curvature-ratio bound (a) $0.38$, and the third-derivative bound (b) $0.07$–$0.08$. For $q=1$ the ratio bound is used in its scalar form $(\kappa_{\rm hi}-\kappa_{\rm lo})/(\kappa_{\rm hi}+\kappa_{\rm lo})$.
+
+The starting constant $D$ of Lemma 4.5 and Corollary 4.6, and the sweep count it certifies, for each route:
+
+```{r f-check-table}
+chk$table
+```
+
+The rows show the order of the bounds. The a priori bound of Proposition F.2 gives $\|g\|\le4.45$ and needs about 800 sweeps. The sharper offsets of Proposition F.3 bring this down to under 600. The exact gradient at the ICM point is about $0.047$, a hundred times smaller, and gives about 510 sweeps. One marginal Newton step drives the gradient essentially to zero, and the constant then equals that of a start on the mode–mean segment, $\sqrt{p/(1-\rho_{\rm hi})}$.
+
+The actual root-mean-square distance from the ICM point to a draw from the ridge posterior is far smaller than any of these constants:
+
+```{r f-check-actual}
+chk$actual
+```
+
+The gap between this distance, about $1.39$, and the best available constant, about $9.16$, comes from the global curvature floor in Theorem 3.1, not from the start. (The working paper also reports a second design with $H_i\equiv1$; it is not reproduced here.)
+
+
+## References
+
+- Bobkov, S. G. and Ledoux, M. (2000). From Brunn–Minkowski to Brascamp–Lieb and to logarithmic Sobolev inequalities. *Geometric and Functional Analysis* 10(5), 1028–1052. doi:10.1007/PL00001645.
+- Brascamp, H. J. and Lieb, E. H. (1976). On extensions of the Brunn–Minkowski and Prékopa–Leindler theorems, including inequalities for log concave functions, and with an application to the diffusion equation. *Journal of Functional Analysis* 22(4), 366–389. doi:10.1016/0022-1236(76)90004-5.
+- Efron, B. (2011). Tweedie's formula and selection bias. *Journal of the American Statistical Association* 106(496), 1602–1614. doi:10.1198/jasa.2011.tm11181.
+- Evans, L. C. and Gariepy, R. F. (2015). *Measure Theory and Fine Properties of Functions*, revised edition. CRC Press, Boca Raton.
+- Liu, J. S., Wong, W. H. and Kong, A. (1994). Covariance structure of the Gibbs sampler with applications to the comparisons of estimators and augmentation schemes. *Biometrika* 81(1), 27–40. doi:10.1093/biomet/81.1.27.
+- Madras, N. and Sezer, D. (2010). Quantitative bounds for Markov chain convergence: Wasserstein and total variation distances. *Bernoulli* 16(3), 882–908. doi:10.3150/09-BEJ238.
+- Nesterov, Y. (2004). *Introductory Lectures on Convex Optimization: A Basic Course*. Kluwer Academic Publishers, Boston.
+- Nygren, K. (2020). On the total variation distance between multivariate normal densities with applications to two-block Gibbs samplers. Manuscript, version dated 20 July 2020.
+- Nygren, K. and Nygren, L. M. (2006). Likelihood subgradient densities. *Journal of the American Statistical Association* 101(475), 1144–1156. doi:10.1198/016214506000000357.
+- Ollivier, Y. (2009). Ricci curvature of Markov chains on metric spaces. *Journal of Functional Analysis*. doi:10.1016/j.jfa.2008.11.001. Cited by the numbering of arXiv:math/0701886v4 (30 July 2007).
+- Robbins, H. (1956). An empirical Bayes approach to statistics. *Proceedings of the Third Berkeley Symposium on Mathematical Statistics and Probability*, Vol. 1. *(Cited only through Efron 2011; details to be checked.)*
+- Roberts, G. O. and Rosenthal, J. S. (2002). One-shot coupling for certain stochastic recursive sequences. *Stochastic Processes and their Applications* 99(2), 195–208. doi:10.1016/S0304-4149(02)00096-0.
+- Rockafellar, R. T. (1970). *Convex Analysis*. Princeton University Press, Princeton.
+- Rosenthal, J. S. (1995). Minorization conditions and convergence rates for Markov chain Monte Carlo. *Journal of the American Statistical Association* 90, 558–566.
+- Sampford, M. R. (1953). Some inequalities on Mill's ratio and related functions. *Annals of Mathematical Statistics* 24(1), 130–132. doi:10.1214/aoms/1177729093.
+- Saumard, A. and Wellner, J. A. (2014). Log-concavity and strong log-concavity: a review. *Statistics Surveys* 8, 45–114. doi:10.1214/14-SS107.
+- Simon, B. (2011). *Convexity: An Analytic Viewpoint*. Cambridge Tracts in Mathematics 187. Cambridge University Press.
+- Tseng, P. (2001). Convergence of a block coordinate descent method for nondifferentiable minimization. *Journal of Optimization Theory and Applications* 109(3), 475–494.
+- Vehtari, A., Simpson, D., Gelman, A., Yao, Y. and Gabry, J. (2024). Pareto smoothed importance sampling. *Journal of Machine Learning Research* 25(72), 1–58.
+- Villani, C. (2009). *Optimal Transport: Old and New*. Grundlehren der mathematischen Wissenschaften 338. Springer, Berlin.

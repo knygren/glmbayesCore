@@ -1,0 +1,888 @@
+---
+title: "Core 28-S02: The two-block route and m_convergence"
+author: "Kjell Nygren"
+date: "`r Sys.Date()`"
+output: rmarkdown::html_vignette
+bibliography: REFERENCES.bib
+reference-section-title: References
+vignette: >
+  %\VignetteIndexEntry{Core 28-S02: The two-block route and m_convergence}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 6,
+  fig.height = 4
+)
+```
+
+```{r setup}
+library(glmbayesCore)
+```
+
+```{r load-helper, include = FALSE}
+core28_rds <- function(name) {
+  p <- system.file("extdata", name, package = "glmbayesCore")
+  if (!nzchar(p)) {
+    cand <- c(file.path("..", "inst", "extdata", name),
+              file.path("inst", "extdata", name))
+    p <- cand[file.exists(cand)][1L]
+  }
+  if (is.na(p) || !nzchar(p)) {
+    stop("Cannot find ", name, " in inst/extdata/. ",
+         "Run the matching data-raw/make_Core-28*.R script.", call. = FALSE)
+  }
+  readRDS(p)
+}
+```
+
+```{r load-stored}
+C04 <- core28_rds("Core-28-S02-bwc-twoblock.rds")
+meta <- C04$meta
+conv <- C04$convergence
+```
+
+# Core 28-S02: The two-block route and `m_convergence`
+
+This vignette fits the same model and priors as Core 28-S01, but forces the
+two-block Gibbs route instead of the exact iid sampler. Both target the same
+multivariate normal posterior; here the draws come from independent chains,
+each run through `r conv$m_convergence` sweeps before its final state is
+stored. The sweep count is not a guess: it is certified by the theory of
+Core 27 [@Nygren2020]. This vignette shows how.
+
+## Estimating the model using the default settings
+
+The call matches Core 28-S01 except for the simulation method:
+
+```{r call, eval = FALSE}
+fit <- rlmerb(
+  n              = 10000,
+  design         = model_setup(form, data = dat),
+  pfamily_list   = pf,
+  dispprior_list = list(dispersion = ps$group.dispersion),
+  sim_method     = "TWO_BLOCK_GIBBS"
+)
+```
+
+The `design`, `pfamily_list` and `dispprior_list` arguments carry the same
+meaning as in Core 28-S01. `sim_method = "TWO_BLOCK_GIBBS"` forces
+the iterative route on this known-variance-components specification; with
+`sim_method = "DEFAULT"` the package would draw directly from the closed-form
+posterior instead.
+
+Under this specification the joint posterior is exactly multivariate normal,
+as in Core 28-S01. Each stored draw is one independent chain after
+`r conv$m_convergence` inner Gibbs sweeps. That budget is not a guess: it is
+certified from the convergence rate
+(`lambda_star` = `r round(conv$convergence_info$lambda_star, 4)`) against a
+total variation tolerance, by the theory of Core 27. The
+derivation is below.
+
+## Properties of the posterior and the two-block Gibbs procedure
+
+The log posterior splits into the same three components as in
+Core 28-S01: the log-likelihood, the prior on the group effects, and the
+prior on the population effects. Because \(\sigma^2\), \(\Psi\) and \(V\)
+are all known, the posterior is multivariate normal and factorizes into the
+same conditional distributions.
+
+### Block 1: group effects given the population effects
+
+Given \(\gamma\), the group effects are conditionally independent across
+groups:
+
+\[
+\beta_j \mid \gamma, y \sim N\!\left(b_j,\; \Sigma_j\right),
+\qquad
+\begin{aligned}
+\Sigma_j &= \left(\sigma^{-2} D_j' D_j + \Psi^{-1}\right)^{-1}, \\
+b_j &= \Sigma_j\left(\sigma^{-2} D_j' y_j + \Psi^{-1}\mathcal{W}_j\gamma\right).
+\end{aligned}
+\]
+
+Block 1 of the Gibbs sampler draws each \(\beta_j\) from this conditional,
+holding the current \(\gamma\) fixed.
+
+### Block 2: population effects given the group effects
+
+Given the group effects, the population effects receive a conjugate normal
+update that combines the prior on \(\gamma\) with the information each
+group's current \(\beta_j\) contributes through \(\mathcal{W}_j\). The
+result is another multivariate normal conditional,
+\(\gamma \mid \beta, y\), with precision that adds the prior precision
+to a sum of group-level contributions. Block 2 draws \(\gamma\) from this
+conditional, holding the current \(\beta\) fixed.
+
+### One sweep and one stored draw
+
+One inner sweep alternates the two blocks: update all \(\beta_j\), then
+update \(\gamma\). Repeating the pair moves the chain closer to the target.
+After `r conv$m_convergence` sweeps the chain's distribution is close enough
+that the final state can be treated as a draw from the posterior. Replicating
+that procedure across `r meta$n_draws` independent chains produces the stored
+sample.
+
+Unlike the iid route of Core 28-S01, which draws \(\gamma\) from its
+marginal and then each \(\beta_j\) from its conditional in one pass, the
+Gibbs route needs the sweeps because it never integrates the group effects
+out analytically. Both routes target the same posterior; the Gibbs route
+trades the closed-form factorization for an iterative scheme whose
+convergence can be diagnosed from the sweep history.
+
+The engine is `rLMMNormal_reg_known_vcov_two_bg()`. It computes the exact
+posterior mean with `lmerb_posterior_mean()` (`.rLMM_icm_at_start()`), the
+sweep count with `.rLMM_calibrate_m_convergence()`, and then runs the `n`
+replicate chains with the sweep driver `rGLMM_sweep()` (Core 25), whose
+group and population updates are compiled (Core 26). Running Gibbs on a
+target that can be sampled exactly is not wasted work: it is how the sweep
+machinery is validated. Both engines target the same distribution, so any
+disagreement beyond Monte Carlo error points to a defect in the sweep.
+
+## The convergence rate
+
+### The scalar picture
+
+Start with one scalar hyper-mean \(\mu\) and one group coefficient
+\(\beta_b\), variance components fixed:
+
+| Symbol | Role |
+|---|---|
+| \(\mu\) | population mean (Block 2) |
+| \(\beta_b\) | group coefficient (Block 1) |
+| \(P_{11}\) | prior precision on \(\mu\) |
+| \(A = 1/\tau^2\) | coupling precision, \(\beta_b \mid \mu\) |
+| \(C_b = x_b^2/\sigma^2\) | likelihood precision from group \(b\) |
+
+Expanding the joint log-density as a quadratic form in \((\mu, \beta)\)
+gives the joint precision
+
+\[
+P = \begin{pmatrix} P_{11} + A & -A \\ -A & A + C_b \end{pmatrix}.
+\]
+
+The off-diagonal is \(-A\): the two blocks are coupled **only through the
+hierarchical prior**, never through the data. For a two-dimensional
+Gaussian Gibbs sampler the contraction factor — the spectral radius of the
+Markov operator on the centered subspace — is the squared canonical
+correlation,
+
+\[
+r \;=\; \frac{P_{12}^2}{P_{11}^{\text{tot}} P_{22}}
+  \;=\; \frac{A^2}{(P_{11}+A)(A+C_b)} .
+\]
+
+Reading off the regimes:
+
+| Regime | \(r\) | Behaviour |
+|---|---|---|
+| \(P_{11} \to \infty\) (tight prior on \(\mu\)) | \(\to 0\) | instant mixing |
+| \(P_{11} > 0\), \(C_b = 0\) | \(0 < r < 1\) | geometrically ergodic |
+| \(P_{11} \to 0\), \(C_b = 0\) | \(\to 1\) | mixing time \(\to \infty\) |
+| \(P_{11} = 0\), \(C_b = 0\) | \(\det P = 0\) | improper joint, **null recurrent** |
+
+The last row is the failure mode. When a group contributes no likelihood
+precision in some direction — a rank-deficient design — and the prior on
+\(\mu\) is flat in that direction, the joint posterior is improper and the
+chain does not converge at all.
+
+**Data rescues the chain.** With \(C_b > 0\), even a single observation,
+
+\[
+r = \frac{A^2}{(P_{11}+A)(A+C_b)} \;<\; \frac{A}{P_{11}+A}
+\]
+
+for any \(P_{11} \ge 0\). Under a flat prior on \(\mu\) this is still
+\(r \approx A/(A + C_b) < 1\): the data pins down \(\beta\), breaking the
+deterministic dependence on \(\mu\).
+
+Notice what the formula says about *design*, not just propriety. \(r\)
+is close to 1 whenever \(C_b \ll A\), i.e. when each group carries little
+information relative to the shrinkage prior — small groups, or a small
+\(\tau^2\). Large, well-separated groups mix fast. This intuition is
+exactly what the multivariate rate below generalizes.
+
+### The multivariate rate
+
+In the general model of Core 28, order the parameters so that the
+paper's \(x_1\) is the block updated **second** in each sweep — the Block 2
+hyper vector \(\gamma\), of dimension \(q\) — and \(x_2\) is the Block 1
+stack \(b\), of dimension \(J p_{re}\). The joint posterior precision
+blocks are
+
+\[
+\begin{aligned}
+P_{11} &= \sum_j H_j' P_b H_j + \mathrm{blockdiag}_k(V_k^{-1}) && (q \times q)\\
+P_{22} &= \mathrm{blockdiag}_j\big(Z_j' W_j Z_j + P_b\big) && (Jp_{re} \times Jp_{re})\\
+P_{12} &= \begin{bmatrix} -H_1'P_b & \cdots & -H_J'P_b \end{bmatrix} && (q \times Jp_{re})
+\end{aligned}
+\]
+
+where \(P_b = \Psi^{-1}\) is the Block 1 prior precision, \(V_k\) is the
+Block 2 prior covariance for coefficient \(k\), \(W_j\) collects the
+per-observation weights (\(1/\sigma^2\) in the Gaussian case), and
+\(H_j\) (\(p_{re} \times q\)) maps \(\gamma\) to group \(j\)'s Block 1
+prior mean — row \(k\) of \(H_j\) is `X_hyper[[k]][j, ]` placed in
+\(\gamma_k\)'s columns.
+
+The **Remark 8 rate matrix** is
+
+\[
+A \;=\; P_{11}^{-1/2}\, P_{12}\, P_{22}^{-1}\, P_{21}\, P_{11}^{-1/2},
+\]
+
+a \(q \times q\) symmetric matrix with eigenvalues
+\(a_1 \ge a_2 \ge \dots \ge a_q\) in \([0, 1)\). The largest,
+\[
+\lambda^* = a_1,
+\]
+is the geometric contraction rate of the two-block Gibbs sampler
+[@Nygren2020]: the total-variation distance between the \(l\)-step kernel
+and the target decays like \((\lambda^*)^l\).
+
+#### Computing it without forming \(P_{22}\)
+
+\(P_{22}\) is \(Jp_{re} \times Jp_{re}\) and is never built. Because
+\(P_{22}\) is block-diagonal by group and each \(H_j\) has exactly one
+non-zero segment per coefficient,
+
+\[
+P_{12} P_{22}^{-1} P_{21} \;=\; \sum_{j=1}^{J} H_j'\Big[P_b B_j^{-1} P_b\Big] H_j,
+\qquad B_j = Z_j' W_j Z_j + P_b,
+\]
+
+accumulates over groups using only \(p_{re} \times p_{re}\) solves. One
+\(q \times q\) symmetric eigendecomposition finishes the job. Nothing
+larger than \(q \times q\) is ever decomposed, so the cost is linear in
+\(J\) and the diagnostic is cheap enough to run before sampling — which is
+what `lmerb()` does on every fit.
+
+`two_block_rate()` implements exactly this.
+
+#### A worked case with a closed form
+
+For a balanced random-intercept model — \(J\) groups, \(n_j\) observations
+each, \(p_{re} = q = 1\), and a flat Block 2 prior — the algebra collapses
+to
+\[
+\lambda^* = \frac{1/\tau^2}{1/\tau^2 + n_j/\sigma^2}
+          = \frac{\sigma^2}{\sigma^2 + n_j \tau^2},
+\]
+which is the scalar formula \(A/(A + C_b)\) with \(C_b = n_j/\sigma^2\).
+
+```{r rate-closed-form}
+J      <- 12L   # groups
+n_j    <- 8L    # observations per group
+sigma2 <- 1.0   # observation variance
+tau2   <- 0.5   # random-intercept variance
+
+group <- factor(rep(seq_len(J), each = n_j))
+Z     <- matrix(1, nrow = J * n_j, ncol = 1L,
+                dimnames = list(NULL, "(Intercept)"))
+x_hyper <- list("(Intercept)" = matrix(1, nrow = J, ncol = 1L,
+                                       dimnames = list(levels(group),
+                                                       "(Intercept)")))
+
+rate <- two_block_rate(
+  x                 = Z,
+  group             = group,
+  x_hyper           = x_hyper,
+  prior_list_block1 = list(Sigma = matrix(tau2), dispersion = sigma2),
+  prior_list_block2 = list("(Intercept)" = list(mu = 0, Sigma = matrix(100)))
+)
+
+c(computed = rate$lambda_star,
+  closed_form = sigma2 / (sigma2 + n_j * tau2))
+```
+
+The small discrepancy is the Block 2 prior: the closed form above assumes
+\(V \to \infty\), while the call used \(V = 100\). Tighten the prior and
+\(\lambda^*\) falls, exactly as the scalar table predicted.
+
+The rate depends on \(n_j\) but **not** on \(J\): adding groups adds
+information about \(\gamma\) and adds parameters to \(b\) in equal
+measure. Making groups larger, on the other hand, helps a great deal.
+
+```{r rate-vs-nj}
+lam <- function(n_j) {
+  g <- factor(rep(seq_len(J), each = n_j))
+  two_block_rate(
+    x                 = matrix(1, J * n_j, 1L, dimnames = list(NULL, "(Intercept)")),
+    group             = g,
+    x_hyper           = list("(Intercept)" = matrix(1, J, 1L,
+                                                    dimnames = list(levels(g), "(Intercept)"))),
+    prior_list_block1 = list(Sigma = matrix(tau2), dispersion = sigma2),
+    prior_list_block2 = list("(Intercept)" = list(mu = 0, Sigma = matrix(100)))
+  )$lambda_star
+}
+round(vapply(c(2L, 4L, 8L, 16L, 32L), lam, numeric(1)), 4)
+```
+
+The printed form of a rate object adds the implied sweep counts for
+common tolerances, the subject of the next section:
+
+```{r rate-print}
+rate
+```
+
+## From the rate to a total-variation bound
+
+Knowing that TV decays geometrically is not the same as knowing the
+constant. The bound actually used is Theorem 3 of [@Nygren2020], which
+gives the distance as an explicit sum over eigendirections rather than a
+single geometric envelope.
+
+Order the eigenvalues **ascending**, \(a_0 = 0 \le a_1 \le \dots \le a_q\)
+(the Lemma 2 ordering). After \(l\) sweeps the bound is
+
+\[
+\mathrm{TV}\big(K^l(x^{(0)}, \cdot),\, \pi\big) \;\le\;
+\underbrace{\sum_{i=1}^{q} d_i^{(l)}}_{\text{variance convergence}}
+\;+\;
+\underbrace{(\lambda^*)^{l}\sqrt{D_0/(2\pi)}}_{\text{mean convergence}},
+\]
+
+capped at 1, where each \(d_i^{(l)}\) is a closed-form expression in the
+ratio
+\[
+r_i^{(l)} = \frac{1 - a_{i-1}^{2l}}{1 - a_i^{2l}},
+\]
+evaluated through the generalized error function
+\[
+\mathrm{erf}_n(x) = P\big(\chi^2_n \le 2x^2\big),
+\]
+which reduces to the classical error function at \(n = 1\)
+[@Nygren2020, Remark 3; @Brown1963]. The looser Corollary 1 form replaces
+the exact terms with a geometric envelope decaying like \(a_i^{2l}\) with
+explicit constants.
+
+\(D_0\) is the squared standardized distance of the starting point from
+the posterior mean,
+\[
+D_0 = (x^{(0)} - \mu)^{\top}\,\Sigma_{11}^{-1}\,(x^{(0)} - \mu).
+\]
+
+**Starting at the posterior mean sets \(D_0 = 0\) and the mean term
+vanishes identically.** This is the single most consequential
+implementation choice for this route: the engine computes the exact joint
+posterior mean by iterated conditional modes before sampling and starts
+every replicate chain there, so only the variance-convergence sum has to
+be certified.
+
+Two internal helpers evaluate and invert the bound:
+
+```{r tv-bound}
+glmbayesCore:::two_block_tv_bound(rate, l = 1:6)             # theorem 3, D0 = 0
+glmbayesCore:::two_block_l_for_tv(rate, tol = 1e-3)          # sweeps for TV <= 1e-3
+```
+
+The exact Theorem 3 terms are considerably sharper than the naive
+\((\lambda^*)^m\) proxy — often by a factor of two in sweeps — because the
+proxy ignores that all but the leading eigendirection have already
+converged.
+
+Both helpers are exported; their values can also be read off the
+`print()` output of a `two_block_rate` object.
+
+## Calibrating `m_convergence`
+
+The user chooses a total-variation tolerance `tv_tol`; the engine derives
+the sweeps.
+
+### The pipeline
+
+```
+pfamily_list + design
+        |
+        v
+two_block_rate_from_pfamily_list()   -->  lambda*, eigenvalue spectrum
+        |
+        v
+two_block_l_for_tv(rate, tv_tol)     -->  smallest l with TV(l) <= tv_tol
+        |
+        v
+m_convergence = l + 1                     (+1: Block 1 lags a half-step)
+```
+
+Three properties make this practical.
+
+**The bound is decreasing in \(l\).** So inverting it is exact: a doubling
+search followed by bisection finds the smallest sufficient \(l\), with no
+tuning constants.
+
+**The cost is logarithmic in \(1/\texttt{tv\_tol}\).** Tightening the
+tolerance by three orders of magnitude does not triple the work; it adds a
+handful of sweeps. This is what makes the "certify every draw" contract
+affordable.
+
+**The chain starts at the posterior mean.** \(D_0 = 0\), the mean term of
+the bound vanishes, and only the variance-convergence sum remains.
+
+```{r setup-model}
+J      <- 12L
+n_j    <- 8L
+sigma2 <- 1.0
+tau2   <- 0.5
+
+group   <- factor(rep(seq_len(J), each = n_j))
+Z       <- matrix(1, J * n_j, 1L, dimnames = list(NULL, "(Intercept)"))
+x_hyper <- list("(Intercept)" = matrix(1, J, 1L,
+                                       dimnames = list(levels(group), "(Intercept)")))
+
+rate <- two_block_rate(
+  x                 = Z,
+  group             = group,
+  x_hyper           = x_hyper,
+  prior_list_block1 = list(Sigma = matrix(tau2), dispersion = sigma2),
+  prior_list_block2 = list("(Intercept)" = list(mu = 0, Sigma = matrix(100)))
+)
+rate$lambda_star
+```
+
+The print method lays out the whole calibration table at once — the naive
+geometric proxy alongside the two certified bounds:
+
+```{r rate-table}
+rate
+```
+
+Read the columns as three increasingly good answers to the same question.
+The `(lambda*)^m` proxy asks only when the *slowest* eigendirection has
+decayed to `tol`, ignoring that the others converged sweeps ago. Corollary
+1 keeps the geometric shape but supplies the correct constants. Theorem 3
+evaluates the exact per-direction terms and is the sharpest of the three;
+it is what the sampler uses.
+
+### What `tv_tol` means
+
+`tv_tol` is a **per-draw** guarantee: each stored draw is within `tv_tol`
+of the exact joint posterior in total variation. It is not a statement
+about the sample as a whole.
+
+The default is `tv_tol = 0.01`, the conventional threshold of the honest
+burn-in literature [@JonesHobert2001]. To certify an entire `n`-draw
+sample at level \(\alpha\), pass `tv_tol = alpha / n` — a union bound over
+draws. Because the sweep cost is logarithmic, this is cheap:
+
+```{r tv-tol-cost}
+tols <- c(1e-2, 1e-3, 1e-4, 1e-6, 1e-8)
+data.frame(
+  tv_tol = tols,
+  sweeps = vapply(tols,
+                  function(t) glmbayesCore:::two_block_l_for_tv(rate, t),
+                  integer(1))
+)
+```
+
+Going from a per-draw tolerance of \(10^{-2}\) to a sample-wide
+certificate at \(n = 1000\) (i.e. \(10^{-5}\)) costs a few sweeps, not a
+few thousand.
+
+The bound itself, evaluated directly:
+
+```{r tv-curve}
+l <- 1:8
+signif(glmbayesCore:::two_block_tv_bound(rate, l), 3)
+```
+
+### Why one extra sweep
+
+The Theorem 3 bound applies to the block updated **second** in each sweep,
+which is Block 2 (\(\gamma\)). The stored Block 1 draw (\(b\)) is produced
+*before* that Block 2 update, so it lags by a half-step: the bound at
+\(l-1\) is what applies to it.
+
+The sampler therefore sets
+
+```
+m_convergence = two_block_l_for_tv(rate, tv_tol) + 1
+```
+
+so that **both** blocks of every stored draw satisfy the tolerance. If you
+compare a hand-computed `two_block_l_for_tv()` against a fit's reported
+`m_convergence` and find an off-by-one, this is it.
+
+### Starting points and the \(D_0\) term
+
+Everything so far assumed \(D_0 = 0\). That is exact for the Gaussian
+fixed-variance-component case, where `lmerb_posterior_mean()` computes the
+joint posterior mean in closed form.
+
+When the start is not the exact mean, the local-Gaussian schedule can run a
+**pilot stage**: a batch of `n_pilot`
+short chains whose cross-chain mean is used as the start for the main
+chains. The point of the pilot is not to produce draws — they are
+discarded — but to produce a *starting point with a certified distance
+from the truth*.
+
+If the pilot mean is an average over `n_pilot` independent chains, its
+sampling distribution has covariance \(\Sigma_{11}/n_{\mathrm{pilot}}\),
+so the squared standardized distance obeys
+\[
+D_0 \;=\; \frac{\chi^2_{p,\,\alpha}}{n_{\mathrm{pilot}}}
+\]
+at confidence level \(\alpha\) (default 0.95), where \(p\) is the
+dimension of the Block 2 hyper vector. Larger pilots give smaller
+\(D_0\), which in turn lowers the main-stage `m_convergence` — but the
+pilot itself costs sweeps.
+
+### The pilot / main cost trade-off
+
+That is a genuine optimization. Total inner-sweep cost is
+\[
+C(n_{\mathrm{pilot}}) \;=\;
+n_{\mathrm{pilot}}\, m_p \;+\; n \cdot m_{\mathrm{conv}}(n_{\mathrm{pilot}}),
+\]
+where \(m_p\) is sweeps per pilot draw and
+\(m_{\mathrm{conv}}(\cdot)\) is the main-stage sweep count implied by the
+\(D_0\) above. The first term grows linearly in \(n_{\mathrm{pilot}}\);
+the second decreases, and flattens out once \(D_0\) is small enough that
+the mean term no longer binds. There is an interior minimum.
+
+Four internal helpers form the stack:
+
+| Function | Role |
+|---|---|
+| `two_block_d0_pilot_start()` | \(D_0 = \chi^2_{p,\alpha}/n_{\mathrm{pilot}}\) |
+| `two_block_m_convergence_for_pilot_start()` | main-stage sweeps at that \(D_0\) |
+| `two_block_pilot_sampling_cost()` | total cost \(C\) |
+| `two_block_optimize_pilot_cost()` | minimize \(C\) over \(n_{\mathrm{pilot}}\) |
+
+```{r pilot-cost}
+opt <- glmbayesCore:::two_block_optimize_pilot_cost(
+  n                   = 1000L,
+  rate                = rate,
+  tv_tol              = 0.01,
+  m_convergence_pilot = 5L,
+  p                   = 1L
+)
+opt[c("n_pilot_opt", "m_convergence_opt", "total_cost_opt")]
+```
+
+```{r pilot-curve}
+head(opt$cost_curve, 10)
+```
+
+The curve is flat near its minimum, which is good news: the optimum does
+not have to be found precisely for the plan to be near-optimal. This is
+the Gibbs analogue of the build-versus-sample cost optimization the iid
+envelope samplers perform when deciding how finely to partition the
+envelope (`glmbayesCore::EnvelopeOpt`; see
+`vignette("Chapter-A08", package = "glmbayes")`).
+
+Note the asymmetry with the mode-start minimum. As
+\(n_{\mathrm{pilot}} \to \infty\), \(D_0 \to 0\) and
+\(m_{\mathrm{conv}}\) approaches the \(D_0 = 0\) sweep count from
+the exact-mean start — the pilot can never do better than starting at the exact
+mean, only approach it.
+
+None of the Gaussian routes in this package needs a pilot, because each starts
+at the exact posterior mean. For `rglmerb()` the certified count of Core 29
+and Core 30 is used instead, and the pilot is only a timing run; the pilot
+schedule above remains its uncertified fallback.
+
+### From a `pfamily_list`
+
+In practice the Block 2 priors arrive as `pfamily` objects from
+`pfamily_list()`, not as raw precision matrices.
+`two_block_rate_from_pfamily_list()` is the adapter:
+
+```{r from-pfamily, eval = FALSE}
+rate <- two_block_rate_from_pfamily_list(
+  x                 = design$Z,
+  group             = design$group,
+  x_hyper           = design$X_hyper,
+  prior_list_block1 = list(Sigma = Sigma_ranef, dispersion = sigma2),
+  pfamily_list      = pfamily_list(ps)
+)
+```
+
+It reads the known \(\tau^2_k\) from each `dNormal` component's
+`dispersion`.
+
+### When certification fails
+
+`two_block_l_for_tv()` searches up to `l_max` sweeps. If the bound has
+still not reached the tolerance — which happens when \(\lambda^*\) is very
+close to 1 — it issues a warning and returns the **uncertified geometric
+proxy** \(l\) from `rate$m_for_tol(tol)` rather than `l_max`. The result
+is a usable sweep count that is explicitly not a certificate.
+
+Upstream of that, `two_block_rate()` refuses to return at all if
+\(\lambda^*\) is numerically indistinguishable from 1: it prints the
+\(P_{11}\), \(P_{12}\), \(P_{21}\), \(P_{22}\) blocks and stops. A
+\(\lambda^*\) of 1 means the joint posterior is improper in some
+direction, so the honest response is a failed rank condition
+(below, and Core 20-S01), not a larger sweep count.
+
+Between those, a warning fires whenever \(\lambda^*\) exceeds 0.95:
+convergence is still geometric, but the coupling is strong enough that the
+model is worth a second look. The usual causes are small groups (small
+\(C_j\) relative to \(1/\tau^2\)) or a variance component driven toward
+zero.
+
+## The sweep count for the example
+
+This model is exactly the setting of Core 27, so the results apply verbatim
+and fix the sweep count that produced the draws above. This section
+instantiates them.
+
+### The rate matrix for this design
+
+Take \(\gamma\) — the `r nrow(C04$rate$P11)`-vector of population effects —
+as the first block, updated second in each sweep, and the group effects
+\(\beta\) as the second block, updated first. Claim 2 says the mean bias
+contracts by the matrix
+\(P_{11}^{-1}P_{12}P_{22}^{-1}P_{21}\) each sweep, and Remark 8 says the
+relevant eigenvalues are those of the symmetrized form
+\(A = P_{11}^{-1/2}P_{12}P_{22}^{-1}P_{21}P_{11}^{-1/2}\) — which is why
+the rate can be read off the precision blocks without ever forming
+\(\Sigma\).
+
+Here \(P_{11}\) is the prior precision of \(\gamma\), \(P_{22}\) is block
+diagonal with \(j\)th block \(\sigma^{-2}D_j'D_j + \Psi^{-1}\), and
+\(P_{12}\) collects the \(-\Psi^{-1}\mathcal{W}_j\) coupling terms.
+`two_block_rate()` assembles these and solves the generalized eigenproblem:
+
+```{r rate-print-2}
+C04$rate
+```
+
+The spectrum splits sharply. Three eigenvalues sit near 0.87–0.93 and four
+near 0.17–0.20. The large ones belong to the intercept and the two slope
+directions, where the prior on \(\gamma\) is weak relative to the
+information the group effects carry, so \(\gamma\) and \(\beta\) are
+strongly coupled and the sampler moves through that subspace slowly. The
+rate is \(\lambda^{*} =\)
+`r round(C04$rate$lambda_star, 4)`, the largest of them.
+
+### From the rate to a certified sweep count
+
+Every chain starts at the exact posterior mean, so
+\(D_0 = (x_1^{(0)}-\mu_1)'\Sigma_{11}^{-1}(x_1^{(0)}-\mu_1) = 0\) and the
+mean term of Theorem 3 vanishes identically. What remains is the variance
+sum \(\sum_i d_i^{(l)}\), evaluated at the Remark 11 ratios
+\(r_i^{(l)} = (1-a_{i-1}^{2l})/(1-a_i^{2l})\):
+
+```{r tv-bound-2}
+l <- c(1, 5, 10, 15, 20, 24, 30)
+data.frame(
+  sweeps     = l,
+  theorem3   = signif(glmbayesCore:::two_block_tv_bound(C04$rate, l, "theorem3"), 3),
+  corollary1 = signif(glmbayesCore:::two_block_tv_bound(C04$rate, l, "corollary1"), 3)
+)
+```
+
+Both columns bound the same total variation distance, and the ordering
+between them is the price of Corollary 1's closed form. Theorem 3 evaluates
+the error function differences exactly; Corollary 1 replaces each by its
+Remark 5 and Remark 17 envelope, which is loose at small \(l\) — it exceeds
+1, and so says nothing, until sweep 12 or so — but decays at the same
+geometric rate afterwards. The `(lambda*)^m` column of the printout above
+is neither: it is the naive proxy \((\lambda^{*})^{m}\), which ignores that
+the variance converges at \(a_i^{2l}\) rather than \(a_i^{l}\) and so is
+conservative by roughly a factor of two in sweeps.
+
+At the package default tolerance of `r C04$convergence$convergence_info$tv_tol`,
+Theorem 3 certifies
+`r glmbayesCore:::two_block_l_for_tv(C04$rate, C04$convergence$convergence_info$tv_tol, "theorem3")`
+sweeps. The sampler adds one, giving
+`r C04$convergence$m_convergence`:
+
+```{r m-convergence}
+c(
+  theorem3      = glmbayesCore:::two_block_l_for_tv(C04$rate, 0.01, "theorem3"),
+  stored        = C04$convergence$m_convergence
+)
+```
+
+The extra sweep is a half-step correction, not slack. The bound is a
+statement about the block updated *second* in each sweep — \(\gamma\) — and
+the stored Block 1 draw \(\beta\) lags it by half a sweep, so one more
+sweep brings both blocks inside the tolerance.
+
+Two things are worth noting about the cost. Because the bound is geometric,
+tightening the tolerance is cheap: the printed table above shows that going
+from `r C04$convergence$convergence_info$tv_tol` to \(10^{-6}\) — four
+orders of magnitude — costs roughly three and a half times the sweeps, not
+four orders of magnitude more. And because \(D_0 = 0\) removes the mean
+term outright, the entire budget here is paid for variance convergence;
+routes that cannot start at the posterior mean (non-Gaussian families, or
+sampled variance components) must certify \(D_0\) from a pilot stage and
+carry the Lemma 1 mean term as well.
+
+## The full-rank conditions
+
+Geometric ergodicity is not automatic. It requires the joint posterior to
+be proper in every direction, and that imposes **two** rank conditions —
+one at each level of the hierarchy.
+
+### Level 1: each group's design must be full column rank
+
+A rank-deficient \(D_j\) contributes zero likelihood precision in the
+deficient direction, \(C_b = 0\), which is the degenerate scalar case
+above. In the \(p\)-dimensional Gaussian model with fixed \(\Sigma\), full
+column rank of \(D_j\) means \(C_j = D_j'D_j/\sigma^2\) is positive
+definite, so every eigendirection of the data block contributes positively
+to the Schur complement. Rank deficiency puts at least one direction back
+into the null-recurrent regime.
+
+**Full column rank of every \(D_j\) is therefore necessary for the joint
+posterior to be proper in all directions, and necessary for geometric
+ergodicity when the prior on \(\gamma\) is weak or improper.**
+
+### Level 2: the retained groups must identify \(\gamma\)
+
+The second condition is subtler and is the caller's responsibility. Take
+the hyper-regression \(\beta_b \mid \gamma \sim N(x_b^{\top}\gamma, \tau^2)\)
+with group-level covariates \(x_b\). Integrating out a group with no data
+(\(C_b = 0\)) removes its contribution **exactly**: the Schur-complement
+correction cancels the coupling term it introduced. A data-free group is
+informationally equivalent to a group that never existed, and its
+covariate vector \(x_b\) is irrelevant.
+
+What is left, after integrating out every non-identified group, is the
+marginal precision
+\[
+P_{\gamma|\mathrm{marg}} \;=\; P_{11} \;+\; \sum_{b:\, C_b > 0}
+   x_b x_b^{\top} \cdot \frac{A C_b}{A + C_b}.
+\]
+
+With \(P_{11} = 0\) this is positive definite **iff the group-level
+covariate vectors of the data-bearing groups span \(\mathbb{R}^q\)**:
+\[
+\mathrm{rank}\big(X_{\mathrm{hyper}}[\text{data-bearing rows}, ]\big) = q .
+\]
+
+| Level | Condition | Ensures |
+|---|---|---|
+| **Data** (per group) | `qr(D_j)$rank == p_re` | \(C_j \succ 0\): \(\beta_j\) is identified by its own data |
+| **Hyper** (across groups) | `qr(X_hyper[kept rows, ])$rank == q` | \(\gamma\) is identified through the data-bearing groups |
+
+Both must hold. If either fails there is a direction in
+\((\beta, \gamma)\) space along which the chain is null recurrent — it will
+still produce numbers, and they will be meaningless.
+
+The condition is not vacuous: adding a group-level covariate that is
+constant across all retained groups introduces a degenerate direction in
+\(\gamma\) in exactly the way rank deficiency in \(D_j\) introduces one in
+\(\beta_j\). `check_identifiability()` runs both checks; the intercept-only
+special case (\(x_b = 1\) for all \(b\)) reduces level 2 to "at least one
+full-rank data-bearing group exists".
+
+The rate function also guards the boundary directly: if the computed
+\(\lambda^*\) is numerically indistinguishable from 1,
+`two_block_rate()` stops and prints the offending precision blocks rather
+than returning a rate that would certify nothing.
+
+## Summarizing the output
+
+`summary()` collects the draws into the same tables as in Core 28-S01:
+
+```{r summary-call, eval = FALSE}
+summary(fit, groups = c("30", "15"))
+```
+
+The output is organized by block: reference random effects, Block 2 variance
+components (fixed here, so posterior tables are suppressed), Block 2
+population effects in three tables, and Block 1 group effects with optional
+per-group detail.
+
+Two features of the population effect tables follow from the default
+`pop.pwt = 0.01`. The posterior means land close to the `lmer` estimates,
+displaced slightly toward the null prior means. Read on the scale that
+matters, the two fits agree throughout: every Bayesian estimate falls
+within a fifth of a standard error of its `lmer` counterpart.
+
+The `Pr(Prior_tail)` column measures the posterior mass on the opposite
+side of the prior mean from the estimate — a one-sided statement about how
+far the data have moved each coefficient off its prior value. Because the
+prior means are the null model, that reference point is zero for every
+coefficient except the intercept, so for those rows the column tracks half
+the two-sided p-value the corresponding `lmer` fit would report.
+
+The output below was produced by `data-raw/make_Core-28-S02.R` with
+`n = `r meta$n_draws`` and `set.seed(`r meta$seed`)`, then stored, so that
+building this vignette does not rerun the sampler.
+
+```{r summary-print}
+C04$summary
+```
+
+## Variance convergence during the main phase
+
+The exact iid route of Core 28-S01 produces no sweep history because it
+never runs a Markov chain. The Gibbs route does, and the history is stored on
+the fit as `fit$sweep_history`. The variance chart measures Claim 3 of
+Core 27 empirically. That claim is an equality,
+\(\Sigma_{11}^{-1/2}\Sigma^{(l)}_{11}\Sigma_{11}^{-1/2} = I - A^{2l}\), so
+after \(l\) sweeps the cross-chain covariance of the Block 2 fixed effects
+should sit below the exact posterior covariance by exactly \(A^{2l}\) on the
+whitened scale, and rise toward it as \(l\) grows.
+
+Because \(\sigma^2\) and \(\Psi\) are known here, that target covariance is
+known as well. `plot_var_convergence()` resolves it automatically when both
+the design and the measurement prior list are supplied — it calls
+`lmerb_posterior_covariance()` internally and uses the result as
+\(\mathrm{Var}_{\mathrm{ref}}\), not the empirical variance at the final
+sweep. The artifact stores a stripped design and a measurement prior list
+built the same way the sampler does: Block~1 precision from
+`pfamily_list()` (the fixed \(\tau^2_k\) plug-ins), not the REML
+`group.Sigma` row of `Prior_Setup_GLMM()` (which lists the reference `lmer`
+variances in its `lmer` column). Using the wrong \(\Psi\) in the reference
+would make the slope traces sit far above 1 even when the chain has
+converged.
+
+```{r plot-var, fig.alt = "Cross-chain variance ratio by inner sweep, unwhitened coefficients"}
+plot_var_convergence(
+  C04$sweep_history,
+  design                 = C04$design,
+  measurement_prior_list = C04$measurement_prior_list,
+  whitened               = FALSE,
+  n_chains               = C04$meta$n_chains
+)
+```
+
+With `whitened = FALSE`, each trace is a named population effect and the
+y-axis is \(\mathrm{Var}(l) / \mathrm{Var}_{\mathrm{ref}}\) for that
+coefficient, where \(\mathrm{Var}(l)\) is the cross-chain variance at inner
+sweep \(l\) and \(\mathrm{Var}_{\mathrm{ref}}\) is the corresponding
+diagonal entry of the exact posterior covariance. Under Claim 3 the ratio is
+bounded above by 1 and rises toward it as \(l\) grows, so a well-calibrated
+run shows every trace flattening just below 1 by sweep
+`r conv$m_convergence`. The dotted band, when `n_chains` is supplied, is a
+naive Monte Carlo ruler for how much departure from 1 is sampling noise in
+the numerator alone — appropriate here because the denominator is exact.
+
+The chart uses the main-phase history only. This route has no pilot stage;
+every chain starts at the exact posterior mean and the sweeps carry the
+cross-chain spread up to the target variance. Core 28-S03 describes the
+history object and both plots in detail.
+
+## Beyond the Gaussian case
+
+For Poisson, binomial and Gamma responses the posterior is not normal, and
+the theorems of Core 27 do not apply as stated. Evaluating the Gaussian rate
+at curvature weights taken at the posterior mode gives a local-Gaussian
+heuristic, not a certificate. `rglmerb()` instead certifies its sweep count
+for a ridge-modified posterior, by the coupling argument of Core 29, and
+reweights the draws to the true posterior; Core 30 describes the
+implementation. Full-rank designs, at both levels, remain necessary there.
+
+## See also
+
+- Core 27 — @Nygren2020's total-variation theory, of which the rate, the
+  sweep count and the variance chart above are instances.
+- Core 28 — the data, model, design and routes.
+- Core 28-S01 — the same posterior sampled exactly by the iid route.
+- Core 28-S03 — reading the sweep-history plots.
+- Core 20-S01 — `check_identifiability()` and the rank conditions in
+  practice.
+- `?two_block_rate`, `?two_block_tv_bound`, `?two_block_l_for_tv`,
+  `?two_block_optimize_pilot_cost`, `?plot_var_convergence`, `?rlmerb`.
+- `data-raw/make_Core-28-S02.R` in the package sources for the script that
+  produced the stored results.
