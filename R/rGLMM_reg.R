@@ -225,7 +225,6 @@
 #'     \item{\code{sweep_history}}{Main-stage sweep history when collected.}
 #'   }
 #'
-#' @param ... further arguments passed to or from other methods.
 #' @family simfuncs
 #' @seealso \code{\link{rGLMM_sweep}}, \code{\link{rLMM_reg}},
 #'   \code{\link{rglmerb}}, \code{\link{print_groupef}}
@@ -2903,15 +2902,9 @@ NULL
   )
 }
 
-#' Known-variance GLMM draws
-#'
-#' All population components must be \code{dNormal} (known
-#' \eqn{\tau^2_k}). Non-Gaussian fits run the indexed sweep. A component
-#' with estimated variance is rejected.
-#'
-#' @inheritParams rGLMM_reg
-#' @return An object of class \code{c("rGLMM_reg_known_vcov", "rGLMM_reg", "list")}.
-#'   See the return description above for the components.
+#' @describeIn rGLMM_reg Known-variance draws. All population components
+#'   must be \code{dNormal} (known \eqn{\tau^2_k}). Non-Gaussian fits run
+#'   the indexed sweep. A component with estimated variance is rejected.
 #' @export
 rGLMM_reg_known_vcov <- function(
     n,

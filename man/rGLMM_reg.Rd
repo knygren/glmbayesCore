@@ -2,7 +2,42 @@
 % Please edit documentation in R/rGLMM_reg.R
 \name{rGLMM_reg}
 \alias{rGLMM_reg}
+\alias{rGLMM_reg_known_vcov}
 \title{Simulation Functions for Generalized Linear Mixed Models}
+\usage{
+rGLMM_reg_known_vcov(
+  n,
+  y,
+  D,
+  group,
+  W,
+  pfamily_list,
+  dispprior_list,
+  icm_tol = 1e-06,
+  icm_maxit = 200L,
+  offset = NULL,
+  weights = 1,
+  family = gaussian(),
+  gap_tol = 0.0196,
+  tv_tol = 0.01,
+  mode_gap_max = 1,
+  Gridtype = 2,
+  n_envopt = NULL,
+  use_parallel = TRUE,
+  use_opencl = FALSE,
+  verbose = FALSE,
+  progbar = FALSE,
+  stage_verbose = FALSE,
+  rate_calibration = NULL,
+  collect_block1 = TRUE,
+  rwt = 0.01,
+  rwt_lambda_max = NULL,
+  gradient = FALSE,
+  newton = FALSE,
+  mc_alpha = 0.05,
+  mc_target_pct = 0.01
+)
+}
 \arguments{
 \item{n}{Number of stored main-stage draws. If \code{length(n) > 1}, the
 length is used.}
@@ -65,6 +100,20 @@ is \code{NULL}.}
 \code{n_pilot}, \code{m_convergence_pilot}, and main-stage
 \code{m_convergence} are derived internally.}
 
+\item{mode_gap_max}{Pilot inner-sweep calibration when a pilot stage runs.}
+
+\item{Gridtype, n_envopt, use_parallel, use_opencl}{Reserved (not yet forwarded).}
+
+\item{verbose}{Print stage headers and convergence calibration lines.}
+
+\item{progbar}{Progress bars during sampling.}
+
+\item{stage_verbose}{Print pilot chi-squared and post-pilot UB diagnostics.}
+
+\item{rate_calibration}{Optional rate object for \code{stage_verbose}.}
+
+\item{collect_block1}{Collect \code{groupef} draws from main chains.}
+
 \item{rwt}{Ridge weight in \code{(0, 1]}, default \code{0.01}. For a
 non-Gaussian family this scales the mode curvature in the ridge rate,
 which sets the main-stage sweep count for a start at the joint
@@ -114,22 +163,6 @@ or \code{newton} is \code{TRUE}.}
 certified count is at most this fraction above its zero-gradient best
 case; default \code{0.01}. \code{NULL} or \code{NA} uses a fixed
 number of draws (option \code{glmbayesCore.mc_M}, default 10000).}
-
-\item{mode_gap_max}{Pilot inner-sweep calibration when a pilot stage runs.}
-
-\item{Gridtype, n_envopt, use_parallel, use_opencl}{Reserved (not yet forwarded).}
-
-\item{verbose}{Print stage headers and convergence calibration lines.}
-
-\item{progbar}{Progress bars during sampling.}
-
-\item{stage_verbose}{Print pilot chi-squared and post-pilot UB diagnostics.}
-
-\item{rate_calibration}{Optional rate object for \code{stage_verbose}.}
-
-\item{collect_block1}{Collect \code{groupef} draws from main chains.}
-
-\item{...}{further arguments passed to or from other methods.}
 }
 \value{
 An object of class \code{c("<route>", "rGLMM_reg", "list")}, where
@@ -219,6 +252,13 @@ These are the engine-level entry points, normally reached through
 responses use the \code{\link{rLMM_reg}} engines instead. Each returned
 draw is one replicate chain's state at its final sweep.
 }
+\section{Functions}{
+\itemize{
+\item \code{rGLMM_reg_known_vcov()}: Known-variance draws. All population components
+must be \code{dNormal} (known \eqn{\tau^2_k}). Non-Gaussian fits run
+the indexed sweep. A component with estimated variance is rejected.
+
+}}
 \section{What the prior choices mean}{
 
 Callers never name a route. Given a non-Gaussian \code{family}, every
