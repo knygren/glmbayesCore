@@ -43,8 +43,21 @@
   if (R0 < 1e-10 * sum(weights * r^2)) R0 <- 0
 
   pos <- lambda > 0
+  ## Assumption A (Core-05B, Section 3): every envelope piece takes its Gamma
+  ## shape from V'(psi) > shape + (n_w - r)/2, so this bound must be positive.
+  ## r is the number of identified directions, rank(W^{1/2} X).
+  rank_w <- sum(pos)
+  shape_floor <- shape + (sum(weights) - rank_w) / 2
+  if (!(shape_floor > 0)) {
+    stop(sprintf(paste0(
+      "phi1d: need shape + (sum(weights) - rank(X))/2 > 0, got %.4g ",
+      "(shape = %.4g, sum(weights) = %.4g, rank = %d). This happens only when ",
+      "the weights sum to less than the rank of the model matrix; rescale the ",
+      "weights or use a larger prior shape."),
+      shape_floor, shape, sum(weights), rank_w), call. = FALSE)
+  }
   pre <- list(
-    p = p, mu = mu, B = B, lambda = lambda, t = tt, pos = pos,
+    p = p, mu = mu, B = B, lambda = lambda, t = tt, pos = pos, rank = rank_w,
     logdetSigma = 2 * sum(log(diag(R))),
     N = sum(weights), R0 = R0, a = shape, b = rate,
     psi_lo = if (is.finite(hi)) -log(hi) else -Inf,
@@ -297,7 +310,13 @@
   pts <- sort_pts(pts)
   K <- length(pts)
 
-  pieces <- list(.ing_phi1d_left_piece(pts[[1L]], pre))
+  ## Each piece carries the loss bound of its cell (Lemma 8), or NA for a
+  ## tail piece. The guaranteed acceptance (Core-05B, Corollary 1) is
+  ##   sum over interior pieces of exp(-loss) * mass / total envelope mass,
+  ## because log-posterior >= envelope - loss on every interior cell.
+  left <- .ing_phi1d_left_piece(pts[[1L]], pre)
+  pieces <- list(left)
+  ploss <- rep(NA_real_, if (is.null(left)) 0L else 1L)
   max_loss <- 0
   for (i in seq_len(K - 1L)) {
     cl <- .ing_phi1d_cell(pts[[i]], pts[[i + 1L]], pre)
@@ -305,12 +324,24 @@
       max_loss <- max(max_loss, cl$loss)
     }
     pieces[[length(pieces) + 1L]] <- cl$pieces
+    ploss <- c(ploss, rep(cl$loss, nrow(cl$pieces)))
   }
-  pieces[[length(pieces) + 1L]] <- .ing_phi1d_right_piece(pts[[K]], pre)
+  right <- .ing_phi1d_right_piece(pts[[K]], pre)
+  pieces[[length(pieces) + 1L]] <- right
+  ploss <- c(ploss, rep(NA_real_, if (is.null(right)) 0L else 1L))
   pieces <- do.call(rbind, pieces)
   colnames(pieces) <- c("lo", "hi", "beta", "rho", "alpha")
-  pieces <- pieces[pieces[, "hi"] > pieces[, "lo"], , drop = FALSE]
+  keep <- pieces[, "hi"] > pieces[, "lo"]
+  pieces <- pieces[keep, , drop = FALSE]
+  ploss <- ploss[keep]
   lm <- apply(pieces, 1, .ing_phi1d_piece_logmass)
+  lm_max <- max(lm)
+  interior <- !is.na(ploss)
+  accept_bound <- if (any(interior)) {
+    sum(exp(lm[interior] - ploss[interior] - lm_max)) / sum(exp(lm - lm_max))
+  } else {
+    0
+  }
   list(
     pieces = pieces,
     logmass = lm,
@@ -320,7 +351,7 @@
     cells = K - 1L,
     n_eval = n_eval,
     max_loss = max_loss,
-    accept_bound = exp(-max_loss)
+    accept_bound = accept_bound
   )
 }
 

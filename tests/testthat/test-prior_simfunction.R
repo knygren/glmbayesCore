@@ -360,3 +360,56 @@ test_that("rindepNormalGamma_reg uses phi1d when the prior exceeds the data", {
   expect_equal(fit_env$sim_bounds$low, 0)
   expect_equal(fit_env$sim_bounds$upp, Inf)
 })
+
+test_that("phi1d stops cleanly when weights sum to less than rank(X)", {
+  set.seed(1)
+  n <- 30L
+  x <- cbind(1, rnorm(n), rnorm(n))   # rank 3
+  y <- rnorm(n)
+  old <- options(glmbayesCore.ing_sampler = "phi1d",
+                 glmbayesCore.ing_truncate = "none")
+  on.exit(options(old), add = TRUE)
+  w <- rep(1 / n, n)                  # sum(w) = 1 < rank 3
+
+  ## shape + (1 - 3)/2 = 0.5 - 1 < 0: must stop with the clear message
+  pl_bad <- dIndependent_Normal_Gamma(mu = c(0, 0, 0), Sigma = diag(3),
+                                      shape = 0.5, rate = 2)$prior_list
+  expect_error(
+    rindepNormalGamma_reg(n = 5L, y = y, x = x, prior_list = pl_bad,
+                          weights = w, use_parallel = FALSE,
+                          verbose = FALSE, progbar = FALSE),
+    "sum(weights) - rank(X)", fixed = TRUE
+  )
+
+  ## shape + (1 - 3)/2 = 2 - 1 > 0: same weights, larger shape, must run
+  pl_ok <- dIndependent_Normal_Gamma(mu = c(0, 0, 0), Sigma = diag(3),
+                                     shape = 2, rate = 2)$prior_list
+  fit <- rindepNormalGamma_reg(n = 20L, y = y, x = x, prior_list = pl_ok,
+                               weights = w, use_parallel = FALSE,
+                               verbose = FALSE, progbar = FALSE)
+  expect_equal(nrow(fit$coefficients), 20L)
+  expect_true(all(is.finite(fit$dispersion)))
+})
+
+test_that("phi1d accept_bound is a valid lower bound on the acceptance rate", {
+  set.seed(1)
+  n <- 40L
+  x <- cbind(1, rnorm(n))
+  y <- as.vector(1 + 2 * x[, 2] + rnorm(n))
+  cases <- list(
+    weak = list(mu = c(0, 0), Sigma = diag(2), shape = 2, rate = 2),
+    ## tight prior far from the data: strong prior-data conflict
+    conflict = list(mu = c(0, 5), Sigma = diag(c(1, 0.01)), shape = 2, rate = 2)
+  )
+  for (cs in cases) {
+    pre <- .ing_phi1d_prepare(y, x, cs$mu, cs$Sigma, cs$shape, cs$rate,
+                              NULL, rep(1, n), NULL, NULL)
+    env <- .ing_phi1d_envelope(pre)
+    ell <- function(p) vapply(p, function(t) pre$eval(t)$ell - env$lmax, 0)
+    Zl <- integrate(function(p) exp(ell(p)), env$psihat - 30, env$psihat + 30,
+                    subdivisions = 2000L, rel.tol = 1e-10)$value
+    ZU <- sum(exp(env$logmass - env$lmax))
+    expect_gt(env$accept_bound, 0)
+    expect_lte(env$accept_bound, Zl / ZU * (1 + 1e-6))
+  }
+})

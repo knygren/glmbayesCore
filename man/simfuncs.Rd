@@ -213,6 +213,11 @@ value \code{1} uses the full support \eqn{(0, \infty)}, and a value
 below \code{1} truncates that support. Untruncated sampling is
 available only for \code{"phi1d"}. The envelope sampler needs a finite
 window, so it requires \code{max_disp_perc < 1} or finite caller bounds.
+The default precision sampler requires
+\code{shape + (sum(weights) - rank(x))/2 > 0}. This always holds with unit
+weights (including when there are more coefficients than observations);
+it can fail only when the weights sum to less than the rank of \code{x},
+in which case the call stops with an explanatory error.
 \item \strong{\code{rGamma_reg()}}: Simulates dispersion parameters for Gaussian and Gamma families
 using either standard gamma sampling or accept-reject methods based on likelihood
 subgradients \insertCite{Chen1979,glmbayesGammaVignette}{glmbayesCore}.
