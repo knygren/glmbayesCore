@@ -1,33 +1,6 @@
-## summary() for rglmerb. The rlmerb method lives in summary.rlmerb.R.
+## summary() for rglmerb. Documentation lives on summary.rlmerb.
 
-#' Summary for an rglmerb fit
-#'
-#' Uses the same builder as \code{\link{summary.rlmerb}}, which
-#' accepts an \code{rglmerb} fit as well as an \code{rlmerb} fit.
-#'
-#' The stored draws come from the ridged target at \code{rwt}. By default the
-#' posterior means, SDs, Monte Carlo errors, tail probabilities and
-#' percentiles are importance-weighted back to the \code{rwt = 0} posterior
-#' with the weights in \code{object$ridge_weights}. Fits without importance
-#' weights (\code{gaussian()}, or \code{simulate = FALSE}) are summarized
-#' unweighted whatever \code{ridge_weights} is set to.
-#'
-#' @param object An \code{rglmerb} fit.
-#' @param groups Optional groups to include in the group-effect detail.
-#'   Passed through to \code{\link{summary.rlmerb}}.
-#' @param ridge_weights Which importance weights to apply: \code{"psis"}
-#'   (default; Pareto-smoothed, falling back to the raw weights when
-#'   smoothing was not possible), \code{"raw"} (the normalized
-#'   \code{exp(rwt * h)} weights), or \code{"none"} (the ridged draws as
-#'   stored).
-#' @param ... Ignored.
-#' @return An object of class \code{"summary.rlmerb"}, as returned by
-#'   \code{\link{summary.rlmerb}}. Its \code{ridge_weights}
-#'   component is the weighting mode used, and \code{weighting} is a list with
-#'   \code{mode}, \code{type} (label of the weights applied), \code{applied}
-#'   (logical), \code{rwt}, \code{n}, \code{ess}, \code{k_hat} and \code{tv},
-#'   or \code{NULL} when the fit carries no importance weights.
-#' @seealso \code{\link{summary.rlmerb}}, \code{\link{rglmerb}}
+#' @name summary.rlmerb
 #' @export
 #' @method summary rglmerb
 summary.rglmerb <- function(object, groups = NULL,
