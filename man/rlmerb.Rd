@@ -2,6 +2,7 @@
 % Please edit documentation in R/rlmerb.R
 \name{rlmerb}
 \alias{rlmerb}
+\alias{print.rlmerb}
 \title{The Bayesian Linear Mixed-Effects Model Distribution}
 \usage{
 rlmerb(
@@ -21,6 +22,8 @@ rlmerb(
   sim_method = "DEFAULT",
   simulate = TRUE
 )
+
+\method{print}{rlmerb}(x, digits = max(3, getOption("digits") - 3), ...)
 }
 \arguments{
 \item{n}{Integer. Number of stored draws. On the iterative routes each
@@ -98,6 +101,12 @@ Ignored when \code{simulate = FALSE}.}
 \item{simulate}{Logical (default \code{TRUE}). When \code{TRUE}, draw
 posterior samples. When \code{FALSE}, return point estimates only via
 \code{\link{rlmerb_point}} (no MCMC).}
+
+\item{x}{For \code{print.rlmerb}, an object of class \code{"rlmerb"}.}
+
+\item{digits}{Number of significant digits to use when printing.}
+
+\item{\ldots}{Further arguments passed to or from other methods.}
 }
 \value{
 An object of class \code{c("rlmerb", "list")}. Each draw slot holds
@@ -159,6 +168,14 @@ thin \code{Prior} summaries.
 
 When \code{simulate = FALSE}, every draw and convergence slot is
 \code{NULL} and only the mode fields are populated.
+
+\code{print.rlmerb} returns \code{x} invisibly. It prints the
+call and the simulated population coefficients in \code{popef}, one
+draw matrix per random-effect component, in the style of
+\code{\link{print.rglmb}}. Group draws are displayed with
+\code{\link{print_groupef}}. When \code{simulate = FALSE}, it prints
+\code{popef.mode}. Posterior means, percentiles, and variance tables
+are printed by \code{\link{print.summary.rlmerb}}.
 }
 \description{
 \code{rlmerb} draws from the posterior of a Bayesian linear mixed model
@@ -344,6 +361,7 @@ fit <- rlmerb(
 )
 
 fit$convergence_info$sim_method_used
+print(fit)
 print_groupef(fit, draws = 1:5, groups = 1:3)
 }
 \references{

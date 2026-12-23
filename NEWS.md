@@ -1,5 +1,11 @@
 # glmbayesCore 0.6.0
 
+## Print methods for mixed-model draws
+
+* `print.rlmerb()` and `print.rglmerb()` print the call and the simulated
+  population coefficients, in the style of `print.rglmb()`. Group draws
+  remain available through `print_groupef()`.
+
 ## Known between-group variances
 
 * `rlmerb()`, `rLMMNormal_reg()`, and `rLMMindepNormalGamma_reg()` require

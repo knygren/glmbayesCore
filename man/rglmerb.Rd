@@ -2,6 +2,7 @@
 % Please edit documentation in R/rglmerb.R
 \name{rglmerb}
 \alias{rglmerb}
+\alias{print.rglmerb}
 \title{The Bayesian Generalized Linear Mixed-Effects Model Distribution}
 \usage{
 rglmerb(
@@ -28,6 +29,8 @@ rglmerb(
   mc_target_pct = 0.01,
   topup = TRUE
 )
+
+\method{print}{rglmerb}(x, digits = max(3, getOption("digits") - 3), ...)
 }
 \arguments{
 \item{n}{Integer. Number of independent chains in the main stage.
@@ -125,8 +128,22 @@ start and sweep count, for which the ESS of the ridge importance
 weights of all draws reaches \code{n} with probability 0.95, and the
 two runs are pooled. Skipped when the main run already
 reaches that ESS. \code{FALSE} returns the \code{n} main-run draws.}
+
+\item{x}{For \code{print.rglmerb}, an object of class \code{"rglmerb"}.}
+
+\item{digits}{Number of significant digits to use when printing.}
+
+\item{\ldots}{Further arguments passed to or from other methods.}
 }
 \value{
+\code{print.rglmerb} returns \code{x} invisibly. It prints the
+call and the simulated population coefficients in \code{popef}, one
+draw matrix per random-effect component, in the style of
+\code{\link{print.rglmb}}. Group draws are displayed with
+\code{\link{print_groupef}}. When \code{simulate = FALSE}, it prints
+\code{popef.mode}. Posterior means, percentiles, and variance tables
+are printed by \code{\link{print.summary.rlmerb}}.
+
 An object of class \code{c("rglmerb", "list")}, with the same
 layout as \code{\link{rlmerb}}. Each draw slot holds one row per
 replicate chain, taken at that chain's final sweep.
