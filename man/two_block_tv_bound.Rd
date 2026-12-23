@@ -105,4 +105,3 @@ glmbayes Simulation Functions
 \code{\link{two_block_rate}()}
 }
 \concept{simfuncs}
-\keyword{internal}

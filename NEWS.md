@@ -1,5 +1,10 @@
 # glmbayesCore 0.6.0
 
+## Total-variation bound
+
+* `two_block_tv_bound()` and `two_block_l_for_tv()` are exported. Their
+  help topic is listed in the package manual.
+
 ## Print methods for mixed-model draws
 
 * `print.rlmerb()` and `print.rglmerb()` print the call and the simulated

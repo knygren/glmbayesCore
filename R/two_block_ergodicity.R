@@ -1133,7 +1133,7 @@ print.two_block_mode_weights <- function(x, ...) {
 #' @seealso \code{\link{two_block_rate}}
 #' @name two_block_tv_bound
 #' @aliases two_block_l_for_tv
-#' @keywords internal
+#' @export
 two_block_tv_bound <- function(rate,
                                l,
                                method = c("theorem3", "corollary1"),
@@ -1178,7 +1178,7 @@ two_block_tv_bound <- function(rate,
 #'   (e.g. pilot cost optimization) to avoid warning spam.
 #' @return Integer: the required number of sweeps, or an uncertified
 #'   fallback (see Details) with a warning when certification fails.
-#' @keywords internal
+#' @export
 two_block_l_for_tv <- function(rate,
                                tol,
                                method = c("theorem3", "corollary1"),
