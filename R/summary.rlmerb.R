@@ -1,10 +1,11 @@
 #' Summarizing Bayesian mixed model distribution functions
 #'
-#' These functions are \code{\link{methods}} for class \code{rlmerb} or
-#' \code{summary.rlmerb} objects, following the layout of
+#' These functions are \code{\link{methods}} for class \code{rlmerb},
+#' \code{rglmerb}, or \code{summary.rlmerb} objects, following the layout of
 #' \code{\link[glmbayesCore]{summary.rglmb}} extended to the two-block mixed
 #' model: Block~2 (population/level-2) tables are reported per random-effects
 #' component, and Block~1 (group-level) effects are summarized in aggregate.
+#' \code{summary.rglmerb} uses the same builder as \code{summary.rlmerb}.
 #'
 #' @details
 #' Like \code{\link[glmbayesCore]{summary.rglmb}}, which fits its own
@@ -40,11 +41,23 @@
 #' Coefficients with no counterpart are reported as \code{NA} rather than
 #' matched approximately.
 #'
-#' @param object An object of class \code{"rlmerb"}. An \code{rglmerb} fit
-#'   from this package is accepted as well.
+#' For an \code{rglmerb} fit, the stored draws come from the ridged target
+#' at \code{rwt}. By default the posterior means, SDs, Monte Carlo errors,
+#' tail probabilities and percentiles are importance-weighted back to the
+#' \code{rwt = 0} posterior with the weights in \code{object$ridge_weights}.
+#' Fits without importance weights (\code{gaussian()}, or
+#' \code{simulate = FALSE}) are summarized unweighted whatever
+#' \code{ridge_weights} is set to.
+#'
+#' @param object An object of class \code{"rlmerb"} or \code{"rglmerb"}.
 #' @param groups Optional character vector of grouping levels for which to
 #'   include a per-group Block~1 detail table. When \code{NULL} (default) only
 #'   the aggregate \code{groupef_overview} is returned.
+#' @param ridge_weights For \code{summary.rglmerb}, which importance weights
+#'   to apply: \code{"psis"} (default; Pareto-smoothed, falling back to the
+#'   raw weights when smoothing was not possible), \code{"raw"} (the
+#'   normalized \code{exp(rwt * h)} weights), or \code{"none"} (the ridged
+#'   draws as stored).
 #' @param x An object of class \code{"summary.rlmerb"}.
 #' @param digits The number of significant digits to use when printing.
 #' @param \ldots Additional optional arguments.
@@ -85,8 +98,7 @@
 #'     non-\code{dNormal} prior. Mixed-model fits from this package keep
 #'     this \code{FALSE}.}
 #'   \item{ridge_weights, weighting}{For an \code{rglmerb} fit summarized with
-#'     importance weights (see \code{\link{summary.rglmerb}}): the weighting
-#'     mode (\code{"psis"}, \code{"raw"}
+#'     importance weights: the weighting mode (\code{"psis"}, \code{"raw"}
 #'     or \code{"none"}) and a list describing the weights (\code{mode},
 #'     \code{type}, \code{applied}, \code{rwt}, \code{n}, \code{ess},
 #'     \code{k_hat}, \code{tv}). Both \code{NULL} for an \code{rlmerb} fit.}
@@ -97,6 +109,7 @@
 #' @seealso \code{\link{rlmerb}}, \code{\link{rglmerb}},
 #'   \code{\link{model_setup}}, \code{\link{Prior_Setup_GLMM}},
 #'   \code{\link[glmbayesCore]{summary.rglmb}}
+#' @name summary.rlmerb
 #' @export
 #' @method summary rlmerb
 summary.rlmerb <- function(object, groups = NULL, ...) {
