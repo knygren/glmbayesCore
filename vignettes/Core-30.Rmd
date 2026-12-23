@@ -191,7 +191,7 @@ the weight used.
    Proposition F.3, and the family constants are derived in Core 29-S03):
    - every family: $b_i=\sqrt q$ (Proposition F.2);
    - binomial logit and probit, which satisfy UB and TD: also
-     $\theta_i\sqrt{c_iq}$ (Proposition F.3(a)) from the ridge ceiling
+     $\theta_i\sqrt{q\,c_i/c_{i,\min}}$ (Proposition F.3(a), see below) from the ridge ceiling
      $(1-\omega)\bar w\,Z_i^\top Z_i+\omega C_i^Q+\Psi_i^{-1}$ with
      $\bar w=\tfrac14$ (logit) or $1$ (probit), and $L_iq/2$
      (Proposition F.3(b)) with $L_i=(1-\omega)\bar t\sum_j\|z_j\|^2_{(K_i^{\mathrm{lo}})^{-1}}\|z_j\|_{(C_i^Q+\Psi_i^{-1})^{-1}}$,
@@ -199,12 +199,15 @@ the weight used.
      (`.rGLMM_td_constant()`: $1/(6\sqrt3)$ for logit, found numerically
      for probit).
 
-   For the curvature-ratio bound the code uses the general form
-   $\theta_i\sqrt{c_iq}$, which bounds $\|\delta_i\|_{\bar M}$ and hence
-   $\|\delta_i\|_{K_i^{\mathrm{lo}}}$. For $q=1$ the scalar form
-   $(\kappa_{\mathrm{hi}}-\kappa_{\mathrm{lo}})/(\kappa_{\mathrm{hi}}+\kappa_{\mathrm{lo}})$
-   of Proposition F.3(a) is smaller by the factor $\sqrt{c_i}$, so the code's
-   offset is valid but conservative there.
+   For the curvature-ratio bound, Proposition F.3(a) bounds the offset in
+   the norm of $\bar M=\tfrac12(K_i^{\mathrm{lo}}+K_i^{\mathrm{hi}})$ by
+   $\theta_i\sqrt{c_iq}$. The code converts this to the
+   $K_i^{\mathrm{lo}}$ norm with
+   $\|\delta_i\|^2_{K_i^{\mathrm{lo}}}\le\|\delta_i\|^2_{\bar M}/c_{i,\min}$,
+   where $c_{i,\min}$ is the smallest eigenvalue of
+   $(K_i^{\mathrm{lo}})^{-1/2}\bar M(K_i^{\mathrm{lo}})^{-1/2}$, giving
+   $b_i=\theta_i\sqrt{q\,c_i/c_{i,\min}}$. For $q=1$ this is the scalar form
+   $(\kappa_{\mathrm{hi}}-\kappa_{\mathrm{lo}})/(\kappa_{\mathrm{hi}}+\kappa_{\mathrm{lo}})$.
 
    The aggregate is $\bar g=\min(g_{\mathrm{cs}},g_{\mathrm{tri}})$, with
    $g_{\mathrm{cs}}=(\rho\sum_ib_i^2)^{1/2}$ and

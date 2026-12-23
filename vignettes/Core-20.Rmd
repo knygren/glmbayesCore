@@ -57,14 +57,15 @@ glmbayesCore    model_setup()          design + reference fit + identifiability
                 pfamily_list()         Block 2 pfamilies, one per RE coefficient
                 dGamma_list()          Block 1 per-group sigma^2 priors
                      |                                        (Core 20-S03)
-lmebayesCore    rlmerb()               formula front door (still staging)
-                     |
-glmbayesCore    rLMMNormal_reg()       matrix engines (Core-25)
-  (Part 5)      rLMMindepNormalGamma_reg()
+glmbayesCore    rlmerb(), rglmerb()    matrix drivers (Core 28, Core 30)
+  (Part 5)           |
+                rLMMNormal_reg()       matrix engines (Core 25, Core 28)
+                rLMMindepNormalGamma_reg()
                 rLMMNormal_joint_iid()
+                rGLMM_reg_known_vcov() (Core 30)
                 rGLMM_sweep()
                 lmerb_posterior_mean()
-                C++ population update and ING envelopes (Core-26)
+                C++ population and group updates (Core 26)
                      |
 glmbayesCore    rNormal_reg_group()    Block 1 groupwise draws (Core 20-S04)
                 rNormalGLM_reg_group()
@@ -89,12 +90,13 @@ The two-block helpers `lmerb()` calls (`rGLMM_sweep()`, the rate and pilot
 functions, `lmerb_posterior_mean()`) are documented in
 `vignette("Core-25", package = "glmbayesCore")`, and the C++ population
 update and independent-block envelopes in
-`vignette("Core-26", package = "glmbayesCore")`. The matrix engines
-(`rLMMNormal_reg()`, `rLMMindepNormalGamma_reg()`, `rLMMNormal_joint_iid()`)
-are in this package, and they require every population component to be
-`dNormal()`. Estimated between-group variances stay in **lmebayesCore**.
-`rlmerb()`, `rglmerb()`, and `rGLMM_reg*()` are still
-in **lmebayesCore**.
+`vignette("Core-26", package = "glmbayesCore")`. The matrix drivers
+`rlmerb()` and `rglmerb()`, and the engines they call
+(`rLMMNormal_reg()`, `rLMMindepNormalGamma_reg()`, `rLMMNormal_joint_iid()`,
+`rGLMM_reg_known_vcov()`), are in this package, and they require every
+population component to be `dNormal()`. Estimated between-group variances
+stay in **lmebayesCore**. Core 27 to Core 30 give the theory and the
+implementation of the two samplers.
 
 ## 2. The two-block structure
 
@@ -246,3 +248,7 @@ still show where it came from. Four patterns help when reading the source:
   `lmerb()` calls (sweep, posterior mean, rate bound, pilot).
 - `vignette("Core-26", package = "glmbayesCore")`: the C++ population
   update, `build_mu_all()`, and independent-block envelopes.
+- `vignette("Core-27", package = "glmbayesCore")` and Core 28: the theory
+  and implementation of the Gaussian sampler behind `rlmerb()`.
+- `vignette("Core-29", package = "glmbayesCore")` and Core 30: the theory
+  and implementation of the log-concave sampler behind `rglmerb()`.

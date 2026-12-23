@@ -206,7 +206,7 @@ The pfamily system dispatches to one of four simfunctions:
 - `rindepNormalGamma_reg`
 - `rGamma_reg`
 
-These functions implement the sampling algorithms described in Appendices A2, A5, A6, and A7. The next
+These functions implement the sampling algorithms described in Core 03 (likelihood subgradient densities), Core 04 (dispersion in Gamma regression) and Core 05 (independent normal–gamma priors). The next
 section provides tables showing how likelihood families and pfamilies map to these simfunctions.
 
 ### 1.6 Inspecting the Simulation Function Used: the `simfunction()` Generic
@@ -277,8 +277,8 @@ envelope-based.
 +----------------------+----------------------+------------------------------+------------------------------+---------------------------+
 | Gaussian             | identity             | dNormal_Gamma                | rNormalGamma_reg             | Conjugate Normal-Gamma [R]|
 +----------------------+----------------------+------------------------------+------------------------------+---------------------------+
-| Gaussian             | identity             | dIndependent_Normal_Gamma    | rindepNormalGamma_reg        | Envelope-based joint      |
-|                      |                      |                              |                              | sampler [C++]             |
+| Gaussian             | identity             | dIndependent_Normal_Gamma    | rindepNormalGamma_reg        | One-dimensional precision |
+|                      |                      |                              |                              | sampler [R] (default)     |
 +----------------------+----------------------+------------------------------+------------------------------+---------------------------+
 | Poisson              | log                  | dNormal                      | rNormal_reg                  | Envelope-based [C++]      |
 +----------------------+----------------------+------------------------------+------------------------------+---------------------------+
@@ -302,7 +302,7 @@ envelope-based.
 The table below lists the simulation functions that call C++ code, the likelihood families for which
 the C++ path is used, and the specific C++ source files and function names invoked. Only the primary
 simulation routines are shown here; envelope construction routines are documented separately in
-Appendices A5, A6, and A7.
+Core 03, Core 04 and Core 06.
 
 +----------------------+----------------------+----------------------+-------------------------------------------+
 | **Simfunction**      | **Family**           | **C++ File**         | **C++ Function(s) Called**                |
@@ -311,8 +311,8 @@ Appendices A5, A6, and A7.
 +----------------------+----------------------+----------------------+-------------------------------------------+
 | rNormal_reg          | All non-Gaussian     | rNormalGLM.cpp       | rNormalGLM_cpp_export                     |
 +----------------------+----------------------+----------------------+-------------------------------------------+
-| rindepNormalGamma_reg| Gaussian             | rIndepNormalGammaReg.cpp | rIndepNormalGammaReg_std_cpp_export   |
-|                      |                      |                      | rIndepNormalGammaReg_std_parallel_cpp_export |
+| rindepNormalGamma_reg| Gaussian             | (none; default)      | R: `.ing_phi1d_sample()` in `ing_phi1d.R` |
+|                      |                      | rIndepNormalGammaReg.cpp | envelope option: rIndepNormalGammaReg_std_cpp_export |
 +----------------------+----------------------+----------------------+-------------------------------------------+
 | rGamma_reg           | Gaussian             | (none)               | (uses R-level rgamma or ctrgamma)         |
 +----------------------+----------------------+----------------------+-------------------------------------------+
@@ -321,7 +321,9 @@ Appendices A5, A6, and A7.
 
 Notes:
 - `rNormal_reg` uses different C++ backends depending on whether the likelihood is Gaussian or non-Gaussian.
-- `rindepNormalGamma_reg` always uses C++ for the joint sampler.
+- `rindepNormalGamma_reg` uses the one-dimensional precision sampler by default, which is written in R
+  (Core 05, Core 09). The earlier C++ joint envelope sampler remains available with
+  `options(glmbayesCore.ing_sampler = "envelope")`.
 - `rGamma_reg` does not call a dedicated C++ simulation routine, but it does use the R-level `ctrgamma`
   function for truncated Gamma proposals.
 - Envelope construction routines (`EnvelopeBuild`, `EnvelopeDispersionBuild_cpp`, etc.) are documented
@@ -354,9 +356,9 @@ approach of Nygren and Nygren (2006). These cases include:
 The envelope-based samplers rely on:
 
 - Likelihood subgradient densities (JASA 2006)
-- Mixture envelopes (Appendix A5)
-- Dispersion envelopes (Appendix A6)
-- Joint envelopes for (beta,phi) (Appendix A7)
+- Mixture envelopes (Core 03)
+- Dispersion envelopes (Core 04)
+- A one-dimensional envelope for the precision under independent normal–gamma priors (Core 05)
 
 These methods guarantee iid sampling even in high dimensions and for non-conjugate models.
 
@@ -371,7 +373,7 @@ The simulation functions are grounded in the following theoretical results:
 
 - [@glmbayesGammaVignette]: accept--reject sampling for dispersion in Gamma regression (`rGamma_reg`).
 
-- [@glmbayesIndNormGammaVignette]: joint sampling for Gaussian regression with independent Normal--Gamma priors (`rindepNormalGamma_reg`).
+- Core 05 and Core 09: exact sampling for Gaussian regression with independent Normal--Gamma priors (`rindepNormalGamma_reg`) by drawing the precision from its one-dimensional marginal, then the coefficients from their normal conditional.
 
 Together these provide the mathematical and implementation justification for the envelope-based methods in the simfunctions.
 
@@ -471,42 +473,42 @@ Conjugate Normal--Gamma regression [@Raiffa1961; @OHaganForster2004]; see also [
 ### 5.3 rindepNormalGamma_reg
 
 **Purpose:**  
-Joint sampling of (beta, phi) for Gaussian regression with independent Normal-Gamma priors.
+Exact sampling of (beta, phi) for Gaussian regression with independent Normal-Gamma priors.
 
 Function signature:
 rindepNormalGamma_reg(n, y, x, prior_list,
-                            offset = NULL, weights = 1,
-                            family = gaussian(),
-                            Gridtype = 2, n_envopt = NULL,
-                            use_parallel = TRUE, use_opencl = FALSE,
-                            verbose = FALSE)
+                      offset = NULL, weights = 1,
+                      family = gaussian(),
+                      Gridtype = 2, n_envopt = NULL,
+                      use_parallel = TRUE, use_opencl = FALSE,
+                      verbose = FALSE, progbar = TRUE)
 
 Required prior_list components (from dIndependent_Normal_Gamma):
 - mu: prior mean vector for coefficients
 - Sigma: prior covariance matrix
 - shape: shape parameter for Gamma prior on precision
 - rate: rate parameter for Gamma prior on precision
-- max_disp_perc: percentile used to truncate dispersion support
+- max_disp_perc: percentile used to truncate dispersion support (default 1, no truncation)
 - disp_lower, disp_upper: optional user-specified truncation bounds
 
 **Method:**  
-Envelope-based joint sampler using a shared envelope over beta and dispersion bounds.
+The default sampler draws the precision tau from its exact one-dimensional marginal posterior by
+accept-reject, with an envelope made of truncated Gamma pieces on the log-precision scale, and then
+draws beta from its normal conditional given tau. It needs no truncation of the dispersion and allows
+the prior to carry more weight than the data.
 
 **Backend:**  
-- `.rIndepNormalGammaReg_std_cpp`  
-- `EnvelopeDispersionBuild_cpp`  
-- `EnvelopeBuild`
+- `.ing_phi1d_sample()`, `.ing_phi1d_prepare()`, `.ing_phi1d_envelope()` (R, `ing_phi1d.R`)  
+- `Gridtype`, `n_envopt`, `use_parallel` and `use_opencl` apply only to the envelope option.
 
-**Implementation sketch:**  
-1. Iteratively anchor dispersion using repeated Gaussian fits.  
-2. Standardize model and compute posterior mode.  
-3. Build coefficient envelope (EnvelopeBuild).  
-4. Build dispersion envelope (EnvelopeDispersionBuild_cpp).  
-5. Sample jointly from the standardized model.  
-6. Transform back to original scale.
+**Options:**  
+- `options(glmbayesCore.ing_sampler = "phi1d")` (default) or `"envelope"` for the earlier C++
+  joint envelope sampler.  
+- `options(glmbayesCore.ing_truncate = "package")` (default), `"caller"` or `"none"` sets the
+  dispersion window.
 
 **References:**  
-[@glmbayesIndNormGammaVignette]; [@GriffinBrown2010].
+Core 05 (theory) and Core 09 (implementation); [@GriffinBrown2010].
 
 
 ### 5.4 rGamma_reg
@@ -535,11 +537,11 @@ Uses direct sampling or truncated sampling via `ctrgamma`.
 
 **Gamma family case:**  
 Non-conjugate.  
-Uses the A6 envelope-based sampler with a tangent envelope for the precision.
+Uses the envelope-based sampler of Core 04 with a tangent envelope for the precision.
 
 **Backend:**  
 - `ctrgamma`  
-- A6 routines  
+- Core 04 routines  
 - log-space utilities `logdiffexp`
 
 **Implementation sketch:**  
@@ -595,17 +597,18 @@ evaluation, and sampling. These routines are located in the following source fil
 - `rNormalGLM.cpp`  
   Backend for non-Gaussian Normal-prior envelope sampling.
 
-**Joint Normal–Gamma samplers:**
+**Independent Normal–Gamma samplers:**
+- `ing_phi1d.R`  
+  Default one-dimensional precision sampler (R).
 - `rIndepNormalGammaReg.cpp`  
-  Standard joint sampler for independent Normal–Gamma priors.
-- `rIndepNormalGammaReg.cpp`  
-  Parallelized version of the joint sampler.
+  Earlier joint envelope sampler, serial and parallel, used with
+  `options(glmbayesCore.ing_sampler = "envelope")`.
 
 **Envelope construction routines:**
 - `EnvelopeBuild_c.cpp`  
-  Coefficient envelopes (Appendix A5).
+  Coefficient envelopes (Core 03, Core 06).
 - `EnvelopeDispersionBuild_cpp.cpp`  
-  Dispersion envelopes for Gamma-family models (Appendix A7).
+  Dispersion envelopes (Core 04, Core 06).
 
 **Model standardization:**
 - `glmb_Standardize_Model.R`  
@@ -633,7 +636,7 @@ They implement both classical conjugate sampling and modern envelope-based iid s
 recommended interface for custom samplers, Gibbs sampling, and research applications requiring direct access
 to the underlying algorithms.
 
-For further details, see the JASA paper and Appendices A5, A6, and A7.
+For further details, see the JASA paper and Core 03, Core 04 and Core 05.
 
 
 

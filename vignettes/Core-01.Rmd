@@ -26,8 +26,8 @@ developers and advanced users to what lives in Core and how the engine
 vignettes are numbered.
 
 Appendix-style **`Chapter-A*`** labels belong to **glmbayes** Part 5 only.
-Engine documentation here uses consecutive **`Core-01`** … **`Core-11`**
-topics (see table below). Formula-centric package overview and demos:
+Engine documentation here uses **`Core-NN`** topics grouped into five Parts
+(see the index below). Formula-centric package overview and demos:
 **`vignette("Chapter-A01", package = "glmbayes")`**.
 
 ## Ecosystem
@@ -36,7 +36,7 @@ topics (see table below). Formula-centric package overview and demos:
 |---------|------|
 | **glmbayesCore** | C++/OpenCL samplers, `pfamily`, `Prior_Setup()`, `rglmb()` / `rlmb()`, envelope pipeline |
 | **glmbayes** | User-facing GLM/LM Bayesian fits, S3 methods, tutorials (Chapters 00–18, appendices A01–A12) |
-| **lmebayes** *(dev)* | Mixed models: `lmerb()` / `glmerb()`. Setup in **glmbayesCore** (Part 4, Core-20). `rLMM*` engines, two-block helpers, and C++ in Part 5 (Core-25, Core-26). `lmerb()` / `rlmerb()` still staged in **lmebayesCore** |
+| **lmebayes** *(dev)* | Mixed models: `lmerb()` / `glmerb()`. Setup in **glmbayesCore** (Part 4, Core-20). Matrix drivers `rlmerb()` / `rglmerb()`, engines, two-block helpers and C++ in Part 5 (Core-25 to Core-30). Estimated between-group variances are still developed in **lmebayesCore** |
 
 ## Primary R entry points
 

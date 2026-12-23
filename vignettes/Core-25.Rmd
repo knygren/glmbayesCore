@@ -24,11 +24,13 @@ helpers that `lmerb()` needs and that now live in **glmbayesCore**. The C++
 they call is **Core-26**.
 
 Part 4 (Core-20 through Core-20-S04) builds the design and the priors.
-Part 5 is the sampler that consumes them. `lmerb()` and `rlmerb()` are still
-in **lmebayes** / **lmebayesCore**. The matrix engines they call
-(`rLMMNormal_reg()`, `rLMMindepNormalGamma_reg()`, `rLMMNormal_joint_iid()`,
-and the known-variance routes) are in this package. Estimated
-between-group variances stay in **lmebayesCore**.
+Part 5 is the sampler that consumes them. The formula interfaces `lmerb()`
+and `glmerb()` are in **lmebayes**. The matrix drivers `rlmerb()` and
+`rglmerb()` and the engines they call (`rLMMNormal_reg()`,
+`rLMMindepNormalGamma_reg()`, `rLMMNormal_joint_iid()`,
+`rGLMM_reg_known_vcov()`) are in this package. They require known
+between-group variances; estimated between-group variances stay in
+**lmebayesCore**.
 
 Block 1 is the within-group update (the group coefficients \(b\) and, when
 it is random, \(\sigma^2\)). Block 2 is the population update (\(\gamma\) and
@@ -36,7 +38,7 @@ it is random, \(\sigma^2\)). Block 2 is the population update (\(\gamma\) and
 
 ## 1. What the engines call
 
-`rlmerb()` is still in **lmebayesCore**. From there the matrix engines are:
+`rlmerb()` routes to these matrix engines:
 
 ```
 rLMMNormal_reg
@@ -280,7 +282,8 @@ two_block_l_for_tv()
 pilot upper bound.
 
 Pilot planning is `R/two_block_pilot_cost.R` and `R/two_block_pilot_helpers.R`.
-The estimated-variance engine (still in **lmebayesCore**) calls
+`rglmerb()` uses these as its uncertified fallback schedule (Core 30, Section 5),
+and the estimated-variance engine in **lmebayesCore** calls
 `.two_block_pilot_will_run()`, `.two_block_resolve_pilot_plan()`,
 `.two_block_print_pilot_plan()`, `.two_block_pilot_ub_from_coefficients()`,
 and `.two_block_print_pilot_stage_diagnostics()`.
@@ -342,7 +345,8 @@ available.
 | `R/two_block_pilot_helpers.R` | Pilot diagnostics and the coefficient upper bound |
 | `R/two_block_ergodicity_ing_marginal.R` | Marginal groups rate bound |
 
-These functions are in the package namespace. Export, and the move of
-`rlmerb()` itself, are later steps. See **Core-26** for the C++ behind
+`rlmerb()`, `rglmerb()`, `two_block_rate()`, `two_block_rate_from_pfamily_list()`,
+`two_block_tv_bound()` and `two_block_l_for_tv()` are exported; the other
+helpers are internal. See **Core-26** for the C++ behind
 `build_mu_all()`, the population one-chain update, and the independent-block
 envelope sampler.

@@ -17,282 +17,13 @@ The relationship to the broader ecosystem parallels how `StanHeaders` /
 the infrastructure layer; **glmbayes** and the in-development **lmebayes**
 are the user-facing packages built on top of it.
 
-**Current staging note.** This tree ships the iid GLM/LM envelope engine used
-by **glmbayes**, plus the mixed-model **setup** layer used by **lmerb()**:
-design and identifiability (`model_setup()`, `check_identifiability()`),
-prior calibration (`Prior_Setup_GLMM()`, `Prior_SetupGroup()`), `pfamily`
-builders (`pfamily_list()`, `dGamma_list()`) and row-group samplers
-(`rNormal_reg_group()`, `rNormalGLM_reg_group()`). The two-block Gibbs
-**engines** (`rlmerb()`, `rglmerb()`, `rLMM_reg*`, `rGLMM_reg*`,
-`two_block_*`) are still developed in the temporary
-[lmebayesCore](https://github.com/knygren/lmebayesCore) fork, which
-[lmebayes](https://github.com/knygren/lmebayes) uses. **lmebayesCore** is a
-holding package: features move back here once they are stable.
-
----
-
-## Package Ecosystem
-
-**Target architecture** (after mixed-model reintegration):
-
-```
-                ┌─────────────────────────────────────────┐
-                │           End-user packages             │
-                │   glmbayes  ·  lmebayes  ·  (others)    │
-                └──────────────────┬──────────────────────┘
-                                   │ Imports / LinkingTo
-                ┌──────────────────▼──────────────────────┐
-                │              glmbayesCore               │
-                │  iid GLM/LM · LMM/GLMM · OpenCL         │
-                │  pfamily · simfunctions · rglmb/rlmb    │
-                └──────────────────┬──────────────────────┘
-                                   │ Imports
-                ┌──────────────────▼──────────────────────┐
-                │   opencltools  ·  nmathopencl            │
-                │   Rcpp · RcppArmadillo · RcppParallel   │
-                └─────────────────────────────────────────┘
-```
-
-**Temporary staging** (today): **glmbayes** → **glmbayesCore** (iid);
-**lmebayes** → **lmebayesCore** (full fork including mixed-model stack).
-The fork collapses back into **glmbayesCore** as features are merged.
-
-**glmbayes** adds the formula interface (`glmb()`, `lmb()`), MCMC diagnostics,
-and the full suite of S3 methods that mirror base-R's `lm()` / `glm()`.
-
-**lmebayes** (in development) extends the engine to linear / generalized
-linear mixed-effects models (`lmerb()`, `glmerb()`).
-
----
-
-## What Is Inside glmbayesCore
-
-### C++ sampling engine (`src/`)
-
-The core is organized under the `glmbayes::` namespace:
-
-| Sub-namespace | Key files | Role |
-|---|---|---|
-| `glmbayes::fam` | `famfuncs.h`, `famfuncs_*.cpp` | Negative log-posterior (`f2`) and gradient (`f3`) for gaussian, poisson, binomial, Gamma |
-| `glmbayes::env` | `EnvelopeBuild*.cpp`, `EnvelopeEval.cpp`, `EnvelopeSort.cpp`, `EnvelopeSize.cpp`, `Set_Grid.cpp`, `Set_LogP.cpp` | Piecewise-exponential envelope construction (Nygren & Nygren, 2006) |
-| `glmbayes::sim` | `rNormalGLM.cpp`, `rIndepNormalGammaReg.cpp`, `rNormalGammaReg.cpp`, `rNormalReg.cpp`, `rGammaGamma.cpp`, `rGammaGaussian.cpp` | Posterior samplers |
-| `glmbayes::sim::group` | `simfuncs_groups.h`, `group_utils.cpp`, `rNormalRegGroups.cpp`, `rNormalGLMGroups.cpp` | Row-group partition, prior layout, groupwise draws |
-| `glmbayes::rng` | `rng_utils.cpp` | Thread-safe RNG wrappers for parallel sampling |
-| `glmbayes::progress` | `progress_utils.cpp` | Optional progress bar support |
-
-Export wrappers in `export_wrappers.cpp` and `kernel_wrappers.cpp` expose
-selected entry points to R via Rcpp.
-
-### OpenCL kernels (`inst/cl/`)
-
-For systems with an OpenCL-capable device, envelope construction can be
-offloaded to the GPU. The `inst/cl/` tree contains family/link `f2`/`f3`
-kernels, an OpenCL port of R Mathlib probability functions, and shim headers.
-Kernel loading for exploration uses **opencltools**; runtime GPU assembly uses
-`kernel_loader.cpp` and `kernel_runners.cpp`.
-
-### R-level infrastructure (`R/`)
-
-| File | Role |
-|---|---|
-| `pfamily.R` | Prior-family constructors (`dNormal`, `dNormal_Gamma`, `dIndependent_Normal_Gamma`, `dGamma`, `dBeta`) and the `pfamily()` generic |
-| `prior.R` | `Prior_Setup()`, `Prior_Check()`, and helper utilities for default hyperparameters |
-| `simfunction.R` | Low-level simulation functions (`rNormal_reg`, `rNormalGamma_reg`, `rindepNormalGamma_reg`, `rGamma_reg`, …) and the `simfunction()` introspection generic |
-| `simulationpipeline.R` | `glmbfamfunc()`, envelope R exports, standardized samplers |
-| `rglmb.R` / `rlmb.R` | Matrix-input samplers — the primary R-level interface for **glmbayes** |
-| `envelopeorchestrator.R` | R orchestration of multi-step envelope building and optional GPU dispatch |
-| `compute_gaussian_prior.R` | Gaussian-specific prior calibration utilities |
-| `model_setup.R` / `check_identifiability.R` | Mixed-model design extraction, reference `lmer`/`glmer` fit, two-level identifiability |
-| `Prior_Setup_GLMM.R` | Block 1 / Block 2 prior calibration for mixed models |
-| `pfamily_list*.R` / `dGamma_list*.R` | Calibrated setups → named lists of `pfamily` objects |
-| `Prior_SetupGroup.R` / `normalize_group.R` / `simfunction_group.R` | Row-group priors, partitions and groupwise samplers |
-
-C++ → R callback inventory (both packages): see **glmbayes**
-[`data-raw/CPP_R_CALLBACK_INVENTORY.md`](https://github.com/knygren/glmbayes/blob/main/data-raw/CPP_R_CALLBACK_INVENTORY.md).
-Re-scan with `Rscript data-raw/cpp_r_callback_inventory.R` in either package tree.
-
----
-
-## Architecture: How pfamilies Route to Simulation Functions
-
-A `pfamily` object is a self-contained prior specification. Every constructor
-bundles the hyperparameters into a `prior_list` **and** embeds a `simfun`
-function pointer. When `rglmb()` draws samples, it calls
-`pfamily$simfun(y, x, prior_list, family, ...)` — there is no internal
-`switch` on prior type.
-
-```
-rglmb(y, x, pfamily = dNormal(...), family = poisson())
-          │
-          └─► pfamily$simfun  ──►  rNormal_reg()
-                                       │
-                              family == gaussian?
-                              ├── Yes ──► conjugate multivariate normal draw
-                              └── No  ──► envelope sampling (Nygren & Nygren, 2006)
-                                              │
-                                              └──► rNormalGLM (C++)
-```
-
-| pfamily constructor | Embedded `simfun` | Posterior path |
-|---|---|---|
-| `dNormal()` | `rNormal_reg()` | Conjugate MVN draw (Gaussian); subgradient envelope sampling (other families) |
-| `dNormal_Gamma()` | `rNormalGamma_reg()` | Conjugate Normal-Gamma draw (Gaussian only) |
-| `dIndependent_Normal_Gamma()` | `rindepNormalGamma_reg()` | Joint coefficient + dispersion envelope (Gaussian; non-conjugate) |
-| `dGamma(Inv_Dispersion = TRUE)` | `rGamma_reg()` | Gamma prior on inverse dispersion |
-| `dGamma(Inv_Dispersion = FALSE)` | `rGamma_Conjugate_reg()` | Conjugate Gamma–Poisson or Gamma–Gamma (intercept-only, identity link) |
-| `dBeta()` | `rBeta_reg()` | Conjugate Beta–Binomial (intercept-only, identity link) |
-
-`Prior_Setup()` fits an auxiliary GLM and returns calibrated hyperparameters
-on the same scale as the design matrix.
-
----
-
-## Architecture: How Simulation Functions Route to C++ Samplers
-
-### `rNormal_reg()`
-
-```
-rNormal_reg(y, x, prior_list, family, ...)
-       │
-  family$family == "gaussian"?
-  ├── Yes ──► direct MVN draw via backsolve / Cholesky
-  └── No  ──► EnvelopeOrchestrator (R)
-                   ├── EnvelopeBuild (C++)
-                   └── rNormalGLM (C++)   [accept-reject; optional OpenCL envelope]
-```
-
-### `rindepNormalGamma_reg()`
-
-```
-rindepNormalGamma_reg(y, x, prior_list, ...)
-       │
-       └──► rIndepNormalGammaReg (C++)
-                   ├── EnvelopeBuild_Ind_Normal_Gamma per dispersion grid point
-                   └── joint accept-reject over (beta, dispersion)
-```
-
-### `rGamma_reg()`
-
-```
-rGamma_reg(y, x, prior_list, family, ...)
-       │
-  family$family == "gaussian"?
-  ├── Yes ──► rGammaGaussian (C++)
-  └── No  ──► rGammaGamma (C++)
-```
-
----
-
-## Architecture: How `rglmb()` Orchestrates a Draw
-
-`rglmb()` validates the `family × pfamily` combination and delegates sampling
-to the `simfun` embedded in the `pfamily` object. In **glmbayes**, `glmb()` and
-`lmb()` wrap `rglmb()` / `rlmb()` with formula parsing.
-
-```
-rglmb(y, x, family = poisson(), pfamily = dNormal(mu, Sigma), n = 1000)
-  │
-  ├─ 1. Resolve family
-  ├─ 2. Unpack pfamily (okfamilies, plinks, prior_list, simfun)
-  ├─ 3. Validate combination
-  ├─ 4. outlist ← simfun(...)
-  └─ 5. Post-process → class c("rglmb", "glmb", "glm", "lm")
-```
-
-Adding a new prior family requires a new pfamily constructor and simulation
-function — not changes to `rglmb()` itself.
-
----
-
-## Function overview
-
-Symbols below are exported from **glmbayesCore** today. End users typically
-load **glmbayes** (or **lmebayes** for mixed models). The mixed-model setup
-functions are exported here; the two-block Gibbs engines still ship from
-**lmebayesCore** and will return here.
-
-### Shared with **glmbayes** (iid GLM / LM)
-
-#### Retain as **glmbayes** re-exports
-
-| Function | Role |
-|----------|------|
-| `Prior_Setup()`, `Prior_Check()` | Default prior calibration and prior predictive checks |
-| `pfamily()`, `dNormal()`, `dNormal_Gamma()`, `dIndependent_Normal_Gamma()`, `dGamma()`, `dBeta()` | Prior-family constructors |
-| `multi_prior_setup()`, `multi_rlmb()` | Multi-response Gaussian prior setup / LM sampler |
-| `rglmb()`, `rlmb()` | Matrix-level Bayesian GLM / LM samplers |
-| `diagnose_glmbayes()` | OpenCL / GPU diagnostic report |
-
-#### Phase out of **glmbayes** (stay in **glmbayesCore**)
-
-| Function | Role |
-|----------|------|
-| `compute_gaussian_prior()` | Internal Gaussian calibration used inside `Prior_Setup()` |
-| `simfunction()`, `glmbfamfunc()` | Simulation registry and GLM family pipeline helpers |
-| `rNormal_reg()`, `rNormalGamma_reg()`, `rindepNormalGamma_reg()`, `rGamma_reg()`, `rBeta_reg()`, … | Low-level `simfunction` samplers |
-| `rNormalGLM_std()`, `rIndepNormalGammaReg_std()`, `glmb.wfit()`, `glmb_Standardize_Model()` | Standardized envelope path and fitter hooks |
-| `EnvelopeBuild()`, `EnvelopeOrchestrator()`, `EnvelopeSize()`, … | Accept–reject envelope machinery |
-| `pnorm_ct()`, `rnorm_ct()`, `pinvgamma_ct()`, `rgamma_ct()`, … | Truncated-distribution C++ callbacks |
-
-### Mixed-model setup (exported; used by **lmebayes**)
-
-These functions prepare a single-grouping-factor mixed model for the
-two-block Gibbs samplers. They are documented in vignette Part 4
-([Core 20](#part-4-mixed-model-design-and-priors-enabling-lmerb)).
-
-| Function | Role |
-|----------|------|
-| `model_setup()` | `lmer`-style formula → sampler design (`y`, `D`, `group`, `W`), reference `lmer`/`glmer` (and optional per-group-dispersion `glmmTMB`) fit |
-| `check_identifiability()` | Within-group (Block 1) and across-group (Block 2) identifiability checks |
-| `Prior_Setup_GLMM()` | Calibrated Block 2 (`pop.*`) and Block 1 (`group.*`) priors from the reference fit |
-| `pfamily_list()` | Block 2 `dNormal` / `dIndependent_Normal_Gamma` priors, one per random-effect coefficient (also a `Prior_SetupGroup` method) |
-| `dGamma_list()` | Per-group measurement-dispersion `dGamma` priors (Gaussian, `dispformula = ~group`) |
-| `Prior_SetupGroup()`, `normalize_group()` | Independent per-group `Prior_Setup()` and row-group partitions |
-| `rNormal_reg_group()`, `rNormalGLM_reg_group()` | Conditionally independent groupwise draws (Block 1 building block) |
-
-### Mixed-model engines (temporary **lmebayesCore**; return here)
-
-| Area | Examples |
-|------|----------|
-| Matrix drivers | `rlmerb()`, `rglmerb()` |
-| Two-block / sweep | `rGLMM_reg*`, `rLMM_reg*`, `rGLMM_sweep()`, `two_block_*`, `plot_sweep_history_diag()` |
-
-Typical **lmebayes** workflow:
-`model_setup()` → `Prior_Setup_GLMM()` → `pfamily_list(ps)` (and
-`dGamma_list(ps)` for per-group dispersion) → `lmerb()` / `glmerb()`.
-
----
-
-## Developer Interface Levels
-
-### Level 1 — C++ (via `LinkingTo`)
-
-```cpp
-#include "glmbayesCore/famfuncs.h"
-#include "glmbayesCore/Envelopefuncs.h"
-#include "glmbayesCore/simfuncs.h"
-#include "glmbayesCore/R_interface.h"
-```
-
-### Level 2 — R simulation functions
-
-```r
-library(glmbayesCore)
-fit <- rindepNormalGamma_reg(
-  y = y, x = X, n = 2000,
-  prior_list = dIndependent_Normal_Gamma(mu, Sigma, shape, rate)$prior_list,
-  family = gaussian()
-)
-```
-
-### Level 3 — `rglmb()` / `rlmb()` with pfamily objects
-
-```r
-ps  <- Prior_Setup(y, X, family = poisson())
-fit <- rglmb(y = y, x = X, n = 1000,
-             pfamily = dNormal(mu = ps$mu, Sigma = ps$Sigma),
-             family  = poisson())
-```
+**Current status.** This package holds the iid GLM/LM engine used by
+**glmbayes** and the mixed-model layer used by **lmebayes** when the
+between-group variances are known: design and prior setup, the two-block
+Gibbs drivers `rlmerb()` and `rglmerb()`, and their engines. Estimated
+between-group variances are still developed in the temporary
+[lmebayesCore](https://github.com/knygren/lmebayesCore) package and will move
+here once they are stable.
 
 ---
 
@@ -325,6 +56,37 @@ install.packages(c("Rcpp", "RcppArmadillo", "RcppParallel", "MASS", "Rdpack"))
 install.packages(c("opencltools", "nmathopencl"),
                  repos = "https://knygren.r-universe.dev")
 ```
+
+---
+
+## Package Ecosystem
+
+**Dependency layers:**
+
+```
+                ┌─────────────────────────────────────────┐
+                │           End-user packages             │
+                │   glmbayes  ·  lmebayes  ·  (others)    │
+                └──────────────────┬──────────────────────┘
+                                   │ Imports / LinkingTo
+                ┌──────────────────▼──────────────────────┐
+                │              glmbayesCore               │
+                │  iid GLM/LM · LMM/GLMM · OpenCL         │
+                │  pfamily · simfunctions · rglmb/rlmb    │
+                └──────────────────┬──────────────────────┘
+                                   │ Imports
+                ┌──────────────────▼──────────────────────┐
+                │   opencltools  ·  nmathopencl            │
+                │   Rcpp · RcppArmadillo · RcppParallel   │
+                └─────────────────────────────────────────┘
+```
+
+**glmbayes** adds the formula interface (`glmb()`, `lmb()`), MCMC
+diagnostics, and the S3 methods that mirror base R's `lm()` / `glm()`.
+**lmebayes** (in development) adds the formula interface for linear and
+generalized linear mixed models (`lmerb()`, `glmerb()`). Both import
+**glmbayesCore**. **lmebayesCore** holds the remaining mixed-model work,
+estimated between-group variances, until it moves here.
 
 ---
 
@@ -468,9 +230,293 @@ and 26 are reference material for the shared code.
 
 ---
 
-## Extending glmbayesCore
+## Function overview
 
-### Adding a new pfamily
+Symbols below are exported from **glmbayesCore** today. End users typically
+load **glmbayes** (or **lmebayes** for mixed models). The mixed-model setup
+functions and the known-variance two-block Gibbs engines are exported here.
+
+### Shared with **glmbayes** (iid GLM / LM)
+
+#### Retain as **glmbayes** re-exports
+
+| Function | Role |
+|----------|------|
+| `Prior_Setup()`, `Prior_Check()` | Default prior calibration and prior predictive checks |
+| `pfamily()`, `dNormal()`, `dNormal_Gamma()`, `dIndependent_Normal_Gamma()`, `dGamma()`, `dBeta()` | Prior-family constructors |
+| `multi_prior_setup()`, `multi_rlmb()` | Multi-response Gaussian prior setup / LM sampler |
+| `rglmb()`, `rlmb()` | Matrix-level Bayesian GLM / LM samplers |
+| `diagnose_glmbayes()` | OpenCL / GPU diagnostic report |
+
+#### Phase out of **glmbayes** (stay in **glmbayesCore**)
+
+| Function | Role |
+|----------|------|
+| `compute_gaussian_prior()` | Internal Gaussian calibration used inside `Prior_Setup()` |
+| `simfunction()`, `glmbfamfunc()` | Simulation registry and GLM family pipeline helpers |
+| `rNormal_reg()`, `rNormalGamma_reg()`, `rindepNormalGamma_reg()`, `rGamma_reg()`, `rBeta_reg()`, … | Low-level `simfunction` samplers |
+| `rNormalGLM_std()`, `rIndepNormalGammaReg_std()`, `glmb.wfit()`, `glmb_Standardize_Model()` | Standardized envelope path and fitter hooks |
+| `EnvelopeBuild()`, `EnvelopeOrchestrator()`, `EnvelopeSize()`, … | Accept–reject envelope machinery |
+| `pnorm_ct()`, `rnorm_ct()`, `pinvgamma_ct()`, `rgamma_ct()`, … | Truncated-distribution C++ callbacks |
+
+### Mixed-model setup (exported; used by **lmebayes**)
+
+These functions prepare a single-grouping-factor mixed model for the
+two-block Gibbs samplers. They are documented in vignette Part 4
+([Core 20](#part-4-mixed-model-design-and-priors-enabling-lmerb)).
+
+| Function | Role |
+|----------|------|
+| `model_setup()` | `lmer`-style formula → sampler design (`y`, `D`, `group`, `W`), reference `lmer`/`glmer` (and optional per-group-dispersion `glmmTMB`) fit |
+| `check_identifiability()` | Within-group (Block 1) and across-group (Block 2) identifiability checks |
+| `Prior_Setup_GLMM()` | Calibrated Block 2 (`pop.*`) and Block 1 (`group.*`) priors from the reference fit |
+| `pfamily_list()` | Block 2 `dNormal` / `dIndependent_Normal_Gamma` priors, one per random-effect coefficient (also a `Prior_SetupGroup` method) |
+| `dGamma_list()` | Per-group measurement-dispersion `dGamma` priors (Gaussian, `dispformula = ~group`) |
+| `Prior_SetupGroup()`, `normalize_group()` | Independent per-group `Prior_Setup()` and row-group partitions |
+| `rNormal_reg_group()`, `rNormalGLM_reg_group()` | Conditionally independent groupwise draws (Block 1 building block) |
+
+### Mixed-model engines (exported; known between-group variances)
+
+Documented in vignette Part 5 (Core 25 to Core 30).
+
+| Area | Functions |
+|------|-----------|
+| Matrix drivers | `rlmerb()`, `rglmerb()` |
+| Gaussian engines | `rLMMNormal_reg()`, `rLMMNormal_reg_known_vcov()` and its `_iid()` / `_two_bg()` routes, `rLMMindepNormalGamma_reg()`, `rLMMindepNormalGamma_reg_known_vcov()` |
+| Log-concave engine | `rGLMM_reg_known_vcov()` |
+| Rate and bounds | `two_block_rate()`, `two_block_rate_from_pfamily_list()`, `two_block_tv_bound()`, `two_block_l_for_tv()` |
+| Diagnostics | `plot_mean_convergence()`, `plot_var_convergence()`, `print_groupef()` |
+
+Estimated between-group variances (`dIndependent_Normal_Gamma` population
+components) are not accepted by these engines; they remain in
+**lmebayesCore**.
+
+### Typical workflows
+
+```r
+## iid GLM (what glmbayes::glmb() wraps)
+ps  <- Prior_Setup(y ~ x1 + x2, family = poisson(), data = dat)
+fit <- rglmb(y = ps$y, x = ps$x, n = 1000,
+             pfamily = dNormal(mu = ps$mu, Sigma = ps$Sigma),
+             family  = poisson())
+
+## Mixed model (what lmebayes::glmerb() wraps)
+design <- model_setup(form, data = dat, family = binomial())
+ps     <- Prior_Setup_GLMM(form, data = dat, family = binomial())
+fit    <- rglmerb(n = 1000, design = design,
+                  pfamily_list = pfamily_list(ps), family = binomial())
+```
+
+For a Gaussian mixed model, use `rlmerb()` with `dispprior_list` for the
+observation variance, and `dGamma_list(ps)` for per-group dispersion.
+
+---
+
+## Architecture
+
+### How pfamilies route to simulation functions
+
+A `pfamily` object is a self-contained prior specification. Every constructor
+bundles the hyperparameters into a `prior_list` **and** embeds a `simfun`
+function pointer. When `rglmb()` draws samples, it calls
+`pfamily$simfun(y, x, prior_list, family, ...)` — there is no internal
+`switch` on prior type.
+
+```
+rglmb(y, x, pfamily = dNormal(...), family = poisson())
+          │
+          └─► pfamily$simfun  ──►  rNormal_reg()
+                                       │
+                              family == gaussian?
+                              ├── Yes ──► conjugate multivariate normal draw
+                              └── No  ──► envelope sampling (Nygren & Nygren, 2006)
+                                              │
+                                              └──► rNormalGLM (C++)
+```
+
+| pfamily constructor | Embedded `simfun` | Posterior path |
+|---|---|---|
+| `dNormal()` | `rNormal_reg()` | Conjugate MVN draw (Gaussian); subgradient envelope sampling (other families) |
+| `dNormal_Gamma()` | `rNormalGamma_reg()` | Conjugate Normal-Gamma draw (Gaussian only) |
+| `dIndependent_Normal_Gamma()` | `rindepNormalGamma_reg()` | Exact draw of the precision from its one-dimensional marginal, then the coefficients (Gaussian; non-conjugate) |
+| `dGamma(Inv_Dispersion = TRUE)` | `rGamma_reg()` | Gamma prior on inverse dispersion |
+| `dGamma(Inv_Dispersion = FALSE)` | `rGamma_Conjugate_reg()` | Conjugate Gamma–Poisson or Gamma–Gamma (intercept-only, identity link) |
+| `dBeta()` | `rBeta_reg()` | Conjugate Beta–Binomial (intercept-only, identity link) |
+
+`Prior_Setup()` fits an auxiliary GLM and returns calibrated hyperparameters
+on the same scale as the design matrix.
+
+### How simulation functions route to C++ samplers
+
+#### `rNormal_reg()`
+
+```
+rNormal_reg(y, x, prior_list, family, ...)
+       │
+  family$family == "gaussian"?
+  ├── Yes ──► direct MVN draw via backsolve / Cholesky
+  └── No  ──► EnvelopeOrchestrator (R)
+                   ├── EnvelopeBuild (C++)
+                   └── rNormalGLM (C++)   [accept-reject; optional OpenCL envelope]
+```
+
+#### `rindepNormalGamma_reg()`
+
+```
+rindepNormalGamma_reg(n, y, x, prior_list, ...)
+       │
+  getOption("glmbayesCore.ing_sampler")
+  ├── "phi1d" (default) ──► .ing_phi1d_sample()  (R)
+  │                              ├── one-dimensional envelope for log precision
+  │                              └── accept-reject for tau, then beta | tau ~ normal
+  └── "envelope"        ──► rIndepNormalGammaReg (C++)
+                                 ├── EnvelopeBuild_Ind_Normal_Gamma per dispersion grid point
+                                 └── joint accept-reject over (beta, dispersion)
+```
+
+See Core 05 (theory) and Core 09 (implementation).
+
+#### `rGamma_reg()`
+
+```
+rGamma_reg(y, x, prior_list, family, ...)
+       │
+  family$family == "gaussian"?
+  ├── Yes ──► rGammaGaussian (C++)
+  └── No  ──► rGammaGamma (C++)
+```
+
+### How `rglmb()` orchestrates a draw
+
+`rglmb()` validates the `family × pfamily` combination and delegates sampling
+to the `simfun` embedded in the `pfamily` object. In **glmbayes**, `glmb()` and
+`lmb()` wrap `rglmb()` / `rlmb()` with formula parsing.
+
+```
+rglmb(y, x, family = poisson(), pfamily = dNormal(mu, Sigma), n = 1000)
+  │
+  ├─ 1. Resolve family
+  ├─ 2. Unpack pfamily (okfamilies, plinks, prior_list, simfun)
+  ├─ 3. Validate combination
+  ├─ 4. outlist ← simfun(...)
+  └─ 5. Post-process → class c("rglmb", "glmb", "glm", "lm")
+```
+
+Adding a new prior family requires a new pfamily constructor and simulation
+function — not changes to `rglmb()` itself.
+
+### How the mixed-model drivers route to engines
+
+`rlmerb()` and `rglmerb()` take a `model_setup()` design and a
+`pfamily_list()` of population priors. Every population component must be
+`dNormal()`, so the between-group variances are known.
+
+```
+rlmerb(n, design, pfamily_list, dispprior_list, sim_method, ...)
+  │
+  REG_ROUTE_TABLE
+  ├── fixed sigma^2   ──► rLMMNormal_reg_known_vcov()
+  │                        ├── sim_method = "DEFAULT"         ──► exact iid draws         (Core 28-S01)
+  │                        └── sim_method = "TWO_BLOCK_GIBBS" ──► certified Gibbs sweeps  (Core 28-S02)
+  └── dGamma sigma^2  ──► rLMMindepNormalGamma_reg_known_vcov()  (Gibbs with a dispersion step)
+
+rglmerb(n, design, pfamily_list, family, rwt, tv_tol, ...)
+  │
+  └──► rGLMM_reg_known_vcov()                                                      (Core 30)
+          ├── joint mode by ICM; ridge weight rwt, raised if lambda*_ridge > cap
+          ├── sweep count certified for the ridge posterior                       (Core 29)
+          ├── n independent chains through the compiled sweep                     (Core 26)
+          └── importance weights to the rwt = 0 posterior; optional top-up
+```
+
+Each stored draw is the final state of one independent chain, so the draws
+are analysed as an iid sample. Estimated between-group variances are rejected
+by these drivers and remain in **lmebayesCore**.
+
+---
+
+## For developers
+
+### What is inside
+
+#### C++ sampling engine (`src/`)
+
+The core is organized under the `glmbayes::` namespace:
+
+| Sub-namespace | Key files | Role |
+|---|---|---|
+| `glmbayes::fam` | `famfuncs.h`, `famfuncs_*.cpp` | Negative log-posterior (`f2`) and gradient (`f3`) for gaussian, poisson, binomial, Gamma |
+| `glmbayes::env` | `EnvelopeBuild*.cpp`, `EnvelopeEval.cpp`, `EnvelopeSort.cpp`, `EnvelopeSize.cpp`, `Set_Grid.cpp`, `Set_LogP.cpp` | Piecewise-exponential envelope construction (Nygren & Nygren, 2006) |
+| `glmbayes::sim` | `rNormalGLM.cpp`, `rIndepNormalGammaReg.cpp`, `rNormalGammaReg.cpp`, `rNormalReg.cpp`, `rGammaGamma.cpp`, `rGammaGaussian.cpp` | Posterior samplers |
+| `glmbayes::sim::group` | `simfuncs_groups.h`, `group_utils.cpp`, `rNormalRegGroups.cpp`, `rNormalGLMGroups.cpp` | Row-group partition, prior layout, groupwise draws |
+| `glmbayes::rng` | `rng_utils.cpp` | Thread-safe RNG wrappers for parallel sampling |
+| `glmbayes::progress` | `progress_utils.cpp` | Optional progress bar support |
+| `glmbayes::sim::twoblock` | `twoBlockGibbs.cpp`, `two_block_groups*.cpp`, `two_block_population*.cpp`, `two_block_sweep.cpp`, `two_block_index_spec.cpp`, `simfuncs_twoblock*.h` | Two-block Gibbs group and population updates and the compiled sweep |
+
+Export wrappers in `export_wrappers.cpp` and `kernel_wrappers.cpp` expose
+selected entry points to R via Rcpp.
+
+#### OpenCL kernels (`inst/cl/`)
+
+For systems with an OpenCL-capable device, envelope construction can be
+offloaded to the GPU. The `inst/cl/` tree contains family/link `f2`/`f3`
+kernels, an OpenCL port of R Mathlib probability functions, and shim headers.
+Kernel loading for exploration uses **opencltools**; runtime GPU assembly uses
+`kernel_loader.cpp` and `kernel_runners.cpp`.
+
+#### R-level infrastructure (`R/`)
+
+| File | Role |
+|---|---|
+| `pfamily.R` | Prior-family constructors (`dNormal`, `dNormal_Gamma`, `dIndependent_Normal_Gamma`, `dGamma`, `dBeta`) and the `pfamily()` generic |
+| `prior.R` | `Prior_Setup()`, `Prior_Check()`, and helper utilities for default hyperparameters |
+| `simfunction.R` | Low-level simulation functions (`rNormal_reg`, `rNormalGamma_reg`, `rindepNormalGamma_reg`, `rGamma_reg`, …) and the `simfunction()` introspection generic |
+| `ing_phi1d.R` | One-dimensional precision sampler, the default for `rindepNormalGamma_reg()` |
+| `simulationpipeline.R` | `glmbfamfunc()`, envelope R exports, standardized samplers |
+| `rglmb.R` / `rlmb.R` | Matrix-input samplers — the primary R-level interface for **glmbayes** |
+| `envelopeorchestrator.R` | R orchestration of multi-step envelope building and optional GPU dispatch |
+| `compute_gaussian_prior.R` | Gaussian-specific prior calibration utilities |
+| `model_setup.R` / `check_identifiability.R` | Mixed-model design extraction, reference `lmer`/`glmer` fit, two-level identifiability |
+| `Prior_Setup_GLMM.R` | Block 1 / Block 2 prior calibration for mixed models |
+| `pfamily_list*.R` / `dGamma_list*.R` | Calibrated setups → named lists of `pfamily` objects |
+| `Prior_SetupGroup.R` / `normalize_group.R` / `simfunction_group.R` | Row-group priors, partitions and groupwise samplers |
+| `rlmerb.R` / `rglmerb*.R` | Matrix drivers for Gaussian and log-concave mixed models |
+| `rLMM_reg.R` / `rLMMNormal_joint_iid.R` / `rGLMM_reg.R` / `rGLMM_sweep.R` | Mixed-model engines: exact iid route, two-block Gibbs routes, sweep driver |
+| `two_block_*.R` / `lmebayes_posterior_icm.R` | Rate and total-variation bounds, pilot planning, posterior mean and mode, sweep history |
+| `plot_convergence.R` | `plot_mean_convergence()` and `plot_var_convergence()` |
+
+C++ → R callback inventory (both packages): see **glmbayes**
+[`data-raw/CPP_R_CALLBACK_INVENTORY.md`](https://github.com/knygren/glmbayes/blob/main/data-raw/CPP_R_CALLBACK_INVENTORY.md).
+Re-scan with `Rscript data-raw/cpp_r_callback_inventory.R` in either package tree.
+
+### Interface levels
+
+#### Level 1 — C++ (via `LinkingTo`)
+
+```cpp
+#include "glmbayesCore/famfuncs.h"
+#include "glmbayesCore/Envelopefuncs.h"
+#include "glmbayesCore/simfuncs.h"
+#include "glmbayesCore/R_interface.h"
+```
+
+#### Level 2 — R simulation functions
+
+```r
+library(glmbayesCore)
+fit <- rindepNormalGamma_reg(
+  y = y, x = X, n = 2000,
+  prior_list = dIndependent_Normal_Gamma(mu, Sigma, shape, rate)$prior_list,
+  family = gaussian()
+)
+```
+
+Level 3, `rglmb()` / `rlmb()` with `pfamily` objects, is the iid workflow in
+[Typical workflows](#typical-workflows).
+
+### Extending glmbayesCore
+
+#### Adding a new pfamily
 
 See `inst/ADDING_PFAMILY.md`. In summary:
 
@@ -481,15 +527,10 @@ See `inst/ADDING_PFAMILY.md`. In summary:
 4. For GPU support, add the corresponding `f2`/`f3` OpenCL kernel under
    `inst/cl/src/` and register it in `kernel_loader.cpp`.
 
-### Block Gibbs / mixed-model engines
+#### Block Gibbs / mixed-model engines
 
-The orchestrator pattern is intentionally generic: validate a model
-specification, unpack a routing object, call the embedded `simfun`,
-post-process. Mixed-effects drivers in **lmebayes** (`lmerb()`, `glmerb()`)
-build on the two-block Gibbs engines documented in Part 5: Core 25 and 26 for
-the shared helpers and C++, Core 27 and 28 for `rlmerb()`, and Core 29 and
-30 for `rglmerb()`. Estimated between-group variances are still
-staged in **lmebayesCore**, whose `inst/` notes cover them.
+The two-block engines are documented in vignette Part 5, and their routing in
+[How the mixed-model drivers route to engines](#how-the-mixed-model-drivers-route-to-engines).
 
 ---
 
@@ -497,6 +538,8 @@ staged in **lmebayesCore**, whose `inst/` notes cover them.
 
 - Nygren, K.N. and Nygren, L.M. (2006). Likelihood Subgradient Densities. *Journal of the American Statistical Association*, 101(475), 1144–1156. — The accept-reject envelope method at the heart of the non-Gaussian samplers.
 - Lindley, D.V. and Smith, A.F.M. (1972). Bayes estimates for the linear model. *Journal of the Royal Statistical Society B*, 34, 1–41. — Conjugate Normal-Gamma foundations.
+- Nygren, K.N. (2020). On the total variation distance between multivariate normal densities with applications to two-block Gibbs samplers. Manuscript. — The convergence bounds behind `rlmerb()` (Core 27).
+- Nygren, K.N. (2026). Explicit convergence bounds for two-block Gibbs samplers in hierarchical models with log-concave likelihoods. Working paper, draft. — The convergence bounds behind `rglmerb()` (Core 29).
 - Gelman, A. et al. (2013). *Bayesian Data Analysis*, 3rd ed. — Reference for prior specifications and dispersion modeling.
 
 A complete bibliography is in `inst/REFERENCES.bib`.
@@ -505,18 +548,17 @@ A complete bibliography is in `inst/REFERENCES.bib`.
 
 ## Future plans
 
-- **Reintegrate mixed-model engines from temporary lmebayesCore:** The
-  LMM/GLMM setup layer (`model_setup`, `Prior_Setup_GLMM`, `pfamily_list`,
-  `dGamma_list`) is now in **glmbayesCore**. Next, merge the matrix drivers
-  (`rlmerb` / `rglmerb`) and the two-block / block-ING engines (vignette
-  Part 5), then point **lmebayes** at this package again and retire
-  **lmebayesCore**.
+- **Reintegrate estimated between-group variances from lmebayesCore:**
+  The setup layer and the known-variance engines (`rlmerb()`, `rglmerb()`)
+  are now in **glmbayesCore**, and **lmebayes** imports this package. Next,
+  merge the estimated-variance (independent Normal–Gamma population) engines
+  once their theory is in place, and retire **lmebayesCore**.
 - **Sweep-outer drivers and `sweep_history` on all two-block paths:**
   Mixed-model sampling should use a **sweep-outer** loop (all chains
   complete inner sweep `m`, then `m+1`, …) on every route, for consistency
   with `rGLMM_sweep()` / `rGLMM_reg_*`. Each stored draw should attach
   **`sweep_history`** (class `two_block_sweep_history`) so `print()` and
-  `plot_sweep_history_diag()` can diagnose inner-Gibbs convergence.
+  `plot_mean_convergence()` / `plot_var_convergence()` can diagnose inner-Gibbs convergence.
   Sweep-outer R drivers and ING pilot/main paths already capture history in
   the **lmebayesCore** fork; gaps remain on some Gaussian fixed-τ² / fixed-σ²
   routes that still use a chain-outer C++ driver without per-sweep

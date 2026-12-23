@@ -1,10 +1,10 @@
 ---
-title: "Core 10: Technical Derivations for Priors Returned by `Prior_Setup()"
+title: "Core 10: Technical Derivations for Priors Returned by `Prior_Setup()`"
 author: "Kjell Nygren"
 date: "`r Sys.Date()`"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Core 10: Technical Derivations for Priors Returned by `Prior_Setup()}
+  %\VignetteIndexEntry{Core 10: Technical Derivations for Priors Returned by `Prior_Setup()`}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 bibliography: REFERENCES.bib
@@ -22,7 +22,7 @@ knitr::opts_chunk$set(
 library(glmbayesCore)
 ```
 
-# Core 10: Technical Derivations for Priors Returned by `Prior_Setup()
+# Core 10: Technical Derivations for Priors Returned by `Prior_Setup()`
 
 ## 1. Introduction
 

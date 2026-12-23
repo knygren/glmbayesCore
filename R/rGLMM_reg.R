@@ -2035,7 +2035,9 @@ NULL
 #' point, and the aggregate \code{g_bar} of Corollary 4.7. Every group gets
 #' \code{sqrt(q)} (Proposition F.2). Binomial logit and probit also satisfy
 #' UB and TD (Appendix E.1, E.3), and get the curvature-ratio bound of
-#' Proposition F.3(a) and the third-derivative bound of F.3(b); \code{b_j}
+#' Proposition F.3(a), converted to the K_lo norm as
+#' \code{theta sqrt(q c / c_min)}, and the third-derivative bound of F.3(b);
+#' \code{b_j}
 #' is the smallest. Unit prior weights are assumed, as in the ICM and the
 #' sweeps. The floor is \code{rwt C^Q} (the original floor is 0 for these
 #' families with binary data), so \code{K_lo} is the diagonal block of
@@ -2087,9 +2089,17 @@ NULL
     Mbar_ih <- .rGLMM_sym_pow(Mbar, -0.5)
     theta <- max(eigen(Mbar_ih %*% (0.5 * (K_hi - K_lo)) %*% Mbar_ih,
                        symmetric = TRUE, only.values = TRUE)$values)
-    cc <- max(eigen(K_lo_ih %*% Mbar %*% K_lo_ih, symmetric = TRUE,
-                    only.values = TRUE)$values)
-    b_a[j] <- theta * sqrt(cc * p_re)
+    ## Proposition F.3(a) bounds ||delta||_{Mbar} <= theta sqrt(c q), with c
+    ## the largest eigenvalue of K_lo^{-1/2} Mbar K_lo^{-1/2}. The offsets are
+    ## aggregated in the K_lo norm, and ||delta||^2_{K_lo} <=
+    ## ||delta||^2_{Mbar} / c_min with c_min the smallest eigenvalue of the
+    ## same matrix, so b_a = theta sqrt(q c / c_min). For q = 1 this is the
+    ## scalar form theta = (k_hi - k_lo) / (k_hi + k_lo).
+    ev_c <- eigen(K_lo_ih %*% Mbar %*% K_lo_ih, symmetric = TRUE,
+                  only.values = TRUE)$values
+    cc <- max(ev_c)
+    cc_min <- min(ev_c)
+    b_a[j] <- theta * sqrt(cc / cc_min * p_re)
     A_h <- C_Q + P_b
     zK <- rowSums((Z %*% solve(K_lo)) * Z)
     zA <- sqrt(rowSums((Z %*% solve(A_h)) * Z))
