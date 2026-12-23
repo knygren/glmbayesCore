@@ -79,17 +79,12 @@ rLMMNormal_joint_iid
     .lmerb_posterior_system_cholesky
     build_mu_all
 
-rLMMindepNormalGamma_reg                              legacy outer loop
-    .rLMM_validate_dGamma_dispersion_prior_list
-    .rLMM_dispersion_fix_from_prior_list
-    .rLMM_icm_at_start
-    .rLMM_calibrate_m_convergence
-    rGamma_reg                                        one sigma^2 draw per replicate
-    .rLMM_observation_mu
-    .rLMMNormal_reg_run
-    .rLMM_b_matrix_from_coefficients
-    .rLMM_format_v2_out
-    .lmebayes_assemble_reg_result
+rLMMindepNormalGamma_reg                              dispatcher, random sigma^2
+    .rLMM_validate_matrix_inputs
+    .lmebayes_resolve_group_name
+    .two_block_validate_pfamily_list
+    .two_block_summarize_pfamily_list
+    rLMMindepNormalGamma_reg_known_vcov
 
 rLMMindepNormalGamma_reg_known_vcov                   rlmerb route, all dNormal
     .rLMM_validate_ing_measurement_prior_list
