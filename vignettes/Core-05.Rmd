@@ -1,12 +1,12 @@
 ---
-title: "Core 05: Accept–Reject Sampling for gaussian Regression models with independent normal-gamma priors"
+title: "Core 05B: Exact one-dimensional precision sampling for gaussian Regression models with independent normal-gamma priors"
 author: "Kjell Nygren"
 date: "`r Sys.Date()`"
 output: rmarkdown::html_vignette
 bibliography: REFERENCES.bib
 reference-section-title: References
 vignette: >
-  %\VignetteIndexEntry{Core 05: Accept–Reject Sampling for gaussian Regression models with independent normal-gamma priors}
+  %\VignetteIndexEntry{Core 05B: Exact one-dimensional precision sampling for gaussian Regression models with independent normal-gamma priors}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -14,2662 +14,1702 @@ vignette: >
 ```{r, include = FALSE}
 knitr::opts_chunk$set(
   collapse = TRUE,
-  comment = "#>"
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 4.5
 )
 ```
 
+# Overview
 
+## The model
 
-# Envelope construction with independent Normal–Gamma prior (Gaussian regression)
-
-This vignette documents the envelope construction when the prior for $\beta$ is independent of the data dispersion. The regression coefficients have a fixed Normal prior with covariance $\Sigma_\beta$, and the data precision $\sigma_{\text{data}}$ has its own Gamma prior.
-
-
-# 1. Model Setup (Gaussian Regression with Independent Normal–Gamma Prior)
-
-We consider the weighted Gaussian regression model
+This vignette is about Gaussian regression models in which the regression
+coefficients \(\beta\) have a normal prior and the precision \(\tau\) (the
+inverse of the dispersion) has a gamma prior, with the two priors independent:
 
 \[
-y_i \mid \beta, \phi \;\sim\; N(x_i^\top\beta,\; \phi / w_i),
-\qquad i = 1,\ldots,n,
-\]
-
-with observation weights \( w_i > 0 \).  
-Let the **precision** be
-
-\[
-\tau = \frac{1}{\phi}.
-\]
-
-Define the diagonal weight matrix
-
-\[
-W = \mathrm{diag}(w_1,\ldots,w_n),
+\beta \sim N(\mu_0, \Sigma_0),
 \qquad
-n_w = \sum_{i=1}^n w_i.
+\tau \sim \text{Gamma}(a_0, b_0).
 \]
 
----
-
-## 1.1 Weighted log‑likelihood
-
-Define the weighted residual sum of squares
-
-\[
-\mathrm{RSS}(\beta)
-=
-\sum_{i=1}^n w_i (y_i - x_i^\top\beta)^2.
-\]
-
-The weighted Gaussian log‑likelihood (up to constants) is
-
-\[
-\ell(\beta,\phi)
-=
--\frac{1}{2\phi}\,\mathrm{RSS}(\beta)
-\;-\;
-\frac{n_w}{2}\log\phi
-\;+\; \text{const}.
-\]
-
-In precision form \( \tau = 1/\phi \):
-
-\[
-\ell(\beta,\tau)
-=
--\frac{\tau}{2}\,\mathrm{RSS}(\beta)
-\;+\;
-\frac{n_w}{2}\log\tau
-\;+\; \text{const}.
-\]
-
-This form is **jointly concave** in \((\beta,\tau)\).
-
----
-
-## 1.2 Independent Normal–Gamma prior
-
-Core 05 uses the **independent** Normal–Gamma prior:
-
-\[
-\beta \sim N(\mu_0,\Sigma_0),
-\qquad
-\tau \sim \text{Gamma}(a_0,b_0),
-\]
-
-with log‑prior
-
-\[
-\log p(\beta,\tau)
-=
--\tfrac12(\beta-\mu_0)^\top\Sigma_0^{-1}(\beta-\mu_0)
-+ (a_0 - 1)\log\tau
-- b_0\tau
-+ \text{const}.
-\]
-
-For numerical stability and envelope construction, the Gamma prior on \( \tau \) is **truncated** to
-
-\[
-\tau \in [\tau_{\min}, \tau_{\max}],
-\]
-
-equivalently
-
-\[
-\phi \in [\phi_{\min}, \phi_{\max}],
-\qquad
-\phi = \frac{1}{\tau}.
-\]
-
-The truncated prior density is
-
-\[
-p_{\text{trunc}}(\tau)
-=
-\frac{
-\tau^{a_0 - 1} e^{-b_0\tau}
-}{
-F_{\Gamma}(\tau_{\max};a_0,b_0)
--
-F_{\Gamma}(\tau_{\min};a_0,b_0)
-},
-\qquad
-\tau_{\min} \le \tau \le \tau_{\max}.
-\]
-
----
-
-# 2. Full Joint Log‑Posterior (Gaussian Case, Weighted)
-
-Combining the weighted log‑likelihood and the independent Normal–Gamma prior gives
-
-\[
-\log p(\beta,\tau \mid y)
-=
-\ell(\beta,\tau)
--\tfrac12(\beta-\mu_0)^\top\Sigma_0^{-1}(\beta-\mu_0)
-+ (a_0 - 1)\log\tau
-- b_0\tau
-+ \text{const}.
-\]
-
-Substituting the likelihood expression:
-
-\[
-\log p(\beta,\tau \mid y)
-=
--\frac{\tau}{2}\,\mathrm{RSS}(\beta)
-\;+\;
-\frac{n_w}{2}\log\tau
--\tfrac12(\beta-\mu_0)^\top\Sigma_0^{-1}(\beta-\mu_0)
-+ (a_0 - 1)\log\tau
-- b_0\tau
-+ \text{const}.
-\]
-
-Collecting terms in \( \tau \):
-
-\[
-\log p(\beta,\tau \mid y)
-=
--\left(
-\frac{\mathrm{RSS}(\beta)}{2} + b_0
-\right)\tau
-\;+\;
-\left(
-a_0 - 1 + \frac{n_w}{2}
-\right)\log\tau
--\tfrac12(\beta-\mu_0)^\top\Sigma_0^{-1}(\beta-\mu_0)
-+ \text{const}.
-\]
-
-This joint log‑posterior is **jointly concave** in \((\beta,\tau)\), which is the key property enabling the envelope‑based accept–reject sampler developed in the remainder of Core 05.
-
-## 3. General Sampling Process
-
-1. **Fit a classical model and extract an estimate for the dispersion**  
-   - Use a standard regression fit (e.g., `lm()`) to obtain initial coefficient estimates and the residual sum of squares (RSS).  
-   - This provides a first estimate of the dispersion parameter.
-
-2. **Fit Bayesian models with fixed but gradually refined dispersion parameters**  
-  - Start from the classical dispersion estimate and iteratively refine it (a fixed-point refinement).  
-  - At each iteration, keep the dispersion fixed and compute the **posterior expected weighted residual sum of squares**
-    (`RSS_Post2`) in closed form under the Normal posterior for \(\beta\). Update the Gamma parameters for the precision:  
-     \[
-     \text{shape}_2 = \text{shape} + \tfrac{n_{w}}{2}, \qquad
-     \text{rate}_2 = \text{rate} + \tfrac{\text{RSS}_{\text{Post}}}{2}.
-     \]
-     
-where  
- \[
- \mathrm{RSS}_{\text{post}}
- = \mathbb{E}\!\left[\sum_{i=1}^n w_i (y_i - x_i^\top\beta)^2 \,\middle|\, y,\phi\right]
- = \sum_{i=1}^n w_i\,(y_i - x_i^\top m_\beta)^2 \;+\; \mathrm{tr}\!\bigl(X^\top W X\,\Sigma_\beta\bigr),
- \]
-
-with \(m_\beta = \mathbb{E}[\beta \mid y,\phi]\) and \(\Sigma_\beta = \mathrm{Var}(\beta \mid y,\phi)\).
-
-     
-     
-   - The posterior for the **precision** \(\tau = 1/\sigma^2\) is then \(\text{Gamma}(\text{shape}_2, \text{rate}_2)\), whose mode is  
-     \[
-     \tau_{\text{mode}} = \frac{\text{shape}_2 - 1}{\text{rate}_2}.
-     \]
-   - The calibrated dispersion anchor is set as the reciprocal of this mode, i.e. the **mode of the dispersion distribution**:
-   
-\[
-d^{*}_{1} = \frac{\operatorname{rate}_{2}}{\operatorname{shape}_{2} - 1}.
-\]
-
- Here `shape2` and `rate2` use the **weighted** likelihood via \(n_{w}\) and weighted RSS.  
-Thus \(d^{*}_{1}\) is the mode of the **weighted** dispersion posterior.
-
-3. **Find the posterior mode for the model with calibrated dispersion \(d^{*}_{1}\)**  
-   - With the refined dispersion, locate the posterior mode of the regression coefficients.  
-   - This mode serves as the anchor point for subsequent standardization.
-
-4. **Standardize the model**  
-   - Re‑express the model using the calibrated dispersion and posterior mode.  
-   - Apply a linear transformation and, as needed, shift parts of the prior into the likelihood so that the standardized model has:  
-     - a diagonal posterior precision matrix, and  
-     - a standard multivariate normal prior (which by definition has zero mean and identity covariance).  
-   - This ensures numerical stability and simplifies envelope construction.
-
-5. **Build an envelope based on this standardized model (treating dispersion as fixed)**  
-   - Call `EnvelopeBuild()` to construct an envelope over the regression coefficients.  
-   - At this stage, dispersion is treated as fixed at  \(d^{*}_{1}\).
-
-  
-6. **Build an envelope that accounts for the prior on dispersion as well**  
-   - Keep the number of grid components and their gradient vectors fixed across dispersion values.  
-     This ensures the **conditional proposal density for the regression coefficients** is always a truncated normal with  
-     - mean vector given by the negative gradient \(-\bar{c}_j\), and  
-     - bounds determined by \(\exp(\text{loglt}_{j,r})\) and \(\exp(\text{logrt}_{j,r})\).  
-   - Construct a **Gamma proposal for the dispersion (precision \(\tau\))** with updated parameters:  
-     - shape parameter  
-\[
-\mathrm{shape}_{3}= \mathrm{shape}    + \tfrac{n_{w}}{2}    - \mathrm{lmc2}\,\cdot\, d^{*}_{2}
-\]
-       
-where:
-- \(\tfrac{n_{w}}{2}\) comes from the likelihood contribution to the posterior shape,
-- \(\mathrm{lmc2} \cdot d^{*}_{2}\) adjusts the shape to ensure the proposal dominates the posterior.
-- the rate parameter is defined further down
-     
-\[
-\mathrm{rate}_{2}
-  = \mathrm{rate}
-    + \tfrac{\mathrm{RSS\_Min}}{2}
-\]       
-       where:
-       - \(\tfrac{\mathrm{RSS\_Min}}{2}\) is the classical residual sum of squares,  
-       - used as a conservative bound on the residual term that varies across tangency points.  
-   - Construct the **Per-Face Subgradient Selection Probabilities (PLSD)** for each grid component \(j\) as follows:  
-     \[
-     \text{PLSD}_j = \frac{
-     \left[
-     \prod_{r=1}^p \left(\exp(\text{logrt}_{j,r}) - \exp(\text{loglt}_{j,r})\right)
-     \right]
-     \cdot
-     \exp\left(
-     \lg\_prob\_factor2_{j}
-     \;+\;\tfrac{1}{2}\bar{c}_j^{\top}\bar{c}_j
-     \right)
-     }{
-     \sum_{k=1}^{K}
-     \left[
-     \prod_{r=1}^p \left(\exp(\text{logrt}_{k,r}) - \exp(\text{loglt}_{k,r})\right)
-     \right]
-     \cdot
-     \exp\left(
-     \lg\_prob\_factor2_{k}
-     \;+\;\tfrac{1}{2}\bar{c}_k^{\top}\bar{c}_k
-     \right)
-     }
-     \]
-     This expression mirrors the mixture weights \(\tilde{p}_j\) in Claim 1 of @Nygren2006
-     
-   - Compute and store a set of constants (e.g., `lg_prob_factor`, `lmc1`, `lmc2`) that are used in the accept/reject test and in adjusting the probabilities with which grid components are selected. Specifically, these constants are built so that UB3A(.) and UB3B(.) in the proposition below are always non-negative bounding functions.
-
-
-## 4. Main Proposition and Supporting claims
-
-
-The central goal of this section is to prepare for an **accept–reject sampling algorithm** for the joint posterior \(\pi(\beta,d)\).  
-In such algorithms, we need two ingredients:
-
-1. **Proposal distributions** — simple, tractable distributions from which we can easily generate candidate values for \((\beta,d)\).  
-2. **Correction terms** — adjustments that ensure the proposals form valid upper bounds on the true posterior, so that the accept–reject step is mathematically justified.
-
-To make this work, we will express the log‑posterior in a form that separates these two roles:  
-- the **proposal part**, which generates candidates, and  
-- the **correction part**, which determines the acceptance probability.  
-
-Before we can state the main proposition that formalizes this decomposition, we need to introduce the **constants and auxiliary quantities** that appear in both the proposals and the corrections. These constants:
-
-- Define the dispersion bounds, tangency maps, and slopes that structure the proposals.  
-- Encode bounding line parameters and extrapolated constants that guarantee the correction terms are non‑negative.  
-- Provide a bridge between the mathematical formulation and the implementation, since many of these constants correspond directly to terms in the code.
-
-By laying out these constants first, we ensure that every symbol used in the proposition and its supporting claims is defined explicitly and consistently. The table below serves as a reference point for all subsequent derivations.
-
-
-
-| Constant | Definition | Description |
-|----------|------------|-------------|
-| **Posterior Gamma parameters** | $\text{shape}_2 = \text{Shape} + \tfrac{n_{w}}{2}$ <br> $\text{rate}_2 = \text{Rate} + \mathrm{RSS}_{\text{post}}/2$ | Posterior shape and rate parameters. |
-| **Envelope dispersion anchor** | $d^{*}_{1} = \dfrac{\text{rate}_2}{\text{shape}_2 - 1}$ | Dispersion used for baseline envelope. |
-| **Dispersion bounds** | $\begin{aligned}
-& \text{low} \\[4pt]
-& \text{upp}
-\end{aligned}$ | Lower and upper bounds for dispersion. |
-| **Tangency offset vector** | $B(d) = P\mu + \dfrac{1}{d}\,X^\top W(\alpha - y)$ | Offset vector used in the inverse map $c^{-1}(\bar c, d)$. |
-| **Tangency slope components** | $\begin{aligned} Q &= X^\top X \\ A(d) &= Q + dP \\ r &= X^\top(y-\alpha) \\ V(d) &= \bar c_j - P\,A(d)^{-1}(r + d\,\bar c_j) \end{aligned}$ | Components for quad–linear slope term. |
-| **Tangency inverse map** | $c^{-1}(\bar c, d) = A(d)^{-1}(\bar c - B(d))$ | Maps gradient vector $\bar c$ and dispersion $d$ to tangency point $\theta$. |
-| **Tangency map** | $\theta(d) = c^{-1}(\bar c_j, d)$ | Tangency point in coefficient space at dispersion $d$. |
-| **Tangency face energy** | \(g_{1j}(d) = -\tfrac12\,\theta(d)^\top P\,\theta(d) + \bar c_j^\top \theta(d)\) | Quadratic–linear face energy at dispersion \(d\). |
-| **Baseline face constant** | \(g_{1j}(d^{*}_{1})\) | Face‑specific constant obtained by evaluating \(g_{1j}(d)\) at the anchor \(d^{*}_{1}\). |
-| **Derivative of face energy** | $\begin{aligned} & g'_{1j}(d) = V(d)^\top A(d)^{-1}\,\bar c_j \\[6pt] & \qquad -\, \Big( V(d)^\top A(d)^{-1} P\,A(d)^{-1} \\[2pt] & \qquad\qquad\qquad\;\;\times \big(r + d\,\bar c_j\big) \Big) \end{aligned}$ | Derivative of $g_{1j}(d)$ with respect to dispersion. |
-| **Derivative at the anchor** | $\begin{aligned} 
-& g'_{1j}(d^{*}_{1}) = V(d^{*}_{1})^\top A(d^{*}_{1})^{-1}\,\bar c_j \\[6pt]
-& \qquad -\, \Big( V(d^{*}_{1})^\top A(d^{*}_{1})^{-1} P\,A(d^{*}_{1})^{-1} \\[2pt]
-& \qquad\qquad\qquad\;\;\times \big(r + d^{*}_{1}\,\bar c_j\big) \Big)
-\end{aligned}$ | Value of the derivative at the envelope anchor $d^{*}_{1}$. |
-| **Tangency face energy** | \(g_{1j}(d) = -\tfrac12\,\theta(d)^\top P\,\theta(d) + \bar c_j^\top \theta(d)\) | Quadratic–linear face energy at dispersion \(d\). |
-| **Mean quad–linear slope** | $\mathrm{m}_{g'_{1}} = \displaystyle \operatorname*{mean}\limits_{j}\!\big(g'_{1j}(d^{*}_{1})\big)$ | Average derivative $g'_{1j}(d^{*}_{1})$ across faces. |
-| **Supporting line for face \(j\)** | \(g_{2j}(d) = g_{1j}(d^{*}_{1}) + (d - d^{*}_{1})\,g'_{1j}(d^{*}_{1})\) | Linear supporting line of \(g_{1j}(d)\) at the anchor \(d^{*}_{1}\). |
-| **Extrapolated face constants** | $\begin{aligned}
-& g_{2j}(\text{upp}) = g_{1j}(d^{*}_{1}) \\[2pt]
-& \qquad\qquad\;\; +\, (\text{upp}-d^{*}_{1})\, g'_{1j}(d^{*}_{1}) \\[6pt]
-& g_{2j}(\text{low}) = g_{1j}(d^{*}_{1}) \\[2pt]
-& \qquad\qquad\;\; +\, (\text{low}-d^{*}_{1})\, g'_{1j}(d^{*}_{1})
-\end{aligned}$ | Linear extrapolations to dispersion bounds. |
-| **Endpoint maxima** | $\begin{aligned}
-\mathrm{max\_upp} & = \max_j\!\big(g_{2j}(\text{upp})\big) \\[8pt]
-\mathrm{max\_low} & = \max_j\!\big(g_{2j}(\text{low})\big)
-\end{aligned}$ | Maxima at upper and lower dispersion bounds. |
-| **Mean lower-bound maximum** | $\begin{aligned}
-&\mathrm{max\_low\_mean} \\[4pt]
-&= \mathrm{max\_upp} \\[4pt]
-&\quad - \mathrm{m}_{g'_{1}}\,(\text{upp}-\text{low})
-\end{aligned}$ | Linearized lower-bound maximum. |
-| **Global line parameters** | $\text{lmc}_2 = \dfrac{\mathrm{max\_upp} - \mathrm{max\_low\_mean}}{\text{upp}-\text{low}}$ <br> $\text{lmc}_1 = \mathrm{max\_low\_mean} - \text{lmc}_2\,\text{low}$ | Slope and intercept of global affine bound. |
-| **Log–linear anchor** | $d^{*}_{2} = \dfrac{\text{upp}-\text{low}}{\log(\text{upp}/\text{low})}$ | Anchor point for log–tilt. |
-| **Log–tilt coefficients** | $\begin{aligned} & \mathrm{lm\_log2} = \\[4pt]
-& \text{lmc}_2\,d^{*}_{2} \\[4pt]
-& \mathrm{lm\_log1} = \\[4pt]
-& \text{lmc}_1 + \text{lmc}_2 d^{*}_{2} - \text{lmc}_2\log(d^{*}_{2}) \\[4pt]
-& \mathrm{max\_LL\_log\_disp} =\\[4pt]
-& \mathrm{lm\_log1} + \mathrm{lm\_log2}\log(\text{upp}) \end{aligned}$ | Coefficients for log–tilt bounding function. |
-| **Face-specific RSS** | $\mathrm{RSS}_j(d) = \sum_{i=1}^n w_i\,(y_i - x_i^\top c^{-1}(\bar c_j,d))^2$ | Residual sum of squares for face $j$ at dispersion $d$. |
-| **Global minimum RSS** | $\mathrm{RSS\_Min} = \min_{j}\;\min_{d\in[\text{low},\,\text{upp}]}\;\mathrm{RSS}_j(d)$ | Global minimum RSS across all faces and dispersion values. |
-| **UB2 term** | $\mathrm{UB2}_j(d) = \dfrac{1}{2d}\big(\mathrm{RSS}_j(d) - \mathrm{RSS\_Min}\big)$ | Nonnegative UB2 bound for face $j$. |
-| **Per-face UB2 minimum** | $\mathrm{UB2\_Min}_j = \min_{d\in[\text{low},\,\text{upp}]}\mathrm{UB2}_j(d)$ | Minimum UB2 value for face $j$. |
-| **Per‑face shift (UB3A)** | $\begin{aligned}
-& \mathrm{lg\_prob\_factor1}_{j} = \\[4pt]
-& \max\Big\{\, g_{2j}(\text{upp}) - \mathrm{max\_upp}, \\[-2pt]
-& \qquad\;\; g_{2j}(\text{low}) - \mathrm{max\_low} \Big\}
-\end{aligned}$ | Raw per‑face shift used in UB3A construction. |
-| **Per‑face shift (PLSD)** | $\begin{aligned}
-& \mathrm{lg\_prob\_factor2}_{j} = \\[4pt]
-& \mathrm{lg\_prob\_factor1}_{j} \;-\; \mathrm{UB2\_Min}_{j}
-\end{aligned}$ | UB2‑adjusted shift used in PLSD mixture weights. |
-| **Global affine bound \(g3_j\)** | $\displaystyle
-g3_{j}(d)
-=
-\mathrm{lg\_prob\_factor1}_{j}
-+
-\mathrm{lmc}_1
-+
-\mathrm{lmc}_2\, d
-$ | Global affine upper bound for the quadratic–linear face energy. |
-| **Gamma proposal parameters** | $\text{shape}_3 = \text{shape}_2 - \mathrm{lm\_log2}$ <br> $\text{rate}_3 = \text{Rate} + \mathrm{RSS\_Min}/2$ | Adjusted Gamma proposal parameters. |
-
-
-
-**Remark 4.1.1**  
-The envelope uses the dispersion variable \( d \equiv \phi = 1/\tau \), where \( \tau \) is the precision appearing in Sections 1.1–1.2. When the user does not supply bounds, the default implementation truncates the surrogate posterior  
-\[
-\tau \mid y \sim \Gamma(\text{shape}_2,\text{rate}_2)
-\]
-by selecting central quantiles at level \(\mathrm{max\_disp\_perc}\) (default \(0.99\)):
-\[
-\tau_{\min} = qgamma(\mathrm{max\_disp\_perc},\text{shape}_2,\text{rate}_2), 
-\qquad
-\tau_{\max} = qgamma(1-\mathrm{max\_disp\_perc},\text{shape}_2,\text{rate}_2).
-\]
-The dispersion bounds used in the envelope are then
-\[
-\text{low} = \frac{1}{\tau_{\max}}, 
-\qquad 
-\text{upp} = \frac{1}{\tau_{\min}}.
-\]
-
-These bounds exclude only the far tails of the surrogate Gamma posterior for \( \tau \) while still restricting \( d \) enough for the global log‑tilt bound to dominate the linear supporting line \( g_{2j}(d) \) across the entire interval.
-
-
-
-**Remark 4.1.2**  
-By construction, the global affine bound satisfies
-\[
-\mathrm{lmc}_1 + \mathrm{lmc}_2\,\text{low} = \mathrm{max\_low},
-\qquad
-\mathrm{lmc}_1 + \mathrm{lmc}_2\,\text{upp} = \mathrm{max\_upp}.
-\]
-
-
-*Proof of Remark 4.1.2*
-
-From the definitions of the global affine bound,
-\[
-\mathrm{lmc}_2
-=
-\frac{\mathrm{max\_upp} - \mathrm{max\_low}}{\text{upp} - \text{low}},
-\qquad
-\mathrm{lmc}_1
-=
-\mathrm{max\_low} - \mathrm{lmc}_2\,\text{low},
-\]
-we verify the endpoint identities as follows.
-
-At \(d = \text{low}\),
-\[
-\mathrm{lmc}_1 + \mathrm{lmc}_2\,\text{low}
-=
-\big(\mathrm{max\_low} - \mathrm{lmc}_2\,\text{low}\big)
-+ \mathrm{lmc}_2\,\text{low}
-=
-\mathrm{max\_low}.
-\]
-
-At \(d = \text{upp}\),
-\[
-\begin{aligned}
-\mathrm{lmc}_1 + \mathrm{lmc}_2\,\text{upp}
-&=
-\mathrm{max\_low} - \mathrm{lmc}_2\,\text{low}
-+ \mathrm{lmc}_2\,\text{upp} \\
-&=
-\mathrm{max\_low} + \mathrm{lmc}_2(\text{upp} - \text{low}) \\
-&=
-\mathrm{max\_low}
-+ \frac{\mathrm{max\_upp} - \mathrm{max\_low}}{\text{upp} - \text{low}}(\text{upp} - \text{low}) \\
-&=
-\mathrm{max\_upp}.
-\end{aligned}
-\]
-
-Thus the global affine function \(d \mapsto \mathrm{lmc}_1 + \mathrm{lmc}_2 d\) interpolates the endpoint maxima:
-\[
-\mathrm{lmc}_1 + \mathrm{lmc}_2\,\text{low} = \mathrm{max\_low},
-\qquad
-\mathrm{lmc}_1 + \mathrm{lmc}_2\,\text{upp} = \mathrm{max\_upp}.
-\]
-
-
-
-**Remark 4.1.3**  
-
-A requirement for the above to be a valid sampler is that $\mathrm{lm\_log2}<\text{shape}_2$. We impose the stronger requirement that $\mathrm{lm\_log2} \leq \tfrac{n_{w}}{2}$ in our implementation and adjust the global bound as needed while still maintaining validity of the sampler (see the implementation for details).
-
-
-<!-- | **Baseline face constant** | $\begin{aligned} & \mathrm{thetabarconst}[j] = \\[4pt]  -->
-<!--  &  -\tfrac{1}{2}\,\theta(d^{*}_{1})^\top P\,\theta(d^{*}_{1})  \\[4pt] -->
-<!--  & \quad + \bar c_j^\top\,\theta(d^{*}_{1}) \end{aligned}$ | Baseline constant for face $j$ at $d^{*}_{1}$. | -->
-
-<!-- | **Extrapolated face constants** | $\begin{aligned} & \mathrm{thetabarconst\_upp\_apprx}[j] = \\[4pt]  -->
-<!-- &  \mathrm{thetabarconst}[j] \\[4pt] -->
-<!-- & + (\text{upp}-d^{*}_{1})\,\mathrm{New\_LL\_Slope}[j] \\[4pt]  -->
-<!-- & \mathrm{thetabarconst\_low\_apprx}[j] = \\[4pt] -->
-<!-- & \mathrm{thetabarconst}[j] \\[4pt] -->
-<!-- & + (\text{low}-d^{*}_{1})\,\mathrm{New\_LL\_Slope}[j] \end{aligned}$ | Linear extrapolations to dispersion bounds. | -->
-
-<!-- | **Quad–linear dispersion slope** | $\begin{aligned} & \mathrm{New\_LL\_Slope}[j] = \\[4pt] -->
-<!-- &  V(d^{*}_{1})^\top A(d^{*}_{1})^{-1}\bar c_j \\[4pt]  -->
-<!-- &  - V(d^{*}_{1})^\top A(d^{*}_{1})^{-1}P\,A(d^{*}_{1})^{-1}(r + d^{*}_{1}\bar c_j) \end{aligned}$ | Slope of quad–linear face energy w.r.t. dispersion. | -->
-
-<!-- | **Supporting line for face \(j\)** | \(g_{2j}(d) = g_{1j}(d^{*}_{1}) + (d - d^{*}_{1})\,\mathrm{New\_LL\_Slope}[j]\) | Linear supporting line of \(g_{1j}(d)\) at the anchor \(d^{*}_{1}\). | -->
-
-
-<!-- | **Extrapolated face constants** | \(\begin{aligned} -->
-<!-- & g_{2j}(\text{upp}) = g_{1j}(d^{*}_{1}) + (\text{upp}-d^{*}_{1})\,\mathrm{New\_LL\_Slope}[j] \\[4pt] -->
-<!-- & g_{2j}(\text{low}) = g_{1j}(d^{*}_{1}) + (\text{low}-d^{*}_{1})\,\mathrm{New\_LL\_Slope}[j] -->
-<!-- \end{aligned}\) | Values of \(g_{2j}(d)\) at the dispersion endpoints. | -->
-
-<!-- | **Mean quad–linear slope** | $\mathrm{m\_New\_LL\_Slope} = \mathrm{mean}\big(\mathrm{New\_LL\_Slope}[i]\big)$ | Average slope across faces. | -->
-
-<!-- | **Endpoint maxima** | $\begin{aligned} & \mathrm{max\_upp} \\[4pt] -->
-<!-- & = \max_j\!\Big(\mathrm{thetabarconst}[j] \\[4pt]  -->
-<!-- & + (\text{upp}-d^{*}_{1})\,\mathrm{New\_LL\_Slope}[j]\Big) \\[4pt] & \mathrm{max\_low} = \\[4pt]  -->
-<!-- & \max_j\!\Big(\mathrm{thetabarconst}[j] \\[4pt] -->
-<!-- & + (\text{low}-d^{*}_{1})\,\mathrm{New\_LL\_Slope}[j]\Big) \end{aligned}$ | Maxima at upper and lower dispersion bounds. | -->
-
-
-<!-- | **Mean lower-bound maximum** | $\begin{aligned} -->
-<!-- &\mathrm{max\_low\_mean} \\[4pt] -->
-<!-- &= \mathrm{max\_upp} \\[4pt] -->
-<!-- &\quad - \mathrm{m\_New\_LL\_Slope}\,(\text{upp}-\text{low}) -->
-<!-- \end{aligned}$ | Linearized lower-bound maximum. | -->
-
-<!-- | **Mean quad–linear slope** | $\mathrm{m}_{g'_{1}} = \operatorname*{mean}_{j}\!\big(g'_{1j}(d^{*}_{1})\big)$ | Average derivative $g'_{1j}(d^{*}_{1})$ across faces. | -->
-<!-- | **Mean quad–linear slope** | $\mathrm{m}_{g'_{1}} = \mathrm{mean} \!\big(g'_{1j}(d^{*}_{1})\big)$ | Average derivative $g'_{1j}(d^{*}_{1})$ across faces. | -->
-
-<!-- | **Per-face shift** | $\begin{aligned} & \mathrm{lg\_prob\_factor}_j =\\[4pt] -->
-<!-- & \max\Big\{ \mathrm{thetabarconst\_upp\_apprx}[j] - \mathrm{max\_upp}, \\[-2pt]  -->
-<!-- & \qquad\mathrm{thetabarconst\_low\_apprx}[j] - \mathrm{max\_low} \Big\} \\[4pt]  -->
-<!-- & - \mathrm{UB2\_Min}_j  -->
-<!-- \end{aligned}$ | Shift applied to mixture weights; absorbs $\mathrm{UB2\_Min}_j$. | -->
-
-<!-- | **Per-face shift** | $\begin{aligned} -->
-<!-- & \mathrm{lg\_prob\_factor}_j = \\[4pt] -->
-<!-- & \max\Big\{\, g_{2j}(\text{upp}) - \mathrm{max\_upp}, \\[-2pt] -->
-<!-- & \qquad\;\; g_{2j}(\text{low}) - \mathrm{max\_low} \Big\} \\[6pt] -->
-<!-- & \;-\; \mathrm{UB2\_Min}_j -->
-<!-- \end{aligned}$ | Shift applied to mixture weights; absorbs $\mathrm{UB2\_Min}_j$. | -->
-
-
-<!-- | **Dispersion bounds** | $\text{low} = \dfrac{1}{qgamma(\mathrm{max\_disp\_perc},\,\text{shape}_2,\,\text{rate}_2)}$ <br> $\text{upp} = \dfrac{1}{qgamma(1-\mathrm{max\_disp\_perc},\,\text{shape}_2,\,\text{rate}_2)}$ | Lower and upper bounds for dispersion. | -->
-
-
-<!-- | **Derivative of face energy** | $\begin{aligned} -->
-<!-- & g'_{1j}(d) =  \quad V(d)^\top A(d)^{-1}\,\bar c_j \\[4pt] -->
-<!-- & \quad -\, V(d)^\top A(d)^{-1} P\,A(d)^{-1}\big(r + d\,\bar c_j\big) -->
-<!-- \end{aligned}$ | Derivative of $g_{1j}(d)$ with respect to dispersion. | -->
-
-
-<!-- | **Derivative at the anchor** | $\begin{aligned} -->
-<!-- & g'_{1j}(d^{*}_{1}) =  \quad V(d^{*}_{1})^\top A(d^{*}_{1})^{-1}\,\bar c_j \\[4pt] -->
-<!-- & \quad -\, V(d^{*}_{1})^\top A(d^{*}_{1})^{-1} P\,A(d^{*}_{1})^{-1}\big(r + d^{*}_{1}\,\bar c_j\big) -->
-<!-- \end{aligned}$ | Value of the derivative at the envelope anchor $d^{*}_{1}$. | -->
-
-
-### 4.2 Proposal distributions
-
-In the accept–reject scheme, proposals are the distributions we can sample from directly to generate candidate values. We use two proposals:
-
-1. A **Gamma-based proposal for dispersion \(d\)** (implemented as a truncated inverse‑Gamma in \(d\), equivalently a truncated Gamma in \(1/d\)).  
-2. A **mixture of truncated normal proposals for \(\beta\)**, sampled in two steps:  
-   - First, sample a face index \(j\) using the per‑face mixture weights \(\text{PLSD}_j\).  
-   - Then, conditional on \(j\), sample \(\beta\) from the face‑specific truncated normal.
-
-These proposals are constructed to be tractable for sampling and to support tight bounds via the correction terms.
-
----
-
-#### Gamma proposal in dispersion \(d\) (with truncation)
-
-For dispersion \(d \in [\,\text{low},\,\text{upp}\,]\), define the truncated inverse‑Gamma proposal density (equivalently, a truncated Gamma in \(1/d\)):
-
-
-
-\[
-\begin{aligned}
-\log q_\Gamma^{\text{trunc}}(d)
-&= \Big(\text{Shape} + \tfrac{n_{w}}{2} - \mathrm{lm\_log2}\Big)\,\log\!\Big(\text{Rate} + \tfrac{\mathrm{RSS\_Min}}{2}\Big) \\
-&\quad - \log \Gamma\!\Big(\text{Shape} + \tfrac{n_{w}}{2} - \mathrm{lm\_log2}\Big) \\[6pt]
-&\quad - \Big(\text{Shape} + \tfrac{n_{w}}{2} - \mathrm{lm\_log2} + 1\Big)\,\log d
-   - \frac{\text{Rate} + \tfrac{\mathrm{RSS\_Min}}{2}}{d} \\[6pt]
-&\quad - \log\!\Bigg(
-F_\Gamma\!\Big(\tfrac{1}{\text{low}};\,\text{Shape} + \tfrac{n_{w}}{2} - \mathrm{lm\_log2},\,
-\text{Rate} + \tfrac{\mathrm{RSS\_Min}}{2}\Big) \\[6pt]
-&\quad  -\;  F_\Gamma\!\Big(\tfrac{1}{\text{upp}};\,\text{Shape} + \tfrac{n_{w}}{2} - \mathrm{lm\_log2},\,
-\text{Rate} + \tfrac{\mathrm{RSS\_Min}}{2}\Big)
-\Bigg),
-\end{aligned}
-\]
-
-
-where \(F_\Gamma(\cdot;\,\text{shape},\,\text{rate})\) is the Gamma CDF for \(1/d\).  
-Sampling proceeds by drawing \(u \sim \text{Uniform}(0,1)\) on the truncated CDF interval and inverting to obtain \(1/d\), then mapping to \(d\).
-
----
-
-#### Mixture of truncated normals for \(\beta\) (two-step sampling)
-
-We construct a mixture over faces, each with a truncated normal component. Sampling is performed in two steps:
-
-1. **Sample the face index \(j\) (mixture weights):**
-
-\[
-\begin{aligned}
-\log \mathrm{PLSD}_j
-&= \mathrm{lg\_prob\_factor2}_j
-   + \tfrac{1}{2}\,\bar c_j^\top \bar c_j
-   + \sum_{r=1}^p 
-       \log\!\big(e^{\mathrm{logrt}_{j,r}} - e^{\mathrm{loglt}_{j,r}}\big)
-\\[6pt]
-&\quad
-- \log\!\left(
-    \sum_{k=1}^K
-      \exp\!\Big(
-        \mathrm{lg\_prob\_factor2}_k
-        + \tfrac{1}{2}\,\bar c_k^\top \bar c_k
-      \Big)
-      \prod_{r=1}^p
-        \big(e^{\mathrm{logrt}_{k,r}} - e^{\mathrm{loglt}_{k,r}}\big)
-  \right).
-\end{aligned}
-\]
-
-
-   - Exponentiating and normalizing across \(j=1,\dots,K\) yields a valid categorical distribution for the face index.
-
-2. **Sample \(\beta\) conditional on \(j\) (truncated normal):**
-   \[
-   \log q_{\text{TN}}(\beta\mid j)
-   = -\tfrac{1}{2}\,\beta^\top \beta
-   - \bar c_j^\top \beta
-   - \tfrac{1}{2}\,\bar c_j^\top \bar c_j
-   + \tfrac{p}{2}\log(2\pi)
-   - \sum_{r=1}^p \log\!\big(e^{\text{logrt}_{j,r}} - e^{\text{loglt}_{j,r}}\big).
-   \]
-   - This corresponds to a normal with mean \(-\bar c_j\) and identity covariance, truncated coordinate‑wise to intervals \((e^{\text{loglt}_{j,r}},\,e^{\text{logrt}_{j,r}})\).  
-   - Sampling can be performed via independent truncated univariate normals in each coordinate, with acceptance on the rectangle.
-
----
-
-These proposals provide efficient candidate generation: \(d\) from the truncated inverse‑Gamma, and \(\beta\) from a face‑indexed mixture of truncated normals. In the accept–reject algorithm, the corresponding **correction terms** will ensure that the proposals upper‑bound the target, yielding valid acceptance probabilities.
-
-
-### 4.3 Correction terms
-
-In the accept–reject framework, the **proposal distributions** generate candidate values, while the **correction terms** ensure that the proposals form valid upper bounds on the true posterior.  
-These corrections are carefully constructed so that:
-
-- They are always non‑negative (or non‑positive in the case of `test1`),  
-- They vanish or simplify at key anchor points, and  
-- They guarantee that the acceptance probability is well‑defined.
-
-Together, they measure the “gap” between the proposal approximation and the exact log‑posterior.
-
----
-
-| Term | Definition | Description |
-|------|------------|-------------|
-| $\text{test1}_{j}(\beta,d)$ | $$\begin{aligned}
-& LL(\beta,d) - \\[4pt]
-& \Big( LL(\bar c^{-1}(\bar c_j,d),d) - \bar c_j^{\top}(\beta - \bar c^{-1}(\bar c_j,d)) \Big) \\[6pt]
-&= \Bigg[ - \tfrac{1}{2d}\sum_{i=1}^n w_i\,(y_i - x_i^\top \beta)^2 - \tfrac{1}{2}\beta^\top P \beta \Bigg] \\[6pt]
-&\quad - \Bigg[ - \tfrac{1}{2d}\sum_{i=1}^n w_i\,(y_i - x_i^\top \bar c^{-1}(\bar c_j,d))^2  \\[4pt]
-& -\tfrac{1}{2}\big(\bar c^{-1}(\bar c_j,d)\big)^\top P\,\bar c^{-1}(\bar c_j,d) \\[4pt]
-& - \bar c_j^{\top}\big(\beta - \bar c^{-1}(\bar c_j,d)\big) \Bigg]
-\end{aligned}$$ | Difference between the log‑likelihood and its linearization at the tangency point. By concavity, this term is always $\leq 0$. |
-| $\text{RSS}_{j}(d)$ | $\sum_{i=1}^n w_i\,(y_i - x_i^\top \bar c^{-1}(\bar c_j,d))^2$ | Residual Sum of Squares for face j at dispersion $d$ . |
-| $\mathrm{RSS\_Min}$ | $$\begin{aligned}
-& \min_{j}\;\min\limits_{d \in [d_{\mathrm{low}},\, d_{\mathrm{upp}}]} \\[4pt]
-& \sum_{i=1}^n w_i \,\Big(y_i - x_i^\top \bar c^{-1}(\bar c_j,d)\Big)^2
-\end{aligned}$$ | Global minimum residual sum of squares across all faces $j$ and dispersion values $d$. |
-| $\text{UB2}_{j}(d)$ | $\tfrac{1}{2d}\Big(\sum_{i=1}^n w_i\,(y_i - x_i^\top \bar c^{-1}(\bar c_j,d))^2 - \mathrm{RSS}_{Min}\Big)$ | Bound relative to the ML residual sum of squares. Always $\geq 0$. |
-| $\mathrm{UB2\_Min}_{j}$ | $$\begin{aligned} &
-\min\limits_{d \in [d_{\mathrm{low}},\, d_{\mathrm{upp}}]} \;\text{UB2}_{j}(d)
-\end{aligned}$$ | Minimum UB2 value across the dispersion range. |
-| $\text{UB2A}_{j}(d)$ | $\text{UB2}_{j}(d) - \mathrm{UB2\_Min}_{j}$ | Non‑negative UB2 adjustment. |
-| $\text{UB3A}_j(d)$ | $$\begin{aligned}
-&\mathrm{lg\_prob\_factor1\_j} + \text{lmc}_1 + \text{lmc}_2\, d \\
-&- \Big(-\tfrac{1}{2}(\bar c^{-1}(\bar c_j,d))^\top P\,\bar c^{-1}(\bar c_j,d) \\[4pt]
-& + \bar c_j^\top \bar c^{-1}(\bar c_j,d)\Big)
-\end{aligned}$$ | Bound from the quadratic–linear face energy. Constructed so the global line dominates the exact quadratic–linear term. |
-| $\text{UB3B}(d)$ | $$\begin{aligned}
-&(\mathrm{max\_upp} - \mathrm{max\_LL\_log\_disp}) \\
-&+ (\mathrm{lm\_log1} + \mathrm{lm\_log2} \cdot \log d) \\[4pt]
-& - (\text{lmc}_1 + \text{lmc}_2 \cdot d)
-\end{aligned}$$ | Bound from the dispersion log–tilt construction. Ensures the global log–linear approximation dominates the true log‑dispersion curve. |
-
-
-
----
-
-Here, the standardized log‑likelihood is
-
-\[
-LL(\beta,d) \;=\; -\tfrac{n_{w}}{2}\log d
-\;-\; \tfrac{1}{2d}\sum_{i=1}^n w_i\,(y_i - x_i^\top \beta)^2
-\;-\; \tfrac{1}{2}\,\beta^\top P\,\beta.
-\]
-
----
-
-**Interpretation.**  
-- `test1` measures how far the log‑likelihood lies below its tangent plane.  
-- `UB2` enforces that the residual sum of squares at the tangency point cannot beat the ML fit.  
-- `UB3A` ensures that the quadratic–linear face energy is bounded above by a global line.  
-- `UB3B` ensures that the log‑dispersion contribution is bounded above by a log–linear tilt.  
-
-Together, these correction terms guarantee that the proposals dominate the target posterior, making the accept–reject step valid.
-
-
-
-
-### 4.4 Proposition: Log‑posterior decomposition in dispersion form
-
-
-**Proposition**
-For face index \(j\), dispersion \(d\), and tangency point \(\theta(d) = c^{-1}(\bar c_j,d)\),  
-the joint log‑posterior can be written as
-\[
-\begin{aligned}
-\log \pi(\beta,d)
-&= \underbrace{\log q_\Gamma(d)}_{\text{Gamma proposal}}
- + \underbrace{\log q_{\mathrm{TN}}(\beta\mid j)}_{\text{Truncated normal proposal}}
- + \underbrace{\log \mathrm{PLSD}_j}_{\text{Per‑face mixture weight}}
-\\[6pt]
-&\quad
- + \underbrace{
-      \mathrm{test1}(\beta,d)
-      - \mathrm{UB2A}_j(d)
-      - \mathrm{UB3A}_j(d)
-      - \mathrm{UB3B}(d)
-   }_{\text{Correction block}}
- + \text{const}.
-\end{aligned}
-\]
-
-
-Moreover, the correction terms satisfy the following sign properties
-
-- \(\mathrm{test1}(\beta,d) \le 0\)  
-  (concavity of the standardized log‑likelihood and its supporting hyperplane at  
-  \(c^{-1}(\bar c_j,d)\)).
-
-- \(\mathrm{UB2A}_j(d) \ge 0\)  
-  (since \(\mathrm{UB2}_j(d)\) is defined relative to the global minimum  
-  \(\mathrm{RSS}_{\mathrm{Min}}\), and \(\mathrm{UB2A}_j(d) = \mathrm{UB2}_j(d) - \mathrm{UB2\_Min}_j\).
-
-- \(\mathrm{UB3A}_j(d) \ge 0\)  
-  (quadratic–linear face energy bound dominates the exact term).
-
-- \(\mathrm{UB3B}(d) \ge 0\)  
-  (dispersion log–tilt bound dominates the exact log‑dispersion).
-
-and we further have the following 
-
-
-- \( \min_{d\in[\text{low},\,\text{upp}]}\;\mathrm{RSS}_j(d)= \mathrm{RSS}_j(low)\) which implies \(\mathrm{RSS}_{\mathrm{Min}}= \min_{j} \mathrm{RSS}_j(low)\)
-
-
-- \( \mathrm{UB2\_Min}_j=\min [\mathrm{UB2}_j(low),\mathrm{UB2}_j(upp) ]\)
-
-which enables efficient implementation of the minimization.
-
----
-
-### Explanation
-
-- **What this does:**  
-  It separates the log‑posterior into three parts:  
-  (i) proposal distributions you can sample from directly (Gamma in \(d\), truncated normal in \(\beta\)),  
-  (ii) a correction block ensuring the proposals form valid upper bounds, and  
-  (iii) a parameter‑free constant.
-
-- **Why the signs matter:**  
-  The correction block is
+We call this the **independent normal–gamma** model. It differs from the
+conjugate normal–gamma model, where the prior covariance of
+\(\beta\) is scaled by the dispersion. That scaling is what makes the conjugate
+posterior a standard distribution. Without it, the joint posterior of
+\((\beta, \tau)\) is not a standard distribution, and it cannot be sampled
+directly.
+
+## Two simple conditional distributions
+
+Although the joint posterior is not standard, each parameter has a standard
+distribution once the other is held fixed:
+
+- **Coefficients given the precision.** For fixed \(\tau\) the model is a
+  Gaussian regression with a normal prior, so
   \[
-  \mathrm{test1}(\beta,d)
-  - \mathrm{UB2A}_j(d)
-  - \mathrm{UB3A}_j(d)
-  - \mathrm{UB3B}(d),
+  \beta \mid \tau, y \;\sim\; N\bigl(m(\tau),\, Q(\tau)^{-1}\bigr),
+  \qquad
+  Q(\tau) = \tau X^\top W X + \Sigma_0^{-1},
+  \qquad
+  m(\tau) = Q(\tau)^{-1}\bigl(\tau X^\top W (y - o) + \Sigma_0^{-1}\mu_0\bigr).
   \]
-  where \(\mathrm{test1}\le 0\) and each \(\mathrm{UB}\ge 0\).  
-  This guarantees that, when combined with the proposal terms, we obtain a valid envelope for
-  accept–reject sampling: proposals generate candidates; the correction block calibrates acceptance.
-
-- **How it’s used:**  
-  In the sampler, candidates are drawn from the proposal distributions and accepted with probability
-  determined by the correction block.  
-  The constant term does not affect acceptance and simply keeps the identity exact.
-
----
-
-### Proof of Proposition
-
-We verify the decomposition and the sign properties by appealing to Claims 1–5.
-
-1. **Algebraic decomposition (Claim-1):**  
-   Claim 1 establishes, via the sequence of substitutions (1a)–(5d), that for each face \(j\) the chain of
-   equalities transforms
-   \[
-   \log q_\Gamma(d)
-   + \log q_{\mathrm{TN}}(\beta\mid j)
-   + \log \mathrm{PLSD}_j
-   + \big[
-       \mathrm{test1}(\beta,d)
-       - \mathrm{UB2A}_j(d)
-       - \mathrm{UB3A}_j(d)
-       - \mathrm{UB3B}(d)
-     \big]
-   + \text{const}
-   \]
-   into the standardized form with prior Gamma, prior multivariate normal, and the standardized
-   log‑likelihood, absorbing all parameter‑free remnants into a global constant.
-
-2. **Concavity gap sign (Claim 2):**  
-   Claim 2 shows \(\mathrm{test1}(\beta,d) \le 0\) because the standardized log‑likelihood lies below its
-   supporting hyperplane at the tangency point \(c^{-1}(\bar c_j,d)\).
-
-3. **Residual sum‑of‑squares bound (Claim-3):**  
-   Claim 3 shows \(\mathrm{UB2}_j(d) \ge 0\) because  
-   \[
-   \mathrm{UB2}_j(d)
-   = \frac{1}{2d}\big(\mathrm{RSS}_j(d) - \mathrm{RSS}_{\mathrm{Min}}\big)
-   \ge 0,
-   \]
-   and therefore  
-   \[
-   \mathrm{UB2A}_j(d)
-   = \mathrm{UB2}_j(d) - \mathrm{UB2\_Min}_j
-   \ge 0.
-   \]
-
-4. **Quadratic–linear face bound (Claim-4):**  
-   Claim 4 shows that \(\mathrm{UB3A}_j(d) \ge 0\).  
-   
-Define three functions    
-by
-
-\[ g1_{j}(d)= -\tfrac{1}{2}(\bar c^{-1}(\bar c_j,d))^\top P\,\bar c^{-1}(\bar c_j,d) + \bar c_j^\top \bar c^{-1}(\bar c_j,d) \]
-
-
-\[
-g2_{j}(d)=g1_{j}(d^{*}_{1})\;+\;g'_{1j}(d^{*}_{1})\, (d - d^{*}_{1}).
-\]
-
-
-
-\[
-g3_{j}(d) = \mathrm{lg\_prob\_factor1\_j} + \text{lmc}_1 + \text{lmc}_2\, d
-\]
-   
-   
-   
-   
-   The key step is to compare:
-   
-   - \(g1_j(d)\): exact quadratic–linear face energy,  
-   - \(g2_j(d)\): its supporting line at the tangency point,  
-   - \(g3_j(d)\): the global affine bound constructed from \(\mathrm{lmc}_1\), \(\mathrm{lmc}_2\), and the
-     per‑face adjustment \(\widetilde{\lg\_prob\_factor1}_j\).  
-   Concavity ensures \(g1_j(d) \le g2_j(d)\).  
-   Endpoint calibration ensures \(g3_j(d) \ge g2_j(d)\).  
-   Thus \(g3_j(d) \ge g1_j(d)\), and  
-   \[
-   \mathrm{UB3A}_j(d) = g3_j(d) - g1_j(d) \ge 0.
-   \]
-
-5. **Dispersion tilt bound (Claim-5):**  
-   Claim 5 shows that \(\mathrm{UB3B}(d) \ge 0\).  
-   The comparison is between:
-   - the linear function \(\mathrm{lmc}_1 + \mathrm{lmc}_2 d\), and  
-   - the concave log‑function \(\mathrm{lm\_log1} + \mathrm{lm\_log2}\log d\).  
-   The log‑function is calibrated at the endpoints of the dispersion interval so that it lies above the
-   linear function at both \(\text{low}\) and \(\text{upp}\), and therefore dominates it everywhere.
-
-
-
-6. **Property of RSS_j (Claim-6):**  
-
-  
-   \( \min_{d\in[\text{low},\,\text{upp}]}\;\mathrm{RSS}_j(d)= \mathrm{RSS}_j(low)\)
-
-7. **Property of UB2_j (Claim-7):**  
-
-\( \mathrm{UB2\_Min}_j=\min [\mathrm{UB2}_j(low),\mathrm{UB2}_j(upp) ] \)
-
-
----
-
-Combining these results: Claim 1 validates the exact algebraic split, while Claims 2–5 confirm the  properties that
-\[
-\mathrm{test1}(\beta,d) \le 0,\quad
-\mathrm{UB2A}_j(d) \ge 0,\quad
-\mathrm{UB3A}_j(d) \ge 0,\quad
-\mathrm{UB3B}(d) \ge 0.
-\]
-Thus the correction block  
-\[
-\mathrm{test1}
-- \mathrm{UB2A}_j
-- \mathrm{UB3A}_j
-- \mathrm{UB3B}
-\]
-
-and hence has the intended signs while Claims 6-7 enables us to readily find the needed minimizing constants for the implementation.  
-
-
-Therefore, the proposition holds and provides a valid foundation for the accept–reject sampler.
-
-
-
-
-
-## 5. Supporting Claims
-
-In this section we provide detailed statements and proofs of the five claims that underpin the main proposition.  The first claims shows that the decomposition is algebraically valid while claims 2–5 validates the sign properties that guarantee correctness of the accept–reject scheme. Claims 6 and 7 finally establishes properties of \(RSS_j(\cdot)\) and \(UB2_j(\cdot)\) that allows us to easily calculate
-\( \mathrm{RSS\_Min}\) and \( \mathrm{UB2\_Min}_j \).
-
-
-### 5.1 Claim 1 
-
-**Claim 1.**  
-The joint log‑posterior admits the decomposition  
-\[
-\log \pi(\beta,d)
-= \log q_{\Gamma}(d)
-+ \log q_{\mathrm{TN}}(\beta\mid j)
-+ \log \mathrm{PLSD}_j
-+ \big[
-\mathrm{test1}(\beta,d)
-- \mathrm{UB2A}_j(d)
-- \mathrm{UB3A}_j(d)
-- \mathrm{UB3B}(d)
-\big]
-+ \mathrm{const},
-\]
-where  
-\[
-\mathrm{UB2A}_j(d)
-= \mathrm{UB2}_j(d) - \mathrm{UB2\_Min}_j,
-\qquad
-\log \mathrm{PLSD}_{j,2}
-= \log \mathrm{PLSD}_j - \mathrm{UB2\_Min}_j.
-\]
-
-*Proof of Claim 1.*  
-Define the following.
-
----
-
-#### (1a)
-
-\[
-\begin{aligned}
-\log q_{\Gamma,2}(d)
-&= \log q_{\Gamma}(d)
-   - \mathrm{lm\_log2}\,\log d \\[6pt]
-&= (\text{Shape} + n/2)\,\log \tfrac{1}{d}
-   - (\text{Rate} + \mathrm{RSS}_{\mathrm{Min}}/2)\,\tfrac{1}{d} \\[6pt]
-&\quad + (\text{Shape} + n_{w}/2 - \mathrm{lm\_log2})\,
-      \log(\text{Rate} + \mathrm{RSS}_{\mathrm{Min}}/2)
-   - \log \Gamma(\text{Shape} + n_{w}/2 - \mathrm{lm\_log2}) \\[6pt]
-&\quad - \log\!\Bigg(
-F_{\Gamma}\!\Big(
-\tfrac{1}{\mathrm{disp}_{\mathrm{lower}}};
-\text{Shape} + \tfrac{n_{w}}{2} - \mathrm{lm\_log2},
-\text{Rate} + \tfrac{\mathrm{RSS}_{\mathrm{Min}}}{2}
-\Big)
-\\[-2pt]
-&\qquad\qquad\qquad
--\;
-F_{\Gamma}\!\Big(
-\tfrac{1}{\mathrm{disp}_{\mathrm{upper}}};
-\text{Shape} + \tfrac{n_{w}}{2} - \mathrm{lm\_log2},
-\text{Rate} + \tfrac{\mathrm{RSS}_{\mathrm{Min}}}{2}
-\Big)
-\Bigg).
-\end{aligned}
-\]
-
----
-
-#### (1b)
-
-\[
-\begin{aligned}
-\mathrm{UB3A}_{j,2}(d)
-&= \mathrm{UB3A}_j(d)
-   - (\mathrm{lmc}_1 + \mathrm{lmc}_2\,d) \\[6pt]
-&= \widetilde{\lg\_prob\_factor1}_j
-   - \Big(
-      -\tfrac12\big(c^{-1}(\bar c_j,d)\big)^\top
-        P\,c^{-1}(\bar c_j,d)
-      + \bar c_j^\top c^{-1}(\bar c_j,d)
-     \Big),
-\end{aligned}
-\]
-where  
-\[
-\widetilde{\lg\_prob\_factor1}_j
-= \lg\_prob\_factor_j - \mathrm{UB2\_Min}_j.
-\]
-
----
-
-#### (1c)
-
-\[
-\begin{aligned}
-\mathrm{UB3B}_{2}(d)
-&= \mathrm{UB3B}(d)
-   - \mathrm{lm\_log2}\log d
-   + (\mathrm{lmc}_1 + \mathrm{lmc}_2 d) \\[6pt]
-&= \big(\mathrm{max\_upp} - \mathrm{max\_LL\_log\_disp}\big)
-   + \mathrm{lm\_log1}.
-\end{aligned}
-\]
-
----
-
-#### (2a)
-
-\[
-\begin{aligned}
-\mathrm{test1}_{2}(\beta,d)
-&= \mathrm{test1}(\beta,d)
-  + \Big[
-      -\tfrac12\big(c^{-1}(\bar c_j,d)\big)^\top
-        P\,c^{-1}(\bar c_j,d)
-      + \bar c_j^\top c^{-1}(\bar c_j,d)
-    \Big] \\[6pt]
-&=
-\Big[
- -\tfrac{1}{2d}\sum_{i=1}^n w_i (y_i - x_i^\top \beta)^2
- -\tfrac12\,\beta^\top P\beta
-\Big]
-\\[4pt]
-&\quad -
-\Big[
- -\tfrac{1}{2d}\sum_{i=1}^n w_i (y_i - x_i^\top c^{-1}(\bar c_j,d))^2
- - \bar c_j^\top \beta
-\Big].
-\end{aligned}
-\]
-
----
-
-#### (2b)
-
-\[
-\begin{aligned}
-\log \mathrm{PLSD}_{j,2}
-&= \log \mathrm{PLSD}_j - \mathrm{UB2\_Min}_j \\[6pt]
-&= \tfrac12\,\bar c_j^\top \bar c_j
- + \sum_{r=1}^p
-   \log\!\big(e^{\mathrm{logrt}_{j,r}}
-              - e^{\mathrm{loglt}_{j,r}}\big)
-\\[4pt]
-&\quad - \log\!\left(
-\sum_{k=1}^K
-\exp\!\Big(
-\widetilde{\lg\_prob\_factor2}_k
-+ \tfrac12\,\bar c_k^\top \bar c_k
-\Big)
-\prod_{r=1}^p
-\big(e^{\mathrm{logrt}_{k,r}}
-    - e^{\mathrm{loglt}_{k,r}}\big)
-\right).
-\end{aligned}
-\]
-
----
-
-#### (3a)
-
-\[
-\begin{aligned}
-\log q_{\Gamma,3}(d)
-&= \log q_{\Gamma,2}(d)
-  + (\mathrm{RSS}_{\mathrm{Min}}/2)\,\tfrac{1}{d} \\[6pt]
-&= (\text{Shape} + n_{w}/2)\,\log \tfrac{1}{d}
-   - \text{Rate}\,\tfrac{1}{d} \\[6pt]
-&\quad + (\text{Shape} + n/2 - \mathrm{lm\_log2})\,
-      \log(\text{Rate} + \mathrm{RSS}_{\mathrm{Min}}/2)
-   - \log \Gamma(\text{Shape} + n_{w}/2 - \mathrm{lm\_log2}) \\[6pt]
-&\quad - \log\!\Bigg(
-F_{\Gamma}\!\Big(
-\tfrac{1}{\mathrm{disp}_{\mathrm{lower}}};
-\text{Shape} + \tfrac{n_{w}}{2} - \mathrm{lm\_log2},
-\text{Rate} + \tfrac{\mathrm{RSS}_{\mathrm{Min}}}{2}
-\Big)
-\\[-2pt]
-&\qquad\qquad\qquad
--\;
-F_{\Gamma}\!\Big(
-\tfrac{1}{\mathrm{disp}_{\mathrm{upper}}};
-\text{Shape} + \tfrac{n_{w}}{2} - \mathrm{lm\_log2},
-\text{Rate} + \tfrac{\mathrm{RSS}_{\mathrm{Min}}}{2}
-\Big)
-\Bigg).
-\end{aligned}
-\]
-
----
-
-#### (3b)
-
-\[
-\begin{aligned}
-\mathrm{test1}_{3}(\beta,d)
-&= \mathrm{test1}_{2}(\beta,d)
-  + \tfrac{1}{2d}\sum_{i=1}^n
-     w_i\,(y_i - x_i^\top c^{-1}(\bar c_j,d))^2 \\[6pt]
-&=
-\Big[
- -\tfrac{1}{2d}\sum_{i=1}^n w_i (y_i - x_i^\top \beta)^2
- -\tfrac12\,\beta^\top P\beta
-\Big]
-+ \bar c_j^\top \beta.
-\end{aligned}
-\]
-
----
-
-#### (4a)
-
-\[
-\begin{aligned}
-\log q_{\Gamma,4}(d)
-&= \log q_{\Gamma,3}(d)
-  - (n_{w}/2)\,\log \tfrac{1}{d} \\[6pt]
-&= \text{Shape}\,\log \tfrac{1}{d}
-   - \text{Rate}\,\tfrac{1}{d} \\[6pt]
-&\quad + (\text{Shape} + n_{w}/2 - \mathrm{lm\_log2})\,
-      \log(\text{Rate} + \mathrm{RSS}_{\mathrm{Min}}/2)
-   - \log \Gamma(\text{Shape} + n_{w}/2 - \mathrm{lm\_log2}) \\[6pt]
-&\quad - \log\!\Bigg(
-F_{\Gamma}\!\Big(
-\tfrac{1}{\mathrm{disp}_{\mathrm{lower}}};
-\text{Shape} + \tfrac{n_{w}}{2} - \mathrm{lm\_log2},
-\text{Rate} + \tfrac{\mathrm{RSS}_{\mathrm{Min}}}{2}
-\Big)
-\\[-2pt]
-&\qquad\qquad\qquad
--\;
-F_{\Gamma}\!\Big(
-\tfrac{1}{\mathrm{disp}_{\mathrm{upper}}};
-\text{Shape} + \tfrac{n_{w}}{2} - \mathrm{lm\_log2},
-\text{Rate} + \tfrac{\mathrm{RSS}_{\mathrm{Min}}}{2}
-\Big)
-\Bigg).
-\end{aligned}
-\]
-
----
-
-#### (4b)
-
-\[
-\begin{aligned}
-\log q_{\mathrm{TN},2}(\beta\mid j)
-&= \log q_{\mathrm{TN}}(\beta\mid j)
-   + \bar c_j^\top \beta
-   + \tfrac12\,\bar c_j^\top \bar c_j \\[6pt]
-&= -\tfrac12\,\beta^\top \beta
-   + \tfrac{p}{2}\log(2\pi)
-   - \sum_{r=1}^p
-      \log\!\big(e^{\mathrm{logrt}_{j,r}}
-                 - e^{\mathrm{loglt}_{j,r}}\big).
-\end{aligned}
-\]
-
----
-
-#### (4c)
-
-\[
-\begin{aligned}
-\log \mathrm{PLSD}_{j,3}
-&= \log \mathrm{PLSD}_{j,2}
-   - \tfrac12\,\bar c_j^\top \bar c_j \\[6pt]
-&=
-\sum_{r=1}^p
-\log\!\big(e^{\mathrm{logrt}_{j,r}}
-           - e^{\mathrm{loglt}_{j,r}}\big)
-\\[4pt]
-&\quad - \log\!\left(
-\sum_{k=1}^K
-\exp\!\Big(
-\widetilde{\lg\_prob\_factor2}_k
-+ \tfrac12\,\bar c_k^\top \bar c_k
-\Big)
-\prod_{r=1}^p
-\big(e^{\mathrm{logrt}_{k,r}}
-    - e^{\mathrm{loglt}_{k,r}}\big)
-\right).
-\end{aligned}
-\]
-
----
-
-#### (4d)
-
-\[
-\begin{aligned}
-\mathrm{test1}_{4}(\beta,d)
-&= \mathrm{test1}_{3}(\beta,d)
-  - \bar c_j^\top \beta
-  + (n_{w}/2)\,\log \tfrac{1}{d} \\[6pt]
-&=
-\Big[
- -\tfrac{1}{2d}\sum_{i=1}^n w_i (y_i - x_i^\top \beta)^2
- -\tfrac12\,\beta^\top P\beta
- + (n/2)\log \tfrac{1}{d}
-\Big] \\[4pt]
-&= LL(\beta,d).
-\end{aligned}
-\]
-
----
-
-#### (5a)
-
-\[
-\begin{aligned}
-\log q_{\Gamma,5}(d)
-&= \log q_{\Gamma,4}(d)
- + \big[\text{Shape}\log(\text{Rate})
-       - \log\Gamma(\text{Shape})\big] \\[6pt]
-&\quad - \Big[
-(\text{Shape} + n_{2}/2 - \mathrm{lm\_log2})
-\log(\text{Rate} + \mathrm{RSS}_{\mathrm{Min}}/2)
- - \log\Gamma(\text{Shape} + n_{2}/2 - \mathrm{lm\_log2})
-\Big] \\[6pt]
-&\quad - \log\!\Bigg(
-F_{\Gamma}\!\Big(
-\tfrac{1}{\mathrm{disp}_{\mathrm{lower}}};
-\text{Shape},\text{Rate}
-\Big)
--
-F_{\Gamma}\!\Big(
-\tfrac{1}{\mathrm{disp}_{\mathrm{upper}}};
-\text{Shape},\text{Rate}
-\Big)
-\Bigg) \\[6pt]
-&\quad + \log\!\Bigg(
-F_{\Gamma}\!\Big(
-\tfrac{1}{\mathrm{disp}_{\mathrm{lower}}};
-\text{Shape} + \tfrac{n_{2}}{2} - \mathrm{lm\_log2},
-\text{Rate} + \tfrac{\mathrm{RSS}_{\mathrm{Min}}}{2}
-\Big)
-\\[-2pt]
-&\qquad\qquad\qquad
--
-F_{\Gamma}\!\Big(
-\tfrac{1}{\mathrm{disp}_{\mathrm{upper}}};
-\text{Shape} + \tfrac{n_{2}}{2} - \mathrm{lm\_log2},
-\text{Rate} + \tfrac{\mathrm{RSS}_{\mathrm{Min}}}{2}
-\Big)
-\Bigg) \\[6pt]
-&= \text{Shape}\,\log\tfrac{1}{d}
-   - \text{Rate}\,\tfrac{1}{d}
-   + \text{Shape}\log(\text{Rate})
-   - \log\Gamma(\text{Shape}) \\[4pt]
-&\quad - \log\!\Bigg(
-F_{\Gamma}\!\Big(
-\tfrac{1}{\mathrm{disp}_{\mathrm{lower}}};
-\text{Shape},\text{Rate}
-\Big)
--
-F_{\Gamma}\!\Big(
-\tfrac{1}{\mathrm{disp}_{\mathrm{upper}}};
-\text{Shape},\text{Rate}
-\Big)
-\Bigg).
-\end{aligned}
-\]
-
----
-
-#### (5b)
-
-\[
-\begin{aligned}
-\log q_{\mathrm{TN},3}(\beta\mid j)
-&= \log q_{\mathrm{TN},2}(\beta\mid j)
- + \sum_{r=1}^p
-   \log\!\big(e^{\mathrm{logrt}_{j,r}}
-              - e^{\mathrm{loglt}_{j,r}}\big) \\[6pt]
-&= -\tfrac12\,\beta^\top \beta
-   + \tfrac{p}{2}\log(2\pi).
-\end{aligned}
-\]
-
----
-
-#### (5c)
-
-\[
-\begin{aligned}
-\log \mathrm{PLSD}_{j,4}
-&= \log \mathrm{PLSD}_{j,3}
- - \sum_{r=1}^p
-   \log\!\big(e^{\mathrm{logrt}_{j,r}}
-              - e^{\mathrm{loglt}_{j,r}}\big)
- + C_{\mathrm{PLSD}} \\[6pt]
-&= 0.
-\end{aligned}
-\]
-
----
-
-#### (5d)
-
-\[
-\begin{aligned}
-C_{\mathrm{final}}
-&= -\,\mathrm{UB3B}_{2}(d)
- + \text{const}
- + \text{Shape}\log(\text{Rate})
- - \log\Gamma(\text{Shape}) \\[4pt]
-&\quad - \Big[
-(\text{Shape} + n_{2}/2 - \mathrm{lm\_log2})
-\log(\text{Rate} + \mathrm{RSS}_{\mathrm{Min}}/2)
- - \log\Gamma(\text{Shape} + n_{2}/2 - \mathrm{lm\_log2})
-\Big] \\[4pt]
-&\quad + \log\!\Big(
-F_{\Gamma}(\tfrac{1}{\mathrm{disp}_{\mathrm{lower}}};
-\text{Shape},\text{Rate})
--
-F_{\Gamma}(\tfrac{1}{\mathrm{disp}_{\mathrm{upper}}};
-\text{Shape},\text{Rate})
-\Big) \\[4pt]
-&\quad - \log\!\Big(
-F_{\Gamma}(\tfrac{1}{\mathrm{disp}_{\mathrm{lower}}};
-\text{Shape} + n_{2}/2 - \mathrm{lm\_log2},
-\text{Rate} + \mathrm{RSS}_{\mathrm{Min}}/2)
-\\[-2pt]
-&\qquad\qquad\qquad
--
-F_{\Gamma}(\tfrac{1}{\mathrm{disp}_{\mathrm{upper}}};
-\text{Shape} + n_{2}/2 - \mathrm{lm\_log2},
-\text{Rate} + \mathrm{RSS}_{\mathrm{Min}}/2)
-\Big).
-\end{aligned}
-\]
-
----
-
-Then for each face j:
-
-
-\[
-\begin{aligned}
-& \underbrace{\log q_{\Gamma}(d)}_{\text{Gamma proposal}}
-+ \underbrace{\log q_{\mathrm{TN}}(\beta\mid j)}_{\text{Truncated normal proposal}}
-+ \underbrace{\log \mathrm{PLSD}_j}_{\text{Per‑face mixture weight}} \\[6pt]
-& + \underbrace{\mathrm{test1}(\beta,d)
-              - \mathrm{UB2A}_j(d)
-              - \mathrm{UB3A}_j(d)
-              - \mathrm{UB3B}(d)}_{\text{corrections}}
-+ \mathrm{const} \\[6pt]
-&= \underbrace{\log q_{\Gamma,2}(d)}_{\text{Interim Gamma Term}}
-+ \underbrace{\log q_{\mathrm{TN}}(\beta\mid j)}_{\text{Truncated normal proposal}}
-+ \underbrace{\log \mathrm{PLSD}_j}_{\text{Per‑face mixture weight}} \\[6pt]
-&  + \underbrace{\mathrm{test1}(\beta,d)
-              - \mathrm{UB2A}_j(d)
-              - \mathrm{UB3A}_{j,2}(d)
-              - \mathrm{UB3B}_{2}(d)}_{\text{Interim correction terms}}
-+ \mathrm{const} \\[6pt]
-&= \underbrace{\log q_{\Gamma,2}(d)}_{\text{Interim Gamma Term}}
-+ \underbrace{\log q_{\mathrm{TN}}(\beta\mid j)}_{\text{Truncated normal proposal}}
-+ \underbrace{\log \mathrm{PLSD}_{j,2}}_{\text{Interim Per‑face mixture weight}} \\[6pt]
-&   + \underbrace{\mathrm{test1}_{2}(\beta,d)
-              - \mathrm{UB2A}_j(d)
-              - \mathrm{UB3B}_{2}(d)}_{\text{Interim correction Terms}}
-+ \mathrm{const} \\[6pt]
-&= \underbrace{\log q_{\Gamma,3}(d)}_{\text{Interim Gamma Term}}
-+ \underbrace{\log q_{\mathrm{TN}}(\beta\mid j)}_{\text{Truncated normal proposal}}
-+ \underbrace{\log \mathrm{PLSD}_{j,2}}_{\text{Interim Per‑face mixture weight}}
-+ \underbrace{\mathrm{test1}_{3}(\beta,d)
-              - \mathrm{UB3B}_{2}(d)}_{\text{Interim correction Terms}}
-+ \mathrm{const} \\[6pt]
-&= \underbrace{\log q_{\Gamma,4}(d)}_{\text{Interim Gamma Term}}
-+ \underbrace{\log q_{\mathrm{TN},2}(\beta\mid j)}_{\text{Interim Normal term}}
-+ \underbrace{\log \mathrm{PLSD}_{j,3}}_{\text{Interim Per‑face mixture weight}}
-+ \underbrace{\mathrm{test1}_{4}(\beta,d)
-              - \mathrm{UB3B}_{2}(d)}_{\text{Interim correction Terms}}
-+ \mathrm{const} \\[6pt]
-&= \underbrace{\log q_{\Gamma,5}(d)}_{\text{Prior Gamma Distribution Term}}
-+ \underbrace{\log q_{\mathrm{TN},3}(\beta\mid j)}_{\text{Prior Multivariate Normal Term}}
-+ \underbrace{LL(\beta,d)}_{\text{Standardized Log-Likelihood Term}}
-+ C_{\mathrm{final}}.
-\end{aligned}
-\]
-
-
-**Narrative explanation.**  
-In the above chain of equalities, each step systematically replaces interim definitions with their standardized counterparts, while absorbing constants into a global term:
-
-- The **first equality** follows from substituting the adjusted definitions in (1a), (1b), and (1c), which restructure the Gamma proposal and the UB3A/UB3B corrections.
-
-- The **second equality** uses (2a) and (2b) to absorb the quadratic–linear adjustment into \(\mathrm{test1}_{2}\) and to shift the per‑face mixture weight into \(\mathrm{PLSD}_{j,2}\).  
-  At this stage, the UB2 term has already been centered, so \(\mathrm{UB2}_j(d)\) is replaced by  
+- **Precision given the coefficients.** For fixed \(\beta\) the gamma prior is
+  conjugate, so
   \[
-  \mathrm{UB2A}_j(d)=\mathrm{UB2}_j(d)-\mathrm{UB2\_Min}_j,
+  \tau \mid \beta, y \;\sim\; \text{Gamma}\Bigl(a_0 + \frac{n_w}{2},\;
+  b_0 + \frac{\mathrm{RSS}(\beta)}{2}\Bigr),
   \]
-  with \(\mathrm{UB2\_Min}_j\) absorbed into the mixture weight.
+  where \(\mathrm{RSS}(\beta)\) is the weighted residual sum of squares and
+  \(n_w\) is the sum of the observation weights.
 
-- The **third equality** applies (3a) and (3b), re‑expressing the Gamma proposal and \(\mathrm{test1}\) by incorporating the residual‑sum‑of‑squares adjustment.
+Alternating between these two draws is a Gibbs sampler. It is easy to
+implement, but its draws are dependent, and its output is only approximately
+from the posterior after a burn-in period.
 
-- The **fourth equality** follows from (4a)–(4d), where the dispersion‑dependent log term is absorbed into \(\mathrm{test1}_{4}\), the truncated normal proposal is simplified to \(\log q_{\mathrm{TN},2}\), and the mixture weight is reduced to \(\mathrm{PLSD}_{j,3}\).
+## Integrating out the coefficients
 
-- Finally, the **fifth equality** applies the adjustments in (5a)–(5d):  
-  - (5a) replaces the interim Gamma normalization with the true **prior Gamma distribution** in dispersion form.  
-  - (5b) removes the truncation‑width adjustment, leaving the standard **prior multivariate normal distribution** term.  
-  - (5c) shows that the per‑face mixture weight cancels to zero once the truncation widths and denominator are absorbed.  
-  - (5d) consolidates all remaining parameter‑free terms, including the UB3B correction, into a single adjusted constant \(C_{\text{final}}\).
+Because \(\beta \mid \tau\) is Gaussian, \(\beta\) can be integrated out of the
+joint posterior exactly. This leaves the **marginal posterior of the
+precision**, known up to a constant:
 
-Thus, the final decomposition is:
 \[
-\log \pi(\beta,d)
-= \underbrace{\log q_{\Gamma,5}(d)}_{\text{Prior Gamma Distribution Term}}
-+ \underbrace{\log q_{\mathrm{TN},3}(\beta\mid j)}_{\text{Prior Multivariate Normal Term}}
-+ \underbrace{LL(\beta,d)}_{\text{Standardized Log-Likelihood Term}}
-+ C_{\text{final}}.
+p(\tau \mid y) \;\propto\;
+\underbrace{\tau^{a_0 + n_w/2 - 1}\, e^{-b_0 \tau}}_{\text{gamma kernel}}
+\;\cdot\; \underbrace{|Q(\tau)|^{-1/2}}_{\text{volume factor}}
+\;\cdot\; \underbrace{\exp\{-S(\tau)/2\}}_{\text{fit factor}},
 \]
 
-This shows that after all substitutions, the surviving terms are exactly the **prior Gamma distribution in \(d\)**, the **prior multivariate normal distribution in \(\beta\)**, and the **standardized log‑likelihood contribution**. Everything else has been absorbed into a global constant. In other words, the decomposition now cleanly separates into the canonical **prior** and **likelihood** components, with no extraneous dependence on interim proposals or mixture weights.
+where \(S(\tau)\) is the minimum over \(\beta\) of the penalized residual sum
+of squares \(\tau\,\mathrm{RSS}(\beta) + (\beta - \mu_0)^\top \Sigma_0^{-1}(\beta - \mu_0)\).
+It is a gamma kernel multiplied by two correction factors that depend on
+\(\tau\) through simple closed forms (Section 2.2).
 
-Starting from the standardized log‑posterior, we separate the dispersion‑dependent Gamma component, the truncated normal component in \(\beta\), and the per‑face mixture weight. The residual terms are collected into the correction block  
-\[
-\mathrm{test1} - \mathrm{UB2A}_j - \mathrm{UB3A}_j - \mathrm{UB3B},
-\]
-which is an algebraic rearrangement, so the decomposition holds exactly.
+## The approach
 
+The sampler uses the two distributions in sequence:
 
+1. draw \(\tau\) from its marginal posterior \(p(\tau \mid y)\);
+2. draw \(\beta\) from its conditional posterior \(p(\beta \mid \tau, y)\),
+   which is normal.
 
+Because \(p(\beta, \tau \mid y) = p(\tau \mid y)\, p(\beta \mid \tau, y)\), each
+pair \((\beta, \tau)\) produced this way is an exact draw from the joint
+posterior, and successive pairs are independent (Theorem 1). There is no
+burn-in and no autocorrelation.
 
+The second step is a standard normal draw. The first step is the only part that
+needs new machinery: \(p(\tau \mid y)\) is one-dimensional but not a standard
+density. Section 3 draws from it exactly by accept–reject
+[@Devroye1986; @RobertCasella2004], with a proposal that is a finite mixture of
+truncated gamma distributions built once per call.
 
----
+## Roadmap
 
-### 5.2 Claim 2
+- Section 1 sets out the model and notation and introduces the running example.
+- Section 2 describes the two distributions and the sampling scheme:
+  the conditional of \(\beta\) (Section 2.1), the marginal of \(\tau\)
+  (Section 2.2), and why combining them gives exact, independent draws
+  (Section 2.3).
+- Section 3 explains how to sample from the marginal of \(\tau\). Section 3.1
+  splits its log-density into three components, Section 3.2 introduces the
+  truncated gamma pieces of the proposal, and Section 3.3 gives every piece's
+  parameters in one table. Section 3.4 states the two main results: the log
+  prior plus the log likelihood equals the log proposal plus a correction
+  \(\log\tilde h_k\) plus a constant, and \(0 \le \tilde h_k \le 1\).
+  Together these make the accept–reject step exact. Section 3.5 proves the
+  bounds for each kind of segment, and Sections 3.6–3.8 cover the guaranteed
+  acceptance rate, how the grid is built and an illustration.
+- Sections 4–8 cover truncation, cost, a worked example with an exactness
+  check, the implementation and remarks.
+- Appendix A gives the interpretation of the log-marginal (the prior and
+  likelihood contributions, the properties of the shape term, and why the log
+  scale is used), Appendix B the longer proofs, and Appendix C the helper
+  functions used for the figures.
 
-**Claim 2.**  
-\(\text{test1}(\beta,d) \le 0\).
+## Relation to Core 05
 
-*Proof of Claim 2.*  
-By the definition of the inverse map \(c^{-1}(\cdot)\), the vector \(\bar c_j\) is a subgradient of the negative standardized log‑likelihood at the tangency point \(c^{-1}(\bar c_j,d)\). From the supporting‑hyperplane property of concave functions, it follows that for every \((\beta,d)\),
+Core 05 documents the earlier sampler for the same model: a joint envelope
+over \((\beta, \tau)\) built from likelihood subgradients [@Nygren2006] on a
+grid of \(3^p\) tangent points. The method here targets the same posterior but
+never builds an envelope over \(\beta\). In consequence:
 
-\[
-LL(\beta,d) \;\le\; LL\!\big(c^{-1}(\bar c_j,d),d\big) \;-\; \bar c_j^{\top}\big(\beta - c^{-1}(\bar c_j,d)\big).
-\]
+- the envelope is one-dimensional, so its construction does not grow with the
+  number of coefficients \(p\);
+- evaluating the target at a candidate costs \(O(p)\), and an accepted draw of
+  \(\beta\) costs \(O(p^2)\), after a one-time \(O(p^3)\) decomposition;
+- the prior may carry more information than the data (\(n_{\text{prior}} > n_w\));
+- no truncation of the dispersion is needed, although a truncation window is
+  supported.
 
-By definition, \(\text{test1}(\beta,d)\) is exactly the difference between the standardized log‑likelihood \(LL(\beta,d)\) and this linearization at the tangency point. Hence,
+The method requires a Gaussian likelihood with the identity link, because the
+argument depends on \(\beta \mid \tau\) being exactly normal. It is selected
+with `options(glmbayesCore.ing_sampler = "phi1d")`, which is the default;
+`options(glmbayesCore.ing_sampler = "envelope")` selects the Core 05 sampler.
 
-\[ \text{test1}(\beta,d) \le 0. \]
+# 1. Model and notation
 
-This completes the proof of Claim 2.
-
----
-
-### 5.3 Claim 3
-
-**Claim 3.**  
-\(\mathrm{UB2A}_j(d) \ge 0.\)
-
-
-
-
-*Proof of Claim 3.*  
-For every face \(j\) and dispersion \(d\),
-\[
-\mathrm{UB2}_j(d)
-= \frac{\mathrm{RSS}_j(d) - \mathrm{RSS\_Min}}{2d}
-\ge 0,
-\]
-because \(\mathrm{RSS\_Min}\) is the global minimum of \(\mathrm{RSS}_j(d)\) across all faces and all
-dispersion values.
-
-Since
-\[
-\mathrm{UB2A}_j(d)
-= \mathrm{UB2}_j(d) - \mathrm{UB2\_Min}_j,
-\]
-and \(\mathrm{UB2\_Min}_j = \min_d \mathrm{UB2}_j(d)\),
-it follows that
-\[
-\mathrm{UB2A}_j(d) \ge 0.
-\]
-
-This completes the proof of Claim 3.
-
-
- Here \(\text{RSS}_j(d)\) and \(\text{RSS}_{\min}\) use weighted residuals  
- \[
- \sum_i w_i (y_i - x_i^\top\theta)^2.
- \]
-
-
----
-
-### 5.4 Claims 4 and 5
-
-Before proceeding with the proofs, we first introduce a couple of additional functions and state a couple of remarks.
-
-For each \(j\) Define functions \(g1_{j}(.)\),  \(g2_{j}(.)\) and  \(g3_{j}(.)\)
-
-by \[ g1_{j}(d)= -\tfrac{1}{2}(\bar c^{-1}(\bar c_j,d))^\top P\,\bar c^{-1}(\bar c_j,d) + \bar c_j^\top \bar c^{-1}(\bar c_j,d) \]
-
+The model and prior are those of Core 05, Sections 1–2. With observation
+weights \(w_i > 0\), offsets \(o_i\), dispersion \(\phi\) and precision
+\(\tau = 1/\phi\),
 
 \[
-g2_{j}(d)=g1_{j}(d^{*}_{1})\;+\;g'_{1j}(d^{*}_{1})\, (d - d^{*}_{1}).
-\]
-
-<!-- \[ -->
-<!-- g2_{j}(d) = g1_{j}(d^{*}_{1}) + \mathrm{New\_LL\_Slope}[j] \cdot (d - d^{*}_{1}) -->
-<!-- \] -->
-
-\[
-g3_{j}(d) = \mathrm{lg\_prob\_factor1\_j} + \text{lmc}_1 + \text{lmc}_2\, d
-\]
-
-
-**Remark 5.4.1.**  
-For each face \(j\), the derivative of \(g1_{j}(\cdot)\) with respect to \(d\) admits the equivalent forms
-\[
-\frac{d}{dd}\,g1_{j}(d)
-= V(d)^\top A(d)^{-1} V(d)
-= V(d)^\top A(d)^{-1}\bar c_j
-- V(d)^\top A(d)^{-1} P\,A(d)^{-1}\big(r + d\,\bar c_j\big),
-\]
-
-*Proof of Remark 5.4.1.*  
-Recall
-\[
-g1_{j}(d) \;=\; -\tfrac{1}{2}\,\theta(d)^\top P\,\theta(d) \;+\; \bar c_j^\top \theta(d),
-\quad
-\theta(d) \;=\; A(d)^{-1}\big(r + d\,\bar c_j\big),
-\quad
-A(d) = Q + dP,
-\]
-and define \(V(d) := \bar c_j - P\,\theta(d)\).
-
-Differentiate using the chain rule:
-\[
-\frac{d}{dd}\,g1_{j}(d)
-= \big(\bar c_j^\top - \theta(d)^\top P\big)\,\frac{d\theta}{dd}
-= V(d)^\top \frac{d\theta}{dd}.
-\]
-With \(A'(d)=P\) and \(\theta(d) = A(d)^{-1}(r + d\,\bar c_j)\),
-\[
-\frac{d\theta}{dd}
-= -A(d)^{-1} P\,\theta(d) + A(d)^{-1}\bar c_j
-= A(d)^{-1} V(d).
-\]
-Substituting back yields the quadratic form
-\[
-\frac{d}{dd}\,g1_{j}(d) = V(d)^\top A(d)^{-1} V(d).
-\]
-Expanding \(V(d) = \bar c_j - P\,\theta(d)\) and \(\theta(d) = A(d)^{-1}(r + d\,\bar c_j)\) gives the implementation‑aligned form
-\[
-\frac{d}{dd}\,g1_{j}(d)
-= V(d)^\top A(d)^{-1}\bar c_j
-- V(d)^\top A(d)^{-1} P\,A(d)^{-1}\big(r + d\,\bar c_j\big).
-\]
-Evaluating at \(d=d^{*}_{1}\) matches the table entry:
-\[
-g1_{j}'(d^{*}_{1})
-= V(d^{*}_{1})^\top A(d^{*}_{1})^{-1}\,\bar c_j
-- V(d^{*}_{1})^\top A(d^{*}_{1})^{-1} P\,A(d^{*}_{1})^{-1}\big(r + d^{*}_{1}\,\bar c_j\big)
-\]
-
-This completes the proof of Remark 5.4.1.
-
-
-**Remark 5.4.2.**  
-The derivative of the function \(g1_{j}(\cdot)\) with respect to \(d\) is non‑negative.
-
-*Proof of Remark 5.4.2.*  
-From Remark 5.4.1, the derivative admits the quadratic form
-\[
-\frac{d}{dd}\,g1_{j}(d) \;=\; V(d)^\top A(d)^{-1} V(d),
-\quad
-A(d) = Q + dP,
-\quad
-V(d) = \bar c_j - P\,\theta(d).
-\]
-
-Since \(Q \succ 0\) and \(P \succ 0\), we have \(A(d) = Q + dP \succ 0\) for all \(d \in [\text{low}, \text{upp}]\), hence \(A(d)^{-1} \succ 0\). Therefore, for any \(d\) in this interval,
-\[
-V(d)^\top A(d)^{-1} V(d) \;\ge\; 0.
-\]
-
-This completes the proof of Remark 5.4.2.
-
-
-<!-- \[ -->
-<!-- g2_{j}(d) -->
-<!-- = -->
-<!-- g1_{j}(d^{*}_{1}) -->
-<!-- \;+\; -->
-<!-- g'_{1j}(d^{*}_{1})\, (d - d^{*}_{1}). -->
-<!-- \] -->
-
-**Remark 5.4.3.**  
-The function \( g1_{j}(\cdot) \) is concave, and therefore
-\[
-g1_{j}(d) \;\le\; g1_{j}(d^{*}_{1}) + g'_{1j}(d^{*}_{1})\, (d - d^{*}_{1}).
-\]
-
-*Proof of Remark 5.4.3.*  
-Recall
-\[
-g1_{j}(d) \;=\; -\tfrac{1}{2}\,\theta(d)^\top P\,\theta(d) \;+\; \bar c_j^\top \theta(d),
-\quad
-\theta(d) \;=\; A(d)^{-1}\big(r + d\,\bar c_j\big),
-\quad
-A(d) = Q + dP,
-\]
-and define \(V(d) := \bar c_j - P\,\theta(d)\).
-
-From Remark 5.4.1,
-\[
-\frac{d}{dd}\,g1_{j}(d) \;=\; V(d)^\top A(d)^{-1} V(d).
-\]
-Differentiating once more using \(V'(d) = -P\,A(d)^{-1}V(d)\) and \((A^{-1})'(d) = -A(d)^{-1} P\, A(d)^{-1}\), we obtain
-\[
-\frac{d^2}{dd^2}\,g1_{j}(d)
-= -\,3\,V(d)^\top A(d)^{-1} P\,A(d)^{-1} V(d) \;\le\; 0,
-\]
-since \(A(d)^{-1} \succ 0\) and \(P \succ 0\). Hence \(g1_{j}\) is concave on \([\text{low}, \text{upp}]\).
-
-By the supporting line inequality for concave functions, for any \(d\),
-\[
-g1_{j}(d) \;\le\; g1_{j}(d^{*}_{1}) + g1_{j}'(d^{*}_{1})\,(d - d^{*}_{1})
-= g1_{j}(d^{*}_{1}) + g'_{1j}(d^{*}_{1})\, (d - d^{*}_{1}),
-\]
-which is the stated result.
-
-This completes the proof of Remark 5.4.3.
-
-
-
-**Remark 5.4.4.**  
-\[
-\text{lmc}_2 \;\text{and}\; \mathrm{lm\_log2} \;\text{are both non‑negative.}
-\]
-*Proof of Remark 5.4.4.*  
-From the constants table,
-\[
-\mathrm{max\_low\_mean} \;=\; \mathrm{max\_upp} - g'_{1j}(d^{*}_{1})\,(\text{upp} - \text{low}),
-\]
-and
-\[
-\text{lmc}_2 \;=\; \frac{\mathrm{max\_upp} - \mathrm{max\_low\_mean}}{\text{upp} - \text{low}}
-\;=\; \mathrm{m}_{g'_{1}}.
-\]
-Since each per‑face slope satisfies $g'_{1j}(d^{*}_{1})\, \ge 0$ (Remark 2), their mean $\mathrm{m}_{g'_{1}} \ge 0$. Hence $\text{lmc}_2 \ge 0$.
-
-
-
-Moreover,
-\[
-\mathrm{lm\_log2} \;=\; \text{lmc}_2 \cdot d^{*}_{2},
+y_i \mid \beta, \tau \;\sim\; N\!\left(x_i^\top\beta + o_i,\; \frac{1}{\tau w_i}\right),
 \qquad
-d^{*}_{2} \;=\; \frac{\text{upp} - \text{low}}{\log(\tfrac{\text{upp}}{\text{low}})}.
-\]
-
-With $\text{upp} > \text{low} > 0$, we have $\log(\tfrac{\text{upp}}{\text{low}}) > 0$, so $d^{*}_{2} > 0$. 
-Since $\text{lmc}_2 \ge 0$ and $d^{*}_{2} > 0$, it follows that $\mathrm{lm\_log2} \ge 0$.
-This completes the proof of Remark 5.4.4.
-
-
-
-
-**Claim 5.4.5.**  
-\(\text{UB3A}_j(d) \ge 0\).
-
-*Proof of Claim 5.4.5.*  
-Recall the definitions
-\[
-g1_{j}(d) = -\tfrac{1}{2}\big(\bar c^{-1}(\bar c_j,d)\big)^\top P\,\bar c^{-1}(\bar c_j,d) + \bar c_j^\top \bar c^{-1}(\bar c_j,d),
-\]
-
-\[
-g2_{j}(d)=
-g1_{j}(d^{*}_{1})\;+\;g'_{1j}(d^{*}_{1})\, (d - d^{*}_{1}).
-\]
-
-
-
-\[
-g3_{j}(d) = \mathrm{lg\_prob\_factor1\_j} + \text{lmc}_1 + \text{lmc}_2\,d.
-\]
----
-
-**Step 1.** By Remark 5.4.3, \(g1_{j}\) is concave in \(d\). Therefore, its supporting line at \(d^{*}_{1}\) dominates:
-\[
-g1_{j}(d) \;\le\; g2_{j}(d), \qquad d \in [\text{low}, \text{upp}].
-\]
-
----
-
-<!-- g_{2j}(\text{upp}) -->
-
-<!-- | **Per‑face shift (UB3A)** | $\begin{aligned} -->
-<!-- & \mathrm{lg\_prob\_factor1}_{j} = \\[4pt] -->
-<!-- & \max\Big\{\, g_{2j}(\text{upp}) - \mathrm{max\_upp}, \\[-2pt] -->
-<!-- & \qquad\;\; g_{2j}(\text{low}) - \mathrm{max\_low} \Big\} -->
-
-**Step 2.** Endpoint dominance of \(g3_j\) over \(g2_j\).  
-At the dispersion endpoints,
-\[
-g2_j(\text{low}) = \mathrm{thetabarconst\_low\_apprx}[j], 
+\beta \sim N(\mu_0, \Sigma_0),
 \qquad
-g2_j(\text{upp}) = \mathrm{thetabarconst\_upp\_apprx}[j].
+\tau \sim \text{Gamma}(a_0, b_0),
 \]
 
-By definition of the per‑face UB3A shift,
+with \(\beta\) and \(\tau\) independent a priori, shape \(a_0 > 0\) and rate
+\(b_0 > 0\). As in Core 05, the data contribute \(n_w/2\) to the precision
+shape, where \(n_w = \sum_i w_i\); with unit weights \(n_w = n\). The
+precision may be truncated to a window (Section 4).
+
+| Symbol | Definition | Meaning |
+|---|---|---|
+| \(P_0\) | \(\Sigma_0^{-1}\) | prior precision of \(\beta\) |
+| \(A\) | \(X^\top W X\) | data information about \(\beta\) per unit of \(\tau\) |
+| \(Q(\tau)\) | \(\tau A + P_0\) | posterior precision of \(\beta\) given \(\tau\) |
+| \(r_0\) | \(y - o - X\mu_0\) | residual at the prior mean |
+| \(\mathrm{RSS}(\beta)\) | \((y - o - X\beta)^\top W (y - o - X\beta)\) | weighted residual sum of squares |
+| \(\psi\) | \(\log\tau\) | log precision; the dispersion is \(\phi = e^{-\psi}\) |
+
+## Running example
+
+The figures and tables use the plant-weight data of @Dobson1990 with the
+default prior from `Prior_Setup()`. For `rindepNormalGamma_reg()` the prior
+uses `mu` and `Sigma` for the coefficients and `shape_ING` and `rate` for the
+precision.
+
+```{r example-setup}
+library(glmbayesCore)
+
+ctl <- c(4.17, 5.58, 5.18, 6.11, 4.50, 4.61, 5.17, 4.53, 5.33, 5.14)
+trt <- c(4.81, 4.17, 4.41, 3.59, 5.87, 3.83, 6.03, 4.89, 4.32, 4.69)
+dob <- data.frame(
+  weight = c(ctl, trt),
+  group = gl(2, 10, 20, labels = c("Ctl", "Trt"))
+)
+ps <- Prior_Setup(weight ~ group, gaussian(), data = dob)
+prior_list <- list(mu = ps$mu, Sigma = ps$Sigma,
+                   shape = ps$shape_ING, rate = ps$rate)
+```
+
+The illustrations call small helper functions that implement the formulas of
+Sections 2 and 3 directly, independently of the package code. They are listed
+in Appendix C.
+
+```{r helpers, include = FALSE}
+## Prior-whitened quantities of Lemma 1 (unit weights, no offsets).
+phi1d_prep <- function(y, x, mu, Sigma, a0, b0) {
+  R   <- chol(Sigma)                       # Sigma = R'R
+  A   <- crossprod(x)                      # X'WX with W = I
+  eg  <- eigen(R %*% A %*% t(R), symmetric = TRUE)
+  lam <- pmax(eg$values, 0)
+  H   <- t(R) %*% eg$vectors               # H'P0H = I, H'AH = Lambda
+  r0  <- y - as.vector(x %*% mu)
+  tt  <- as.vector(crossprod(H, crossprod(x, r0)))
+  pos <- lam > 1e-12 * max(lam)
+  list(lam = lam, tt = tt, pos = pos, H = H, mu = mu,
+       R0 = sum(qr.resid(qr(x), y)^2), nw = length(y), a0 = a0, b0 = b0,
+       c  = b0 + sum(qr.resid(qr(x), y)^2) / 2)
+}
+
+## The three components of the log-marginal (Section 3.1)
+Splus  <- function(pr, tau) {
+  l <- pr$lam[pr$pos]; k <- pr$tt[pr$pos]^2 / l
+  vapply(tau, function(s) sum(k * s / (1 + s * l)), 0)
+}
+Splusp <- function(pr, tau) {                 # derivative of S_+ in tau
+  l <- pr$lam[pr$pos]; k <- pr$tt[pr$pos]^2 / l
+  vapply(tau, function(s) sum(k / (1 + s * l)^2), 0)
+}
+Vf  <- function(pr, psi) vapply(psi, function(p)
+  (pr$a0 + pr$nw / 2) * p - 0.5 * sum(log1p(pr$lam * exp(p))), 0)
+Vp  <- function(pr, psi) vapply(psi, function(p) {
+  s <- pr$lam * exp(p); (pr$a0 + pr$nw / 2) - 0.5 * sum(s / (1 + s)) }, 0)
+Df  <- function(pr, psi) -0.5 * Splus(pr, exp(psi))
+ell <- function(pr, psi) Vf(pr, psi) - pr$c * exp(psi) + Df(pr, psi)
+ellp <- function(pr, psi)                    # derivative of ell
+  Vp(pr, psi) - pr$c * exp(psi) - 0.5 * exp(psi) * Splusp(pr, exp(psi))
+
+## Envelope pieces alpha + kappa*psi - rho*exp(psi) on [lo, hi] (Section 3.3)
+piece <- function(lo, hi, alpha, kappa, rho, type)
+  data.frame(lo = lo, hi = hi, alpha = alpha, kappa = kappa, rho = rho,
+             type = type)
+
+left_piece <- function(pr, p1) {
+  t1 <- exp(p1); sL <- Splus(pr, t1) / t1          # chord through 0
+  piece(-Inf, p1, Vf(pr, p1) - Vp(pr, p1) * p1, Vp(pr, p1),
+        pr$c + sL / 2, "left")
+}
+right_piece <- function(pr, pK) {
+  piece(pK, Inf, Vf(pr, pK) - Vp(pr, pK) * pK + Df(pr, pK), Vp(pr, pK),
+        pr$c, "right")
+}
+cell_pieces <- function(pr, u, v) {
+  s   <- Splusp(pr, exp(v))                        # slope of S_+ at the right end
+  rho <- pr$c + s / 2
+  Bt  <- -0.5 * (Splus(pr, exp(u)) - s * exp(u))   # tilde B(u)
+  du <- Vp(pr, u); dv <- Vp(pr, v)
+  au <- Vf(pr, u) - du * u + Bt
+  av <- Vf(pr, v) - dv * v + Bt
+  if (du - dv < 1e-12) return(piece(u, v, au, du, rho, "interior"))
+  ps <- (av - au) / (du - dv)                      # where the two tangents cross
+  rbind(piece(u, ps, au, du, rho, "interior"),
+        piece(ps, v, av, dv, rho, "interior"))
+}
+envelope <- function(pr, grid) {
+  grid <- sort(grid); K <- length(grid)
+  cells <- if (K > 1) do.call(rbind, lapply(seq_len(K - 1), function(k)
+    cell_pieces(pr, grid[k], grid[k + 1]))) else NULL
+  rbind(left_piece(pr, grid[1]), cells, right_piece(pr, grid[K]))
+}
+logU <- function(env, psi) vapply(psi, function(p) {
+  k <- which(p >= env$lo & p <= env$hi)[1]
+  env$alpha[k] + env$kappa[k] * p - env$rho[k] * exp(p) }, 0)
+
+## Log mass of each piece (Lemma 3)
+piece_logmass <- function(env) {
+  with(env, alpha + lgamma(kappa) - kappa * log(rho) +
+         log(pgamma(rho * exp(hi), kappa) - pgamma(rho * exp(lo), kappa)))
+}
+
+## Acceptance probability Z_ell / Z_U, with Z_ell by quadrature
+acceptance <- function(pr, env) {
+  ms  <- mode_scale(pr)
+  top <- ell(pr, ms[["mode"]])
+  Zl  <- integrate(function(p) exp(ell(pr, p) - top),
+                   ms[["mode"]] - 40 * ms[["sd"]], ms[["mode"]] + 40 * ms[["sd"]],
+                   rel.tol = 1e-10, subdivisions = 1000L)$value
+  ZU  <- sum(exp(piece_logmass(env) - top))
+  Zl / ZU
+}
+
+## Loss bound of an interior cell (Lemma 7)
+cell_loss <- function(pr, u, v) {
+  s  <- Splusp(pr, exp(v))
+  Bt <- function(p) -0.5 * (Splus(pr, exp(p)) - s * exp(p))
+  (Vp(pr, u) - Vp(pr, v)) * (v - u) / 4 + Bt(u) - Bt(v)
+}
+
+## Mode and curvature scale of ell
+mode_scale <- function(pr) {
+  m <- optimize(function(p) ell(pr, p), c(-30, 30), maximum = TRUE)$maximum
+  h <- 1e-4
+  d2 <- (ell(pr, m + h) - 2 * ell(pr, m) + ell(pr, m - h)) / h^2
+  c(mode = m, sd = 1 / sqrt(-d2))
+}
+
+## Anchor placement 1: minimize the envelope mass Z_U over K anchor positions.
+## Anchors are parameterized as mode + sd * (cumulative sums starting at a
+## free first offset, with positive gaps), so their order is preserved.
+optimal_grid <- function(pr, K) {
+  ms <- mode_scale(pr); m <- ms[["mode"]]; s <- ms[["sd"]]
+  top <- ell(pr, m)
+  to_grid <- function(th) m + s * cumsum(c(th[1], exp(th[-1])))
+  logZ <- function(th) {
+    lm <- piece_logmass(envelope(pr, to_grid(th))) - top
+    mx <- max(lm); mx + log(sum(exp(lm - mx)))
+  }
+  th0 <- if (K == 1) 0 else c(-1.5, rep(log(3 / (K - 1)), K - 1))
+  o <- if (K == 1) optimize(logZ, c(-4, 4)) else
+    optim(th0, logZ, control = list(reltol = 1e-10, maxit = 4000))
+  to_grid(if (K == 1) o$minimum else o$par)
+}
+
+## Anchor placement 2: the package's rule (Section 3.7), simplified:
+## extend from the mode in steps of sd, doubling once ell is `drop` below
+## its maximum, until each tail piece has relative mass below exp(-drop);
+## then bisect cells with loss above eps whose envelope is within `top`.
+adaptive_grid <- function(pr, eps = 0.05, drop = 25, top_gap = 20,
+                          max_anchors = 2000) {
+  ms <- mode_scale(pr); m <- ms[["mode"]]; s <- ms[["sd"]]
+  top <- ell(pr, m)
+  extend <- function(dir, tail_mass) {
+    pts <- numeric(0); p <- m; h <- s
+    while (tail_mass(p) > -drop) {
+      p <- p + dir * h; pts <- c(pts, p)
+      if (ell(pr, p) - top < -drop) h <- 2 * h
+    }
+    pts
+  }
+  g <- sort(c(extend(-1, function(p) piece_logmass(left_piece(pr, p)) - top),
+              m,
+              extend(+1, function(p) piece_logmass(right_piece(pr, p)) - top)))
+  repeat {
+    d  <- mapply(function(u, v) cell_loss(pr, u, v), head(g, -1), g[-1])
+    env <- envelope(pr, g)
+    hi <- pmax(logU(env, head(g, -1)), logU(env, g[-1])) - top
+    bad <- which(d > eps & hi > -top_gap)
+    if (!length(bad) || length(g) >= max_anchors) break
+    g <- sort(c(g, (g[bad] + g[bad + 1]) / 2))
+  }
+  g
+}
+```
+
+```{r example-prep}
+pr <- phi1d_prep(ps$y, ps$x, as.numeric(ps$mu), ps$Sigma,
+                 a0 = ps$shape_ING, b0 = ps$rate)
+ms <- mode_scale(pr)
+round(c(a0 = pr$a0, b0 = pr$b0, n_w = pr$nw, R0 = pr$R0, c = pr$c,
+        lambda = pr$lam, t = pr$tt, ms), 4)
+```
+
+# 2. The two distributions and the sampling scheme
+
+The joint posterior is proportional to
+
 \[
-\mathrm{lg\_prob\_factor1}_j
-=
-\max\Big\{
-g2_j(\text{upp}) - \mathrm{max\_upp},\;
-g2_j(\text{low}) - \mathrm{max\_low}
-\Big\},
+\underbrace{\tau^{a_0 - 1} e^{-b_0\tau}}_{\text{prior on }\tau}\;
+\underbrace{\tau^{n_w/2} e^{-\tau\,\mathrm{RSS}(\beta)/2}}_{\text{likelihood}}\;
+\underbrace{e^{-(\beta-\mu_0)^\top P_0(\beta-\mu_0)/2}}_{\text{prior on }\beta}.
 \]
-we have
+
+For fixed \(\tau\), the exponent is a quadratic function of \(\beta\) with
+Hessian \(Q(\tau)\). Everything in this section follows from completing that
+square.
+
+## 2.1 The conditional distribution of the coefficients
+
+**Proposition 1 (conditional of \(\beta\)).** Let
+
 \[
-\mathrm{lg\_prob\_factor1}_j
-\;\ge\;
-g2_j(\text{low}) - \mathrm{max\_low},
+S(\tau) = \min_{\beta}\Bigl[\,\tau\,\mathrm{RSS}(\beta) + (\beta - \mu_0)^\top P_0 (\beta - \mu_0)\Bigr],
 \qquad
-\mathrm{lg\_prob\_factor1}_j
-\;\ge\;
-g2_j(\text{upp}) - \mathrm{max\_upp}.
+m(\tau) = Q(\tau)^{-1}\bigl(\tau X^\top W (y - o) + P_0\mu_0\bigr).
 \]
 
-Using
+Then \(\beta \mid \tau, y \sim N\bigl(m(\tau), Q(\tau)^{-1}\bigr)\), and the
+joint posterior factorizes as
+
 \[
-g3_j(d)
-= \mathrm{lg\_prob\_factor1}_j + \mathrm{lmc}_1 + \mathrm{lmc}_2\, d,
+p(\beta, \tau \mid y) \;\propto\;
+\tau^{a_0 + n_w/2 - 1} e^{-b_0\tau} e^{-S(\tau)/2}
+\;\cdot\; \exp\Bigl\{-\tfrac12\bigl(\beta - m(\tau)\bigr)^\top Q(\tau)\bigl(\beta - m(\tau)\bigr)\Bigr\}.
 \]
-together with the identities
+
+*Proof.* The bracket defining \(S\) is the negative of twice the
+\(\beta\)-dependent part of the log joint density. It is a quadratic in
+\(\beta\) with Hessian \(Q(\tau)\), minimizer \(m(\tau)\) and minimum
+\(S(\tau)\), so it equals
+\(S(\tau) + (\beta - m(\tau))^\top Q(\tau)(\beta - m(\tau))\). \(\square\)
+
+Drawing from this normal distribution is cheap once a few quantities have been
+computed. Let \(\Sigma_0 = R^\top R\) be the Cholesky factorization, let
+\(R A R^\top = U \Lambda U^\top\) be an eigendecomposition with
+\(\Lambda = \mathrm{diag}(\lambda_1, \ldots, \lambda_p)\), \(\lambda_j \ge 0\),
+and let \(H = R^\top U\). Then
+
 \[
-\mathrm{lmc}_1 + \mathrm{lmc}_2\,\text{low} = \mathrm{max\_low},
+H^\top P_0 H = I,
 \qquad
-\mathrm{lmc}_1 + \mathrm{lmc}_2\,\text{upp} = \mathrm{max\_upp},
-\]
-we obtain
-\[
-g3_j(\text{low})
-= \mathrm{lg\_prob\_factor1}_j + \mathrm{max\_low}
-\;\ge\;
-g2_j(\text{low}),
-\]
-\[
-g3_j(\text{upp})
-= \mathrm{lg\_prob\_factor1}_j + \mathrm{max\_upp}
-\;\ge\;
-g2_j(\text{upp}).
+H^\top A H = \Lambda,
 \]
 
-Thus \(g3_j\) dominates \(g2_j\) at both endpoints.
-
-<!-- **Step 2.** Endpoint dominance of \(g3_{j}\) over \(g2_{j}\).   -->
-<!-- At the endpoints, -->
-<!-- \[ -->
-<!-- g2_{j}(\text{low}) = \mathrm{thetabarconst\_low\_apprx}[j], -->
-<!-- \qquad -->
-<!-- g2_{j}(\text{upp}) = \mathrm{thetabarconst\_upp\_apprx}[j]. -->
-<!-- \] -->
-
-<!-- By construction of $\mathrm{lg\_prob\_factor\_j}$, -->
-<!-- \[ -->
-<!-- \mathrm{lg\_prob\_factor\_j} \;\ge\; \mathrm{thetabarconst\_low\_apprx}[j] - \big(\text{lmc}_1 + \text{lmc}_2\,\text{low}\big), -->
-<!-- \] -->
-<!-- \[ -->
-<!-- \mathrm{lg\_prob\_factor\_j} \;\ge\; \mathrm{thetabarconst\_upp\_apprx}[j] - \big(\text{lmc}_1 + \text{lmc}_2\,\text{upp}\big). -->
-<!-- \] -->
-
-<!-- Hence, -->
-<!-- \[ -->
-<!-- g3_{j}(\text{low}) = \mathrm{lg\_prob\_factor\_j} + \text{lmc}_1 + \text{lmc}_2\,\text{low} \;\ge\; g2_{j}(\text{low}), -->
-<!-- \] -->
-<!-- \[ -->
-<!-- g3_{j}(\text{upp}) = \mathrm{lg\_prob\_factor\_j} + \text{lmc}_1 + \text{lmc}_2\,\text{upp} \;\ge\; g2_{j}(\text{upp}). -->
-<!-- \] -->
-
----
-
-**Step 3.** Since \(g2_{j}\) is affine in \(d\), endpoint dominance implies
-\[
-g3_{j}(d) \;\ge\; g2_{j}(d), \qquad d \in [\text{low}, \text{upp}].
-\]
-
----
-
-**Step 4.** Combining Steps 1 and 3,
-\[
-g3_{j}(d) \;\ge\; g2_{j}(d) \;\ge\; g1_{j}(d), \qquad d \in [\text{low}, \text{upp}].
-\]
-
-Therefore,
-\[
-\text{UB3A}_j(d) = g3_{j}(d) - g1_{j}(d) \;\ge\; 0.
-\]
-
-This completes the proof of Claim 5.4.5.
-
-
-
-**Claim 5.**  
-\(\text{UB3B}(d) \ge 0 \quad \text{for all } d \in [\text{low},\,\text{upp}]\).
-
-*Proof of Claim 5.*  
-
-Define function \(f1(.) \) and \(f2(.) \)
-
-by 
-
-
-$$
-\begin{aligned}
-f1(d) 
-&= \big(\mathrm{max\_upp} - \mathrm{max\_LL\_log\_disp}\big) \\[6pt]
-&\quad + \big(\mathrm{lm\_log1} + \mathrm{lm\_log2} \cdot \log d \big) \\[6pt]
-&= \big(\mathrm{max\_upp} - (\mathrm{lm\_log1} + \mathrm{lm\_log2} \cdot \log \text{upp}) \big) \\[6pt]
-&\quad + \big(\mathrm{lm\_log1} + \mathrm{lm\_log2} \cdot \log d \big) \\[6pt]
-&= \big(\mathrm{max\_upp} 
-- (\text{lmc}_1 + \text{lmc}_2 \cdot d^{*}_{2} - \text{lmc}_2 \cdot \log(\text{upp})) \big) \\[6pt]
-&\quad + \big(\text{lmc}_1 + \text{lmc}_2 \cdot d^{*}_{2} - \text{lmc}_2 \cdot \log(d^{*}_{2})
-+ \text{lmc}_2 \cdot d^{*}_{2} \cdot \log d \big)
-\end{aligned}
-$$
-
-and
-
-
-
+so in the **prior-whitened coordinates** \(\beta = \mu_0 + H z\) the prior is
+\(N(0, I)\), and each coordinate \(z_j\) receives data precision
+\(\tau\lambda_j\). Define
 
 \[
-\begin{aligned}
-f2(d) &= \text{lmc}_1 + \text{lmc}_2 \cdot d \\[6pt]
-&= \mathrm{max\_low\_mean} - \text{lmc}_2 \cdot \text{low} + \text{lmc}_2 \cdot d
-\end{aligned}
+t = H^\top X^\top W r_0,
+\qquad
+r = \#\{j : \lambda_j > 0\} = \mathrm{rank}(W^{1/2}X),
 \]
 
+and let \(R_0\) be the weighted least-squares residual sum of squares of
+\(y - o\) on \(X\). Lemma 1(2) below shows that, given \(\tau\), the
+coordinates \(z_j\) are independent normals, so a draw of \(\beta\) costs
+\(O(p^2)\): \(p\) normal deviates and one multiplication by \(H\).
 
+## 2.2 The marginal distribution of the precision
 
-so \(\text{UB3B}(d)  =f1(d)-f2(d) \).
+Integrating the Gaussian factor of Proposition 1 over \(\beta\) gives the
+marginal posterior of \(\tau\).
 
-When  \(d=\text{upp} \), we have
+**Proposition 2 (marginal of \(\tau\)).** The marginal posterior density of
+\(\tau\) is proportional to
 
 \[
-\begin{aligned}
-\text{UB3B}(\text{upp}) 
-&= f1(\text{upp}) - f2(\text{upp}) \\[6pt]
-&= \big(\mathrm{max\_upp} - \big(\mathrm{max\_low\_mean} + \text{lmc}_2 \cdot (\text{upp} - \text{low})\big)\big) \\[6pt]
-&= \big(\mathrm{max\_upp} - \big(\mathrm{max\_low\_mean} 
-   + \tfrac{(\mathrm{max\_upp} - \mathrm{max\_low\_mean})}{(\text{upp} - \text{low})} \cdot (\text{upp} - \text{low})\big)\big) \\[6pt]
-&= \big(\mathrm{max\_upp} - \mathrm{max\_upp}\big) \\[6pt]
-&= 0
-\end{aligned}
+\tau^{a_0 + n_w/2 - 1}\, e^{-b_0\tau}\, |Q(\tau)|^{-1/2}\, e^{-S(\tau)/2}.
 \]
 
+*Proof.* The integral of the Gaussian kernel in Proposition 1 over \(\beta\) is
+\((2\pi)^{p/2}|Q(\tau)|^{-1/2}\). \(\square\)
 
-so \( f1(upp)=f2(upp)\).
+The two correction factors have closed forms in terms of the \(p\) scalars
+\(\lambda_j\) and \(t_j\):
 
-Likewise, when \(d=\text{low} \), we have
+**Lemma 1 (closed forms).** For every \(\tau > 0\):
 
+1. \(\log|Q(\tau)| = \log|P_0| + \sum_{j} \log(1 + \tau\lambda_j)\).
+2. \(z \mid \tau \sim N\bigl(z^*(\tau), \mathrm{diag}\{(1 + \tau\lambda_j)^{-1}\}\bigr)\)
+   with \(z^*_j(\tau) = \tau t_j / (1 + \tau\lambda_j)\).
+3. \(S(\tau) = R_0\,\tau + S_+(\tau)\), where
+   \[
+   S_+(\tau) = \sum_{\lambda_j > 0} \frac{t_j^2}{\lambda_j}\,\frac{\tau}{1 + \tau\lambda_j}.
+   \]
+4. \(S_+'(\tau) = \sum_{\lambda_j > 0} \dfrac{t_j^2}{\lambda_j(1 + \tau\lambda_j)^2}\), and
+   \(\dfrac{d}{d\tau}\log|Q(\tau)| = \sum_j \dfrac{\lambda_j}{1 + \tau\lambda_j}\).
+
+The proof is in Appendix B. Substituting Lemma 1 into Proposition 2, the
+marginal posterior of \(\tau\) is proportional to
 
 \[
-\begin{aligned}
-\text{UB3B}(\text{low}) 
-&= f1(\text{low}) - f2(\text{low}) \\[6pt]
-&= \big(\mathrm{max\_upp} - \big(\mathrm{lm\_log2} \cdot (\log(\text{upp}) - \log(\text{low}))\big)\big) \\[6pt]
-&\quad - \big(\mathrm{max\_low\_mean} + \text{lmc}_2 \cdot (\text{low} - \text{low})\big) \\[6pt]
-&= \big(\mathrm{max\_upp} - \big(\text{lmc}_2 \cdot d^{*}_{2} \cdot (\log(\text{upp}) - \log(\text{low}))\big)\big) \\[6pt]
-&\quad - \mathrm{max\_low\_mean} \\[6pt]
-&= \big(\mathrm{max\_upp} - \tfrac{(\mathrm{max\_upp} - \mathrm{max\_low\_mean})}{(\text{upp} - \text{low})} 
-   \cdot \tfrac{(\text{upp} - \text{low})}{\log(\tfrac{\text{upp}}{\text{low}})} 
-   \cdot \log(\tfrac{\text{upp}}{\text{low}})\big) \\[6pt]
-&\quad - \mathrm{max\_low\_mean} \\[6pt]
-&= \big(\mathrm{max\_upp} - (\mathrm{max\_upp} - \mathrm{max\_low\_mean})\big) \\[6pt]
-&\quad - \mathrm{max\_low\_mean} \\[6pt]
-&= 0
-\end{aligned}
+\underbrace{\tau^{a_0 + n_w/2 - 1}\, e^{-(b_0 + R_0/2)\tau}}_{\text{gamma kernel}}
+\;\cdot\; \prod_{j}(1 + \tau\lambda_j)^{-1/2}
+\;\cdot\; e^{-S_+(\tau)/2}.
 \]
 
+Each factor has a direct interpretation:
 
+- **The gamma kernel** has the prior's shape plus \(n_w/2\), and the prior's
+  rate plus half the least-squares residual sum of squares \(R_0\). This is the
+  posterior of \(\tau\) one would get if \(\beta\) were known to equal its
+  least-squares estimate.
+- **The volume factor** \(\prod_j (1 + \tau\lambda_j)^{-1/2}\) accounts for the
+  uncertainty in \(\beta\). In effect it reduces the shape by about half the
+  number of coefficients that the data determine at precision \(\tau\)
+  (Appendix A.3).
+- **The fit factor** \(e^{-S_+(\tau)/2}\) measures **prior–data conflict**. As
+  \(\tau \to \infty\), \(S_+(\tau)\) increases to
+  \(\sum_{\lambda_j > 0} t_j^2/\lambda_j^2 = \|\hat z\|^2\), where
+  \(\hat z_j = t_j/\lambda_j\) are the whitened coordinates of the
+  least-squares estimate. This is the squared prior Mahalanobis distance from
+  the prior mean to the least-squares estimate, in the directions the data
+  identify. It is small when the prior and data agree, and it is bounded.
 
-so \( f1(low)=f2(low)\).
+The forms in Lemma 1 are sums of non-negative terms. Unlike the equivalent
+expression \(\tau r_0^\top W r_0 - \sum_j \tau^2 t_j^2/(1 + \tau\lambda_j)\),
+they involve no cancellation when \(\tau\) is large.
 
-From properties of the log and the result from Remark 4, that $\mathrm{lm\_log2} \ge 0$, it follows that $f1(\cdot)$ is a concave function.
+The marginal is proper whenever \(a_0 > 0\) and \(b_0 > 0\): near
+\(\tau = 0\) it behaves like \(\tau^{a_0 + n_w/2 - 1}\), and for large
+\(\tau\) the factor \(e^{-b_0\tau}\) controls it, since the other factors are
+bounded.
 
-Now, pick any \( t \in [0,1] \).  It then follows that
+## 2.3 The composition sampler
 
+**Theorem 1 (exactness of the two-step scheme).** Suppose that each \(\tau\) is
+an exact draw from the marginal posterior of Proposition 2, and that \(\beta\)
+is then drawn from \(N(m(\tau), Q(\tau)^{-1})\), for example as
+\(\beta = \mu_0 + Hz\) with \(z\) drawn as in Lemma 1(2). Then each pair
+\((\beta, \tau)\) is an exact draw from the joint posterior. If each step uses
+fresh random numbers, the pairs are mutually independent.
 
+*Proof.* \(p(\beta, \tau \mid y) = p(\tau \mid y)\,p(\beta \mid \tau, y)\), and
+Proposition 1 identifies the second factor. \(\square\)
 
-\begin{align} f1(\text{t} \cdot \text{low} +\text{(1-t)} \cdot \text{upp} ) & \geq \text{t} \cdot f1(\text{low}) +\text{(1-t)} \cdot f1(\text{upp}) \\
-& = \text{t} \cdot f2(\text{low}) +\text{(1-t)} \cdot f2(\text{upp}) \\
-& =  f2(\text{t} \cdot \text{low} +\text{(1-t)}\cdot \text{upp}).
-\end{align}
+The whole problem therefore reduces to drawing \(\tau\) exactly from a known,
+one-dimensional, but non-standard density. Section 3 does this.
 
-Thus, for all \(d \in [\text{low}, \text{upp}]\),
+# 3. Sampling from the marginal distribution
+
+## 3.1 The log-marginal and its three components
+
+The sampler draws the log precision \(\psi = \log\tau\) and sets
+\(\tau = e^{\psi}\). Changing variables multiplies the density by the Jacobian
+\(d\tau/d\psi = e^{\psi}\), so by Proposition 2 and Lemma 1 the density of
+\(\psi\) is proportional to \(e^{\ell(\psi)}\) with
+
 \[
-\text{UB3B}(d) = f1(d) - f2(d) \;\ge\; 0,
-\]
-which completes the proof.
-
-
-### 5.5 Claims 6 and 7
-
-This section collects the notation and identities used to analyze the
-residual sum of squares along a face \(j\) as a function of the dispersion
-\(d\), and to derive lower bounds and endpoint properties for the UB2
-bound. We first introduce the notation and a set of remarks that support
-Claim 6 (about \(\mathrm{RSS}_j(\cdot)\)), then state and prove Claim 6.
-We then introduce additional remarks for the UB2 analysis and use them
-to state and prove Claim 7.
-
-#### 5.5.1 Notation and setup
-
-We work with the following global objects:
-
-- \(X \in \mathbb{R}^{n \times p}\): design matrix, with rows \(x_i^\top\).
-- \(W = \operatorname{diag}(w_1,\ldots,w_n)\): weight matrix.
-- \(y \in \mathbb{R}^n\): response vector.
-- \(\alpha \in \mathbb{R}^n\): offset vector.
-
-The residual sum of squares is
-\[
-  \mathrm{RSS}(\beta)
-  = \sum_{i=1}^n w_i \bigl(y_i - x_i^\top \beta\bigr)^2.
+\ell(\psi) = \Bigl(a_0 + \frac{n_w}{2}\Bigr)\psi - b_0 e^{\psi}
+- \frac12 \sum_j \log\bigl(1 + \lambda_j e^{\psi}\bigr) - \frac12 S(e^{\psi})
 \]
 
-Let
+up to an additive constant. Because \(\tau = e^{\psi}\) is one-to-one, an exact
+draw of \(\psi\) is an exact draw of \(\tau\) and of the dispersion
+\(\phi = e^{-\psi}\). Appendix A.1 explains why the log scale is used.
+
+Using \(S(\tau) = R_0\tau + S_+(\tau)\) (Lemma 1), the log-marginal splits into
+three components with different shapes:
+
 \[
-  Q \;=\; X^{T} W X,
-\]
-and let \(\hat{\beta}\) be the weighted least squares (maximum likelihood)
-estimate:
-\[
-  \hat{\beta} \;=\; \arg\min_{\beta} \mathrm{RSS}(\beta),
-  \qquad
-  \mathrm{RSS}_{ML} \;=\; \mathrm{RSS}(\hat{\beta}).
+\boxed{\;\ell(\psi) = V(\psi) \;-\; c\,e^{\psi} \;+\; D(\psi)\;}
 \]
 
-For each face \(j\), let \(\bar{c}_j\) denote the gradient value
-associated with that face, and let
+| Component | Definition | From the prior on \(\tau\) | From the integrated likelihood | Treatment in the proposal |
+|---|---|---|---|---|
+| shape term \(V(\psi)\) | \(\bigl(a_0 + \tfrac{n_w}{2}\bigr)\psi - \tfrac12\sum_j\log(1 + \lambda_j e^{\psi})\) | \(a_0\,\psi\) | \(\tfrac{n_w}{2}\psi - \tfrac12\sum_j \log(1 + \lambda_j e^{\psi})\) | bounded by tangent lines in \(\psi\) |
+| rate term \(-c\,e^{\psi}\) | \(c = b_0 + \tfrac{R_0}{2}\) | \(b_0\) | \(R_0/2\) | kept exactly |
+| conflict term \(D(\psi)\) | \(-\tfrac12 S_+(e^{\psi})\) | none | \(-\tfrac12 S_+(e^{\psi})\) | bounded by functions linear in \(\tau\) |
+
+Every piece of the proposal keeps exactly the prior on \(\tau\) and the part of
+the likelihood that is conjugate to it, \((n_w/2)\psi - (R_0/2)\tau\); the
+tangent bound on \(V\) reproduces its linear part exactly. Only two parts of
+the likelihood are bounded, and both arise from integrating out \(\beta\): the
+volume term \(-\tfrac12\sum_j \log(1 + \lambda_j e^{\psi})\) and the conflict
+term \(D\). Appendix A.2 gives the decomposition in full and Appendix A.3 the
+properties of the shape term. The bounds rely on the following properties.
+
+**Lemma 2 (properties of the components).** Write \(\tau = e^{\psi}\).
+
+1. *Shape term.* \(V\) is increasing and concave, with
+   \(-r/8 \le V''(\psi) \le 0\). Its slope
+   \(V'(\psi) = a_0 + \bigl(n_w - p_{\text{eff}}(\tau)\bigr)/2\), where
+   \(p_{\text{eff}}(\tau) = \sum_j \tau\lambda_j/(1 + \tau\lambda_j)\),
+   decreases from \(a_0 + n_w/2\) (as \(\psi \to -\infty\)) to
+   \(a_0 + (n_w - r)/2\) (as \(\psi \to \infty\)), so
+   \(V'(\psi) > a_0 + (n_w - r)/2\) for every \(\psi\).
+2. *Rate term.* \(-c\,e^{\psi}\) is concave in \(\psi\) and linear in \(\tau\),
+   with \(c \ge b_0 > 0\).
+3. *Conflict term, on the \(\tau\) scale.* \(S_+\) is non-negative,
+   increasing and concave on \([0, \infty)\), with \(S_+(0) = 0\) and
+   \(S_+(\tau) < \|\hat z\|^2\). Consequently
+   - \(S_+'\) is non-increasing;
+   - \(S_+(\tau)/\tau\) is non-increasing (the chord from the origin
+     flattens);
+   - on any interval \([\tau_u, \tau_v]\), \(S_+\) lies above every line
+     through \((\tau_u, S_+(\tau_u))\) with slope at most \(S_+'(\tau_v)\).
+4. *Conflict term, on the \(\psi\) scale.* \(D\) is non-increasing and
+   bounded, \(-\tfrac12\|\hat z\|^2 < D(\psi) \le 0\), but in general not
+   concave.
+
+The proof is in Appendix B. Item 4 is why the conflict term is not bounded by
+tangent lines in \(\psi\); item 3 is the property every bound on it uses.
+
+**Assumption A.** \(a_0 + (n_w - r)/2 > 0\). A simple sufficient condition is
+\(n_w \ge r\): the weights sum to at least the number of identified
+coefficient directions.
+
+By Lemma 2(1), Assumption A makes every slope \(V'(\psi)\) positive, and these
+slopes are the shapes of the proposal pieces. It holds automatically with unit
+weights, because \(r = \mathrm{rank}(X) \le n = n_w\), including when there are
+more coefficients than observations. It can fail only when the weights sum to
+less than \(\mathrm{rank}(X)\) and \(a_0\) is small. It is a condition on the
+sampler, not on the model: the marginal is proper whenever \(a_0 > 0\) and
+\(b_0 > 0\) (Section 2.2). `.ing_phi1d_prepare()` checks it and stops with an
+explanatory error if it fails.
+
+## 3.2 The building block: truncated gamma pieces
+
+Every piece of the proposal has, on the log scale, the form
+
 \[
-  \beta_j(d) = c^{-1}(\bar{c}_j, d)
-\]
-be the corresponding tangency point at dispersion \(d\). The face‑specific
-residual sum of squares is
-\[
-  \mathrm{RSS}_j(d)
-  \;=\;
-  \sum_{i=1}^n w_i
-  \bigl(y_i - x_i^\top \beta_j(d)\bigr)^2.
+U(\psi) = \alpha + \kappa\,\psi - \rho\,e^{\psi},
+\qquad \psi \in [a, b],
 \]
 
-For each face \(j\), define the facewise minimum
+with an intercept \(\alpha\), a **shape** \(\kappa\) and a **rate** \(\rho\).
+
+**Lemma 3 (gamma pieces).** Let \(\kappa > 0\) and \(\rho > 0\), and let
+\(-\infty \le a < b \le \infty\).
+
+1. Under \(\tau = e^{\psi}\),
+   \(e^{U(\psi)}\,d\psi = e^{\alpha}\,\tau^{\kappa - 1}e^{-\rho\tau}\,d\tau\) on
+   \([e^{a}, e^{b}]\), which is the kernel of a Gamma\((\kappa, \rho)\)
+   distribution truncated to \([e^{a}, e^{b}]\).
+2. Its mass is
+   \[
+   M = \int_a^b e^{U(\psi)}\,d\psi
+   = e^{\alpha}\,\Gamma(\kappa)\,\rho^{-\kappa}
+   \Bigl[G\bigl(e^{b}; \kappa, \rho\bigr) - G\bigl(e^{a}; \kappa, \rho\bigr)\Bigr],
+   \]
+   where \(G(\cdot; \kappa, \rho)\) is the gamma distribution function
+   (`pgamma(x, kappa, rho)`), with \(e^{-\infty} = 0\) and \(e^{\infty} = \infty\).
+3. A draw from the normalized piece is
+   \(\psi = \log G^{-1}(\omega; \kappa, \rho)\) with
+   \(\omega \sim \text{Uniform}\bigl(G(e^{a}), G(e^{b})\bigr)\), using `qgamma()`.
+
+*Proof.* \(d\psi = d\tau/\tau\) and \(e^{\kappa\psi} = \tau^{\kappa}\). The
+integrand \(\tau^{\kappa - 1}e^{-\rho\tau}\) is integrable on \((0, \infty)\)
+because \(\kappa > 0\) and \(\rho > 0\). \(\square\)
+
+So the proposal is a **finite mixture of truncated gamma distributions** for
+\(\tau\). Section 3.3 specifies \(\alpha\), \(\kappa\) and \(\rho\) for every
+piece.
+
+## 3.3 The grid and the pieces
+
+The envelope is built on a finite grid of **anchors**
+\(\psi_1 < \psi_2 < \cdots < \psi_K\), with \(\tau_j = e^{\psi_j}\). The anchors
+divide the real line into three kinds of segment:
+
+| Segment | Range in \(\psi\) | Range in \(\tau\) |
+|---|---|---|
+| left tail | \((-\infty, \psi_1]\) | \((0, \tau_1]\) |
+| interior cell \(j\), \(j = 1, \ldots, K - 1\) | \([\psi_j, \psi_{j+1}]\) | \([\tau_j, \tau_{j+1}]\) |
+| right tail | \([\psi_K, \infty)\) | \([\tau_K, \infty)\) |
+
+At each anchor the shape term is replaced by its tangent
+
 \[
-  \mathrm{RSS}_{\min,j}
-  \;=\;
-  \min_{d \in [\mathrm{low},\,\mathrm{upp}]}
-  \mathrm{RSS}_j(d),
-\]
-and the global lower bound
-\[
-  \mathrm{RSS}_{\mathrm{Min}}
-  \;=\;
-  \min_j \mathrm{RSS}_{\min,j}.
+T_j(\psi) = V(\psi_j) + V'(\psi_j)(\psi - \psi_j),
 \]
 
-The UB2 bound for face \(j\) at dispersion \(d\) is defined by
+which lies above \(V\) everywhere because \(V\) is concave. An interior cell
+uses the tangents at both of its ends and is split into two pieces where they
+cross,
+
 \[
-  \mathrm{UB2}_j(d)
-  \;=\;
-  \frac{1}{2d}\bigl(\mathrm{RSS}_j(d) - \mathrm{RSS}_{\mathrm{Min}}\bigr).
+\psi^*_j = \frac{V(\psi_{j+1}) - V(\psi_j) + V'(\psi_j)\,\psi_j - V'(\psi_{j+1})\,\psi_{j+1}}{V'(\psi_j) - V'(\psi_{j+1})} \in [\psi_j, \psi_{j+1}];
 \]
 
-For the prior, let \(P \succ 0\) denote the prior precision matrix and
-\(\mu\) the prior mean. We will use the implementation‑style notation
+each tail uses the tangent at its one finite end. Each piece also carries a
+bound on the conflict term that is linear in \(\tau\),
+\(B(\psi) = d - \tfrac{s}{2}\,e^{\psi}\), with a constant \(d\) and a slope
+\(s \ge 0\). Adding the tangent, the exact rate term and the conflict bound
+gives, for each piece,
+
 \[
-  \mathrm{base\_A} \;=\; X^{T} W X \;=\; Q,
-  \qquad
-  \mathrm{base\_B0} \;=\; X^{T} W(\alpha - y).
-\]
-For dispersion \(d\), define
-\[
-  A(d) \;=\; P \;+\; \frac{\mathrm{base\_A}}{d},
-  \qquad
-  B_0(d) \;=\; \frac{\mathrm{base\_B0}}{d} \;+\; P\mu,
-\]
-so that the tangency point satisfies
-\[
-  \beta_j(d)
-  \;=\;
-  A(d)^{-1}\,\bigl(\bar{c}_j - B_0(d)\bigr).
+U(\psi) = T(\psi) - c\,e^{\psi} + B(\psi) = \alpha + \kappa\,\psi - \rho\,e^{\psi},
 \]
 
-It is convenient to reparameterize dispersion via
-\[
-  t \;=\; \frac{1}{d},
-  \qquad
-  t \in [t_{\min},\,t_{\max}]
-  \;=\;
-  [1/\mathrm{upp},\,1/\mathrm{low}],
-\]
-and write \(\tilde{\beta}_j(t)\) for \(\beta_j(d)\) at \(t = 1/d\). We then
-define
-\[
-  A(t) \;=\; P + tQ,
-  \qquad
-  \tilde{M}(t) \;=\; A(t)^{-1} Q\, A(t)^{-1}.
-\]
+with the following parameters. Write \(s_j = S_+'(\tau_{j+1})\) for the slope
+used in cell \(j\), \(\tilde D_j = -\tfrac12\bigl(S_+(\tau_j) - s_j\,\tau_j\bigr)\)
+for the constant of its conflict bound, and \(s_L = S_+(\tau_1)/\tau_1\) for the
+slope of the chord used in the left tail.
 
-Finally, define the face‑specific residual at \(\hat{\beta}\) by
-\[
-  r^{*}_j \;=\; \bar{c}_j \;-\; P\mu \;-\; P\hat{\beta}.
-\]
+| Piece | Interval | Tangent at | Conflict bound \(B(\psi)\) | Shape \(\kappa\) | Rate \(\rho\) | Intercept \(\alpha\) |
+|---|---|---|---|---|---|---|
+| left tail | \((-\infty, \psi_1]\) | \(\psi_1\) | \(-\tfrac{s_L}{2}e^{\psi}\) | \(V'(\psi_1)\) | \(c + \tfrac{s_L}{2}\) | \(V(\psi_1) - V'(\psi_1)\,\psi_1\) |
+| cell \(j\), left part | \([\psi_j, \psi^*_j]\) | \(\psi_j\) | \(\tilde D_j - \tfrac{s_j}{2}e^{\psi}\) | \(V'(\psi_j)\) | \(c + \tfrac{s_j}{2}\) | \(V(\psi_j) - V'(\psi_j)\,\psi_j + \tilde D_j\) |
+| cell \(j\), right part | \([\psi^*_j, \psi_{j+1}]\) | \(\psi_{j+1}\) | \(\tilde D_j - \tfrac{s_j}{2}e^{\psi}\) | \(V'(\psi_{j+1})\) | \(c + \tfrac{s_j}{2}\) | \(V(\psi_{j+1}) - V'(\psi_{j+1})\,\psi_{j+1} + \tilde D_j\) |
+| right tail | \([\psi_K, \infty)\) | \(\psi_K\) | \(D(\psi_K)\) | \(V'(\psi_K)\) | \(c\) | \(V(\psi_K) - V'(\psi_K)\,\psi_K + D(\psi_K)\) |
 
----
-
-#### 5.5.2 Remarks for Claim 6
-
-We now collect a set of remarks that will be used in the proof of Claim 6.
-
-**Remark 5.5.1 (Exact RSS decomposition).**  
-For all \(\beta\),
-\[
-  \mathrm{RSS}(\beta)
-  \;=\;
-  \mathrm{RSS}_{ML}
-  \;+\;
-  (\beta - \hat{\beta})^{T} Q (\beta - \hat{\beta}).
-\]
-
-*Proof.* This is the standard quadratic expansion of the weighted least
-squares criterion around its minimizer \(\hat{\beta}\). Since
-\(\nabla \mathrm{RSS}(\hat{\beta}) = 0\) and
-\(\nabla^2 \mathrm{RSS}(\beta) = 2Q\) is constant, the Taylor expansion is
-exact. \(\square\)
-
-**Remark 5.5.2 (Facewise RSS via \(r^{*}_j\) and \(\tilde{M}\)).**  
-For each face \(j\) and \(t = 1/d\),
-\[
-  \tilde{\beta}_j(t) - \hat{\beta}
-  \;=\;
-  A(t)^{-1} r^{*}_j,
-\]
-and hence
-\[
-  \mathrm{RSS}_j(d)
-  \;=\;
-  \mathrm{RSS}_{ML}
-  \;+\;
-  (r^{*}_j)^{T} \tilde{M}(1/d)\, r^{*}_j.
-\]
-
-*Proof.* From the definition of the tangency point in implementation
-notation,
-\[
-  \beta_j(d)
-  =
-  A(d)^{-1}\,\bigl(\bar{c}_j - B_0(d)\bigr),
-\]
-with
-\(
-  A(d) = P + \mathrm{base\_A}/d
-\)
-and
-\(
-  B_0(d) = \mathrm{base\_B0}/d + P\mu.
-\)
-Rewriting in terms of \(t = 1/d\) and using \(A(t) = P + tQ\),
-\(
-  B_0(t) = t\,\mathrm{base\_B0} + P\mu
-\),
-we obtain
-\[
-  \tilde{\beta}_j(t)
-  =
-  A(t)^{-1}\,\bigl(\bar{c}_j - B_0(t)\bigr).
-\]
-Subtracting \(\hat{\beta}\) and regrouping terms yields
-\[
-  \tilde{\beta}_j(t) - \hat{\beta}
-  =
-  A(t)^{-1}\,\bigl(\bar{c}_j - P\mu - P\hat{\beta}\bigr)
-  =
-  A(t)^{-1} r^{*}_j.
-\]
-Substituting this into the exact decomposition of Remark 5.5.1 with
-\(\beta = \beta_j(d)\) and \(t = 1/d\) gives
-\[
-  \mathrm{RSS}_j(d)
-  =
-  \mathrm{RSS}_{ML}
-  +
-  (\beta_j(d) - \hat{\beta})^{T} Q (\beta_j(d) - \hat{\beta})
-  =
-  \mathrm{RSS}_{ML}
-  +
-  (r^{*}_j)^{T} \tilde{M}(1/d)\, r^{*}_j.
-\]
-\(\square\)
-
-**Remark 5.5.3 (Monotonicity in \(d\) and endpoint minimum).**  
-For each face \(j\) and all \(d \in [\mathrm{low},\,\mathrm{upp}]\),
-\[
-  (r^{*}_j)^{T} \tilde{M}(1/d)\, r^{*}_j
-  \;\ge\;
-  (r^{*}_j)^{T} \tilde{M}(1/\mathrm{low})\, r^{*}_j,
-\]
-and hence
-\[
-  \min_{d \in [\mathrm{low},\,\mathrm{upp}]}
-  \mathrm{RSS}_j(d)
-  \;=\;
-  \mathrm{RSS}_j(\mathrm{low}).
-\]
-
-*Proof.* For \(t > 0\), we have
-\(A(t) = P + tQ \succ tQ\) in the Loewner order, so
-\(A(t)^{-1} \prec (tQ)^{-1}\). Therefore
-\[
-  \tilde{M}(t)
-  =
-  A(t)^{-1} Q A(t)^{-1}
-  \prec
-  (tQ)^{-1} Q (tQ)^{-1}
-  =
-  t^{-2} Q^{-1}.
-\]
-As \(d\) increases, \(t = 1/d\) decreases, and the ordering of
-\(\tilde{M}(t)\) in \(t\) implies that
-\((r^{*}_j)^{T} \tilde{M}(1/d)\, r^{*}_j\) is minimized at the largest
-value of \(t\), i.e. at \(t = 1/\mathrm{low}\). Thus
-\[
-  (r^{*}_j)^{T} \tilde{M}(1/d)\, r^{*}_j
-  \;\ge\;
-  (r^{*}_j)^{T} \tilde{M}(1/\mathrm{low})\, r^{*}_j
-\]
-for all \(d \in [\mathrm{low},\,\mathrm{upp}]\). Combining this with
-Remark 5.5.2 gives
-\[
-  \mathrm{RSS}_j(d)
-  \;\ge\;
-  \mathrm{RSS}_j(\mathrm{low}),
-\]
-so the minimum over \(d\) is attained at \(d = \mathrm{low}\). \(\square\)
-
----
-
-#### 5.5.3 Claim 6: RSS decomposition and lower bound
-
-**Claim 6.**  
-For each face \(j\) and dispersion \(d \in [\mathrm{low},\,\mathrm{upp}]\),
-\[
-  \mathrm{RSS}_j(d)
-  \;=\;
-  \mathrm{RSS}_{ML}
-  \;+\;
-  (\beta_j(d) - \hat{\beta})^{T} Q (\beta_j(d) - \hat{\beta}),
-\]
-and the minimum over \(d\) is attained at the lower endpoint:
-\[
-  \min_{d \in [\mathrm{low},\,\mathrm{upp}]}
-  \mathrm{RSS}_j(d)
-  \;=\;
-  \mathrm{RSS}_j(\mathrm{low}).
-\]
-
-*Proof of Claim 6.*  
-The identity follows immediately from Remark 5.5.1 by substituting
-\(\beta = \beta_j(d)\). The endpoint property follows from Remark 5.5.3,
-which shows that \(\mathrm{RSS}_j(d)\) is minimized at \(d=\mathrm{low}\).
-\(\square\)
-
----
-
-#### 5.5.4 Remarks for Claim 7
-
-We now collect additional remarks used in the analysis of the UB2 bound
-and in the proof of Claim 7.
-
-For the derivative analysis, introduce the standardized matrices
-\[
-  K \;=\; Q^{-1/2} P Q^{-1/2},
-  \qquad
-  v_j \;=\; Q^{-1/2} r^{*}_j,
-\]
-and the reparameterized function
-\[
-  \tilde{\mathrm{UB2}}_j(t)
-  \;:=\;
-  \mathrm{UB2}_j(1/t),
-  \qquad
-  t \in [1/\mathrm{upp},\,1/\mathrm{low}].
-\]
-Let
-\[
-  \Delta
-  \;=\;
-  \mathrm{RSS}_{\mathrm{Min}} - \mathrm{RSS}_{ML}
-  \;\ge\; 0.
-\]
-
-**Remark 5.5.4 (UB2 in \(t\)–form).**  
-Using Remark 5.5.2 and the definitions above, we can write
-\[
-  \tilde{\mathrm{UB2}}_j(t)
-  \;=\;
-  \frac{t}{2}\bigl(g_j(t) - \Delta\bigr),
-\]
-where
-\[
-  g_j(t) = v_j^{T}(K+tI)^{-2}v_j.
-\]
-
-*Proof.* From Remark 5.5.2 and the definition of \(\mathrm{UB2}_j(d)\),
-\[
-  \mathrm{UB2}_j(d)
-  =
-  \frac{1}{2d}
-  \Bigl(
-    \mathrm{RSS}_{ML}
-    + (r^{*}_j)^{T} \tilde{M}(1/d)\, r^{*}_j
-    - \mathrm{RSS}_{\mathrm{Min}}
-  \Bigr).
-\]
-Writing \(t = 1/d\) and using \(\tilde{M}(t) = Q^{-1/2}(K + tI)^{-2}Q^{-1/2}\),
-we obtain
-\[
-  (r^{*}_j)^{T} \tilde{M}(t)\, r^{*}_j
-  =
-  v_j^{T}(K + tI)^{-2}v_j = g_j(t),
-\]
-and hence
-\[
-  \tilde{\mathrm{UB2}}_j(t)
-  =
-  \frac{t}{2}\bigl(g_j(t) - \Delta\bigr).
-\]
-\(\square\)
-
-**Remark 5.5.5 (Derivatives of \(g_j\) and \(\tilde{\mathrm{UB2}}_j\)).**  
-For all \(t > 0\),
-\[
-  g_j'(t) = -2\, v_j^{T}(K+tI)^{-3} v_j,
-  \qquad
-  g_j''(t) = 6\, v_j^{T}(K+tI)^{-4} v_j,
-\]
-and
-\[
-  \tilde{\mathrm{UB2}}_j'(t)
-  = \frac{1}{2}\bigl(g_j(t) - \Delta\bigr)
-    + \frac{t}{2}\,g_j'(t),
-  \qquad
-  \tilde{\mathrm{UB2}}_j''(t)
-  = g_j'(t) + \frac{t}{2}\,g_j''(t).
-\]
-
-*Proof.* Differentiating \((K+tI)^{-2}\) yields
-\(\frac{d}{dt}(K+tI)^{-2} = -2(K+tI)^{-3}\), and differentiating once more
-gives
-\(\frac{d^2}{dt^2}(K+tI)^{-2} = 6(K+tI)^{-4}\). Applying these formulas
-inside the quadratic form \(v_j^{T}(\cdot)v_j\) gives the derivatives of
-\(g_j(t)\), and differentiating the expression in Remark 5.5.4 yields the
-formulas for \(\tilde{\mathrm{UB2}}_j'(t)\) and \(\tilde{\mathrm{UB2}}_j''(t)\).
-\(\square\)
-
-**Remark 5.5.6 (Eigenvalue weighted‑average identity).**  
-Let \(\mu_i = \lambda_i + t\) denote the eigenvalues of \(K + tI\), where
-\(\lambda_i\) are the eigenvalues of \(K\). Then
-\[
-  \frac{
-    v_j^{T}(K+tI)^{-2}v_j
-  }{
-    v_j^{T}(K+tI)^{-3}v_j
-  }
-  \;=\;
-  \sum_i \rho_i \mu_i,
-\]
-where \(\rho_i \ge 0\) and \(\sum_i \rho_i = 1\). In particular, the ratio
-is a weighted average of the \(\mu_i\) and therefore lies in the interval
-\([\min_i \mu_i,\,\max_i \mu_i]\).
-
-*Proof.* In the eigenbasis of \(K+tI\), write \(v_j\) in coordinates
-\(v_j = \sum_i \sqrt{w_i} e_i\) with \(w_i \ge 0\) and \(\sum_i w_i =
-\|v_j\|^2\). Then
-\[
-  v_j^{T}(K+tI)^{-2}v_j = \sum_i w_i \mu_i^{-2},
-  \qquad
-  v_j^{T}(K+tI)^{-3}v_j = \sum_i w_i \mu_i^{-3}.
-\]
-Hence
-\[
-  \frac{
-    v_j^{T}(K+tI)^{-2}v_j
-  }{
-    v_j^{T}(K+tI)^{-3}v_j
-  }
-  =
-  \frac{\sum_i w_i \mu_i^{-2}}{\sum_i w_i \mu_i^{-3}}
-  =
-  \frac{\sum_i (w_i \mu_i^{-3})\,\mu_i}{\sum_i w_i \mu_i^{-3}}
-  =
-  \sum_i \rho_i \mu_i,
-\]
-with
-\(
-  \rho_i = \frac{w_i \mu_i^{-3}}{\sum_k w_k \mu_k^{-3}}
-  \ge 0
-\)
-and \(\sum_i \rho_i = 1\). \(\square\)
-
-
-> **Erratum (corrected below).** The original statement and proof of this
-> remark claimed \(t^{*} < \lambda_{\min}(K)\). That conclusion is **wrong**:
-> the proof's final step only licenses the weaker bound
-> \(t^{*} < \lambda_{\max}(K)\) (see the corrected proof below, and the
-> discussion after Claim 7). The stronger, incorrect bound was used in the
-> original proof of Claim 7 (part 3) to conclude that
-> \(\mathrm{UB2}_j(d)\) always attains its minimum over \([\mathrm{low},
-> \mathrm{upp}]\) at an endpoint. That conclusion is only valid when \(K\)
-> is (numerically) isotropic, i.e. the coefficient prior is a Zellner
-> g-prior for the design/weights in use; for anisotropic \(K\), a genuine
-> interior local minimum of \(\mathrm{UB2}_j(d)\) can occur. See the
-> corrected Claim 7 and the discussion following its proof for the
-> general root-finding procedure this implies. This has been confirmed
-> both by concrete counterexamples and by the compiled sampler in
-> `glmbayesCore` (`data-raw/ub2_root_finding_prototype.R`,
-> `data-raw/validate_ub2_rootfinding_fix.R`,
-> `data-raw/README_ub2_rootfinding_fix.md`), which implements the
-> corrected, exact minimization described below.
-
-**Remark 5.5.7 (Critical points of \(\tilde{\mathrm{UB2}}_j\)).**
-Suppose \(\Delta > 0\) and \(r^{*}_j \neq 0\). If \(t^{*} > 0\) is a critical
-point of \(\tilde{\mathrm{UB2}}_j(t)\), i.e.
-\(\tilde{\mathrm{UB2}}_j'(t^{*}) = 0\), then:
-\[
-  t^{*}
-  =
-  \frac{
-    v_j^{T}(K + t^{*}I)^{-2}v_j - \Delta
-  }{
-    2\, v_j^{T}(K + t^{*}I)^{-3}v_j
-  },
-\]
-and \(t^{*}\) lies strictly below the largest eigenvalue of \(K\):
-\[
-  t^{*} < \lambda_{\max}(K).
-\]
-(When \(K\) is isotropic, \(\lambda_{\max}(K) = \lambda_{\min}(K)\) and this
-recovers the stronger bound \(t^{*} I \prec K\); for anisotropic \(K\) only
-the weaker bound below the largest eigenvalue holds -- see the discussion
-after Claim 7 for why the analogous bound below \(\lambda_{\min}(K)\) fails.)
-
-*Proof.* From Remark 5.5.4 and Remark 5.5.5,
-\[
-  \tilde{\mathrm{UB2}}_j'(t)
-  = \frac{1}{2}\bigl(g_j(t) - \Delta\bigr)
-    + \frac{t}{2}\,g_j'(t),
-\]
-so \(\tilde{\mathrm{UB2}}_j'(t^{*}) = 0\) implies
-\[
-  g_j(t^{*}) - \Delta
-  = -\,t^{*} g_j'(t^{*})
-  = 2 t^{*}\, v_j^{T}(K + t^{*}I)^{-3} v_j,
-\]
-and hence
-\[
-  t^{*}
-  =
-  \frac{
-    g_j(t^{*}) - \Delta
-  }{
-    2\, v_j^{T}(K + t^{*}I)^{-3} v_j
-  }
-  =
-  \frac{
-    v_j^{T}(K + t^{*}I)^{-2}v_j - \Delta
-  }{
-    2\, v_j^{T}(K + t^{*}I)^{-3}v_j
-  }.
-\]
-
-By Remark 5.5.6, we can write
-\[
-  \frac{
-    v_j^{T}(K+t^{*}I)^{-2}v_j
-  }{
-    v_j^{T}(K+t^{*}I)^{-3}v_j
-  }
-  =
-  \sum_i \rho_i \mu_i,
-  \qquad
-  \mu_i = \lambda_i + t^{*},
-\]
-where \(\lambda_i\) are the eigenvalues of \(K\) and \(\rho_i\) form a
-probability vector. Since \(\Delta > 0\), we have
-\[
-  \frac{
-    v_j^{T}(K+t^{*}I)^{-2}v_j
-  }{
-    v_j^{T}(K+t^{*}I)^{-3}v_j
-  }
-  >
-  2t^{*},
-\]
-so
-\[
-  \sum_i \rho_i \mu_i
-  >
-  2t^{*}.
-\]
-Using \(\mu_i = \lambda_i + t^{*}\), this implies
-\[
-  \sum_i \rho_i \lambda_i
-  >
-  t^{*}.
-\]
-Since \(\rho_i \ge 0\) with \(\sum_i \rho_i = 1\), the weighted average
-\(\sum_i \rho_i \lambda_i\) cannot exceed the largest term, i.e.
-\(\sum_i \rho_i \lambda_i \le \lambda_{\max}(K)\) (this is the valid
-direction; the reverse inequality \(\lambda_{\min}(K) \le \sum_i \rho_i
-\lambda_i\) is also true but, combined with a *lower* bound
-\(\sum_i \rho_i\lambda_i > t^{*}\), does **not** let us conclude anything
-about \(t^{*}\) relative to \(\lambda_{\min}(K)\) -- this was the error in
-the original proof). We therefore obtain
-\[
-  t^{*}
-  <
-  \sum_i \rho_i \lambda_i
-  \le
-  \lambda_{\max}(K),
-\]
-so \(t^{*} < \lambda_{\max}(K)\). \(\square\)
-
----
-
-**Remark 5.5.8 (Inflection points of \(\tilde{\mathrm{UB2}}_j\)).**
-Suppose \(r^{*}_j \neq 0\). If \(t^{*} > 0\) is an inflection point of
-\(\tilde{\mathrm{UB2}}_j(t)\), i.e. \(\tilde{\mathrm{UB2}}_j''(t^{*}) = 0\),
+In every row the three parameters follow one pattern: if the tangent is taken
+at the anchor \(\psi_a\) and the conflict bound is \(d - \tfrac{s}{2}e^{\psi}\),
 then
+
 \[
-  t^{*}
-  =
-  \frac{2}{3}\sum_i \alpha_i \mu_i,
-\]
-for some weights \(\alpha_i \ge 0\) with \(\sum_i \alpha_i = 1\), where
-\(\mu_i = \lambda_i + t^{*}\) are the eigenvalues of \(K + t^{*}I\). In
-particular,
-\[
-  t^{*} \;\ge\; 2\,\lambda_{\min}(K).
+\kappa = V'(\psi_a),
+\qquad
+\rho = c + \frac{s}{2},
+\qquad
+\alpha = V(\psi_a) - V'(\psi_a)\,\psi_a + d .
 \]
 
-*Proof.* From Remark 5.5.5,
+Written in terms of the prior and the likelihood, the shape and rate are the
+prior's parameters plus slopes taken from the likelihood:
+
+| Parameter | From the prior | Conjugate part of the likelihood | Slope of the bounded part of the likelihood |
+|---|---|---|---|
+| shape \(\kappa\) | \(a_0\) | \(n_w/2\) | \(-\tfrac12 p_{\text{eff}}(\tau_a)\), the tangent slope of the volume term |
+| rate \(\rho\) | \(b_0\) | \(R_0/2\) | \(s/2\), the slope of the conflict bound |
+
+This is the likelihood-subgradient construction of @Nygren2006 carried out in
+the natural parameters of the gamma family. There, the normal prior is kept
+exactly and the log-likelihood is bounded by tangent lines, so each component
+of the proposal is the prior tilted by a linear term, which is again normal.
+Here each piece is the gamma prior tilted by terms linear in \(\psi\) and
+\(\tau\), which is again a gamma kernel. The difference is that the conjugate
+part of the likelihood is kept exactly as well; because the Gaussian residual
+sum of squares enters linearly in \(\tau\), that part carries most of the
+curvature of \(\ell\), which is why the envelope is so tight (Appendix A.2).
+
+By Lemma 2(1) and Assumption A, every shape satisfies
+\(\kappa > a_0 + (n_w - r)/2 > 0\); since \(s \ge 0\), every rate satisfies
+\(\rho \ge c \ge b_0 > 0\). So every piece is a proper truncated gamma
+distribution (Lemma 3).
+
+Number the pieces from left to right as \(k = 1, \ldots, L\), with intervals
+\(A_k\), parameters \((\alpha_k, \kappa_k, \rho_k)\), and masses \(M_k\)
+(Lemma 3). There are \(L = 2K\) pieces, or fewer when tangents coincide, and
+their intervals partition the real line. The **envelope** is the piecewise
+function \(U(\psi) = U_k(\psi) = \alpha_k + \kappa_k\psi - \rho_k e^{\psi}\) for
+\(\psi \in A_k\), and the **proposal** is the normalized envelope,
+
 \[
-  \tilde{\mathrm{UB2}}_j''(t)
-  = g_j'(t) + \frac{t}{2}\,g_j''(t)
-  = -2\, v_j^{T}(K+tI)^{-3} v_j
-    + 3t\, v_j^{T}(K+tI)^{-4} v_j.
+q(\psi) = \frac{e^{U(\psi)}}{Z_U},
+\qquad
+Z_U = \sum_{k=1}^{L} M_k .
 \]
-Writing this in the eigenbasis of \(K+tI\), let
-\(\mu_i = \lambda_i + t\) denote the eigenvalues of \(K+tI\) and write
+
+For \(\tau\) it is a finite mixture of truncated gamma distributions with
+mixture weights \(M_k/Z_U\). A draw from \(q\):
+
+1. choose a piece \(k\) with probability \(M_k/Z_U\);
+2. draw \(\tau\) from Gamma\((\kappa_k, \rho_k)\) truncated to \(A_k\) (on the
+   \(\tau\) scale), by inversion (Lemma 3(3));
+3. set \(\psi = \log\tau\).
+
+## 3.4 The main result
+
+As for the envelope sampler of Core 05, correctness rests on two results: an
+exact decomposition of the log-posterior into a proposal part and a correction
+part, and a sign property of the correction part. For piece \(k\), write
+\(T_{(k)}\) and \(B_k\) for the tangent and the conflict bound in its row of
+the table in Section 3.3.
+
+**Proposition 3 (decomposition).** For each piece \(k\) and every
+\(\psi \in A_k\),
+
 \[
-  v_j^{T}(K+tI)^{-3} v_j
-  = \sum_i w_i \mu_i^{-3},
-  \qquad
-  v_j^{T}(K+tI)^{-4} v_j
-  = \sum_i w_i \mu_i^{-4},
+\underbrace{\log p(\psi)}_{\text{log prior}}
++ \underbrace{\log L(e^{\psi})}_{\text{log integrated likelihood}}
+\;=\;
+\underbrace{\log \tilde q_k(\psi)}_{\text{log proposal}}
++ \underbrace{\log \tilde h_k(\psi)}_{\text{correction}}
++ \log M_k + \text{const},
 \]
-for some weights \(w_i \ge 0\) (not all zero). Then
+
+where \(\tilde q_k(\psi) = e^{U_k(\psi)}/M_k\) is the truncated gamma density of
+piece \(k\) on \(A_k\), the constant does not depend on \(\psi\) or \(k\), and
+the correction is
+
 \[
-  \tilde{\mathrm{UB2}}_j''(t)
-  = \sum_i w_i\Bigl(-2\,\mu_i^{-3} + 3t\,\mu_i^{-4}\Bigr)
-  = \sum_i w_i \mu_i^{-4}\,\bigl(-2\mu_i + 3t\bigr).
+\log \tilde h_k(\psi)
+= \underbrace{\bigl[V(\psi) - T_{(k)}(\psi)\bigr]}_{\text{volume term}}
++ \underbrace{\bigl[D(\psi) - B_k(\psi)\bigr]}_{\text{conflict term}} .
 \]
-At an inflection point \(t^{*}\), we have \(\tilde{\mathrm{UB2}}_j''(t^{*}) = 0\),
-so
+
+*Proof.* By Section 3.1 and Appendix A.2,
+\(\log p(\psi) + \log L(e^{\psi}) = \ell(\psi) + \text{const}\) with
+\(\ell = V - c\,e^{\psi} + D\). By Section 3.3,
+\(U_k = T_{(k)} - c\,e^{\psi} + B_k\). Subtracting,
+\(\ell - U_k = (V - T_{(k)}) + (D - B_k)\), and
+\(U_k = \log\tilde q_k + \log M_k\). \(\square\)
+
+**Proposition 4 (bounds on the correction).** For each piece \(k\) and every
+\(\psi \in A_k\), \(0 \le \tilde h_k(\psi) \le 1\). Equivalently, both parts of
+the correction are non-positive:
+
+- \(V(\psi) - T_{(k)}(\psi) \le 0\), because \(V\) is concave (Lemma 2(1)), so
+  its tangent at any anchor lies above it everywhere;
+- \(D(\psi) - B_k(\psi) \le 0\) on \(A_k\), because \(S_+\) is concave in
+  \(\tau\) (Lemma 2(3)). This part depends on the kind of segment; it is
+  proved for interior cells, the left tail and the right tail in Lemmas 4–6
+  (Section 3.5).
+
+*Proof.* \(\tilde h_k = e^{\log\tilde h_k} \ge 0\) trivially; the upper bound
+follows from the two sign properties. \(\square\)
+
+In words: Proposition 3 separates the log-posterior into a part that can be
+sampled directly (the truncated gamma proposal of each piece, with its weight
+\(M_k\)) and a correction that is only evaluated, to decide acceptance.
+Proposition 4 makes that correction a probability, so the weighted proposal
+lies above the target everywhere.
+
+**Restricted densities.** The accept step can be written in the form used by
+@Nygren2006 (Claim 2), as a mixture of restricted densities. Write the
+normalized target as \(\pi(\psi \mid y) = e^{\ell(\psi)}/Z_\ell\), with
+\(Z_\ell = \int e^{\ell(\psi)}\,d\psi\), and define, for each piece \(k\):
+
+- the **partition** \(A_1, \ldots, A_L\), the intervals of the pieces;
+- the **restricted density** \(\tilde q_k(\psi) = e^{U_k(\psi)}/M_k\) on
+  \(A_k\);
+- the **constant** \(\tilde a_k = M_k/Z_\ell\);
+- the **function** \(\tilde h_k(\psi) = \exp\{\ell(\psi) - U_k(\psi)\}\) on
+  \(A_k\), the correction of Proposition 3.
+
+These satisfy the two conditions of Claim 2 in @Nygren2006:
+
+- (a) \(\tilde a_k\,\tilde h_k(\psi)\,\tilde q_k(\psi) = \pi(\psi \mid y)\) for
+  \(\psi \in A_k\), which is Proposition 3;
+- (b) \(0 \le \tilde h_k(\psi) \le 1\) for \(\psi \in A_k\), which is
+  Proposition 4.
+
+The proposal is the mixture \(q(\psi) = \sum_k \tilde p_k\,\tilde q_k(\psi)\)
+with weights \(\tilde p_k = \tilde a_k/\sum_j \tilde a_j = M_k/Z_U\).
+
+**Theorem 2 (exact sampling of the marginal).** Suppose Assumption A holds and
+\(b_0 > 0\). Let \(U\) be the envelope on any finite grid
+\(\psi_1 < \cdots < \psi_K\) (\(K \ge 1\)), restricted to the truncation window
+if one is used. Repeat:
+
+1. choose a piece \(k\) with probability \(\tilde p_k = M_k/Z_U\), and draw
+   \(\psi\) from the restricted density \(\tilde q_k\) (Lemma 3(3));
+2. accept \(\psi\) with probability \(\tilde h_k(\psi)\): draw
+   \(\nu \sim \text{Uniform}(0, 1)\) and accept if
+   \(\log \nu \le \ell(\psi) - U_k(\psi)\).
+
+Each accepted \(\psi\) is an exact draw from the marginal posterior of the log
+precision, accepted draws are mutually independent, and the probability of
+accepting a candidate is
+
 \[
-  0
-  = \sum_i w_i \mu_i^{-4}\,\bigl(-2\mu_i + 3t^{*}\bigr).
+\pi_{\text{acc}} = \frac{1}{\sum_k \tilde a_k} = \frac{Z_\ell}{Z_U}.
 \]
-Define normalized weights
+
+Combined with Theorem 1, setting \(\tau = e^{\psi}\) and drawing \(\beta\) from
+Proposition 1 gives exact, independent draws from the joint posterior.
+
+*Proof.* For a set \(B\), one round of steps 1–2 produces an accepted
+\(\psi \in B\) with probability
+
 \[
-  \alpha_i
-  =
-  \frac{w_i \mu_i^{-4}}{\sum_k w_k \mu_k^{-4}},
-  \qquad
-  \alpha_i \ge 0,\quad \sum_i \alpha_i = 1.
+\sum_k \tilde p_k \int_{B \cap A_k} \tilde h_k(\psi)\,\tilde q_k(\psi)\,d\psi
+= \sum_k \frac{\tilde a_k}{\sum_j \tilde a_j}
+\int_{B \cap A_k} \frac{\pi(\psi \mid y)}{\tilde a_k}\,d\psi
+= \frac{\int_B \pi(\psi \mid y)\,d\psi}{\sum_j \tilde a_j},
 \]
-Dividing by \(\sum_k w_k \mu_k^{-4} > 0\) gives
+
+using condition (a); condition (b) makes \(\tilde h_k\) a valid probability.
+Taking \(B\) to be the whole line gives the acceptance probability
+\(1/\sum_j \tilde a_j = Z_\ell/Z_U\), and dividing shows that an accepted
+\(\psi\) has distribution \(\pi(\cdot \mid y)\). The rounds are independent, so
+accepted draws are independent. \(Z_U < \infty\) because every piece is a
+proper truncated gamma (Section 3.3). Truncation restricts the support, and
+every inequality above continues to hold on the restricted support. \(\square\)
+
+The grid affects only how tight the envelope is, never its validity. Even a
+single anchor (\(K = 1\)) gives a proper envelope, made of the two tail pieces,
+because each gamma kernel decays on both sides by itself.
+
+## 3.5 Proving the bounds: the three kinds of segment
+
+This section supplies the segment-specific part of Proposition 4: that each
+conflict bound in the table of Section 3.3 lies above \(D\) on its piece.
+Lemmas 4–6 play the role of the supporting claims of Core 05.
+
+**Why the three kinds of segment are bounded differently.** The rate term is
+kept exactly on every segment, and the shape term is handled the same way on
+every segment, by tangents at the anchors the segment has. The difference lies
+in the conflict term. To keep every piece a gamma kernel, \(S_+\) has to be
+bounded below by a straight line in \(\tau\). By Lemma 2(3), \(S_+\) is concave
+in \(\tau\), starts at \(S_+(0) = 0\), and levels off at \(\|\hat z\|^2\) as
+\(\tau \to \infty\). Which lines lie below such a function depends on the
+segment:
+
+| Segment | What the segment contains | Line that lies below \(S_+\) | Consequence for the piece |
+|---|---|---|---|
+| interior cell \([\tau_j, \tau_{j+1}]\) | two finite ends | any line through \(S_+(\tau_j)\) with slope at most \(S_+'(\tau_{j+1})\) | rate \(c + s_j/2\); the error is of second order in the cell width, so it shrinks quickly as cells are refined |
+| left tail \((0, \tau_1]\) | the point \(\tau = 0\), where \(S_+ = 0\) | the chord through the origin, slope \(S_+(\tau_1)/\tau_1\) | rate \(c + s_L/2\); exact at both ends, so no constant error is carried towards \(\tau = 0\) |
+| right tail \([\tau_K, \infty)\) | an unbounded range on which \(S_+\) stays bounded | only lines of slope 0: any positive slope eventually rises above \(S_+\) | rate \(c\) only; loose unless \(S_+\) is nearly level beyond \(\tau_K\), so \(\tau_K\) must be far out (Section 3.7) |
+
+Which positivity condition is essential for a finite mass also depends on the
+segment:
+
+| Segment | Needs \(\kappa > 0\)? | Needs \(\rho > 0\)? | Guaranteed by |
+|---|---|---|---|
+| left tail | yes (reaches \(\tau = 0\), where the density behaves like \(\tau^{\kappa - 1}\)) | no | Assumption A |
+| interior cells | no (finite interval) | no | both hold anyway |
+| right tail | no (bounded away from 0) | yes (unbounded) | \(b_0 > 0\) |
+
+On interior cells both conditions still hold and are used, because `pgamma()`
+and `qgamma()` require positive parameters. With a truncation window
+(Section 4) both tails become finite intervals as well.
+
+### Interior cells
+
+On cell \(j\), write \([u, v] = [\psi_j, \psi_{j+1}]\) and
+\(s = s_j = S_+'(e^{v})\). By Lemma 2(3),
+\(S_+(\tau) \ge S_+(e^{u}) + s(\tau - e^{u})\) for \(\tau \in [e^{u}, e^{v}]\),
+which gives the conflict bound in the table of Section 3.3. It is linear in
+\(\tau\) and exact at \(\psi = u\).
+
+**Lemma 4 (interior cell).** On the interior cell \([u, v]\):
+
+1. *(Shape term)* \(V \le \min\{T_j, T_{j+1}\}\), and the minimum equals
+   \(T_j\) on \([u, \psi^*_j]\) and \(T_{j+1}\) on \([\psi^*_j, v]\).
+2. *(Conflict term)* \(D(\psi) \le \tilde D_j - \tfrac{s}{2}e^{\psi}\), with
+   equality at \(\psi = u\).
+3. *(Positivity)* both shapes satisfy \(\kappa \ge V'(v) > a_0 + (n_w - r)/2 > 0\),
+   and the common rate satisfies \(\rho = c + s/2 \ge c \ge b_0 > 0\).
+
+Hence \(\ell \le U\) on the cell, with equality at \(u\). The proof is in
+Appendix B.
+
+Figure 1 shows one interior cell of the running example on the log scale,
+from \(\hat\psi - 2\hat s\) to the mode \(\hat\psi\), where \(\hat s\) is the
+posterior standard deviation of \(\psi\). At this scale all the curves would
+lie on top of each other, so the upper two panels subtract the chord of each
+term across the cell, which leaves only its curvature.
+
+```{r fig-cell, echo = FALSE, fig.height = 8.5, fig.cap = "Figure 1. One interior cell on the log scale. Top: the shape term V, its tangents at u and v, and their minimum (red), which is the bound used; the tangents cross at psi*. Middle: the conflict term D and its bound, linear in tau, anchored at u with the slope of S_+ at v. Bottom: how much the envelope exceeds the log-marginal on the cell, split into the parts due to the shape and conflict terms, with the Lemma 7 bound (dash-dot). The upper two panels show each term minus its chord across the cell."}
+u  <- ms[["mode"]] - 2 * ms[["sd"]]; v <- ms[["mode"]]; w <- v - u
+cp <- cell_pieces(pr, u, v); pst <- cp$hi[1]
+s_ <- Splusp(pr, exp(v)); Dt <- -0.5 * (Splus(pr, exp(u)) - s_ * exp(u))
+pp <- seq(u - 0.35 * w, v + 0.35 * w, length.out = 600)
+inn <- pp >= u & pp <= v
+chord <- function(f) f(u) + (f(v) - f(u)) * (pp - u) / w
+Vfun <- function(p) Vf(pr, p); Dfun <- function(p) Df(pr, p)
+Tu <- Vf(pr, u) + Vp(pr, u) * (pp - u); Tv <- Vf(pr, v) + Vp(pr, v) * (pp - v)
+Vd <- Vfun(pp) - chord(Vfun); Tud <- Tu - chord(Vfun); Tvd <- Tv - chord(Vfun)
+Db <- Dt - s_ / 2 * exp(pp); Dd <- Dfun(pp) - chord(Dfun); Dbd <- Db - chord(Dfun)
+Ucell <- ifelse(pp <= pst,
+                cp$alpha[1] + cp$kappa[1] * pp - cp$rho[1] * exp(pp),
+                cp$alpha[nrow(cp)] + cp$kappa[nrow(cp)] * pp - cp$rho[nrow(cp)] * exp(pp))
+gap_shape <- pmin(Tu, Tv) - Vfun(pp); gap_conf <- Db - Dfun(pp)
+gap_tot <- Ucell - ell(pr, pp); Delta <- cell_loss(pr, u, v)
+op <- par(mfrow = c(3, 1), mar = c(4.2, 4.8, 2.4, 1))
+yl <- range(c(Vd, Tud[inn], Tvd[inn])) * 1.15
+plot(pp, Vd, type = "n", ylim = yl, xlab = expression(psi),
+     ylab = "minus chord of V", main = "Shape term V: minimum of two tangents")
+rect(u, yl[1] - 1, v, yl[2] + 1, col = "grey95", border = NA)
+lines(pp, Tud, col = "#0072B2", lty = 2); lines(pp, Tvd, col = "#D55E00", lty = 2)
+lines(pp[inn], pmin(Tud, Tvd)[inn], col = "red", lwd = 3)
+lines(pp, Vd, lwd = 2)
+abline(v = c(u, v), col = "grey40"); abline(v = pst, lty = 3)
+points(c(u, v), c(0, 0), pch = 19)
+text(c(u, v, pst), yl[1], c("u", "v", "psi*"), pos = 4)
+legend("bottomright", c("V", "tangent at u", "tangent at v", "bound on V"),
+       col = c("black", "#0072B2", "#D55E00", "red"), lty = c(1, 2, 2, 1),
+       lwd = c(2, 1, 1, 3), bty = "n", cex = 0.85)
+yl2 <- range(c(Dd[inn], Dbd[inn])); yl2 <- yl2 + c(-0.15, 0.15) * diff(yl2)
+plot(pp[inn], Dd[inn], type = "l", lwd = 2, ylim = yl2, xlim = range(pp),
+     xlab = expression(psi), ylab = "minus chord of D",
+     main = "Conflict term D: one bound, linear in tau")
+lines(pp[inn], Dbd[inn], col = "red", lwd = 3)
+abline(v = c(u, v), col = "grey40"); abline(v = pst, lty = 3)
+legend("bottomright", c("D", "bound on D"), col = c("black", "red"),
+       lwd = c(2, 3), bty = "n", cex = 0.85)
+plot(pp[inn], gap_tot[inn], type = "l", col = "red", lwd = 3,
+     ylim = c(0, max(gap_tot[inn], Delta) * 1.1), xlim = range(pp),
+     xlab = expression(psi), ylab = "envelope minus target",
+     main = "Excess of the envelope on the cell (log scale)")
+lines(pp[inn], gap_shape[inn], col = "#0072B2", lty = 2, lwd = 2)
+lines(pp[inn], gap_conf[inn], col = "darkgreen", lty = 3, lwd = 2)
+abline(h = Delta, lty = 4, col = "grey30")
+abline(v = c(u, v), col = "grey40"); abline(v = pst, lty = 3)
+legend("topleft", c("total", "from shape term", "from conflict term",
+                     "Lemma 7 bound"),
+       col = c("red", "#0072B2", "darkgreen", "grey30"), lty = c(1, 2, 3, 4),
+       lwd = c(3, 2, 2, 1), bty = "n", cex = 0.85)
+par(op)
+```
+
+The shape term's bound is the triangle formed by the two tangents above
+\(V\), with its peak at \(\psi^*_j\). The conflict term has a single bound for
+the whole cell, so it adds the same amount to the rate of both pieces, and
+\(\psi^*_j\) depends only on \(V\). The rate term contributes nothing to the
+excess, because it is carried exactly.
+
+### Left tail
+
+On \((-\infty, \psi_1]\) the shape term is bounded by the tangent \(T_1\), which
+lies above \(V\) on the whole half-line. For the conflict term the bound uses
+the **chord of \(S_+\) through the origin**: because \(S_+(0) = 0\) and
+\(S_+(\tau)/\tau\) is non-increasing (Lemma 2(3)),
+\(S_+(\tau) \ge s_L\,\tau\) for \(0 < \tau \le \tau_1\).
+
+**Lemma 5 (left tail).** For \(\psi \le \psi_1\):
+
+1. *(Shape term)* \(V \le T_1\), with equality at \(\psi_1\).
+2. *(Conflict term)* \(D(\psi) \le -\tfrac{s_L}{2}e^{\psi}\), with equality at
+   \(\psi_1\) and in the limit \(\psi \to -\infty\).
+3. *(Positivity)* \(\kappa = V'(\psi_1) > a_0 + (n_w - r)/2 > 0\) and
+   \(\rho = c + s_L/2 \ge c \ge b_0 > 0\).
+
+Hence \(\ell \le U\) on the left tail, and the piece is a proper
+Gamma\((\kappa, \rho)\) distribution truncated to \((0, \tau_1]\). The proof is
+in Appendix B.
+
+The chord is used rather than the tangent slope \(S_+'(\tau_1)\), as in an
+interior cell, because a tangent-type bound carries the intercept
+\(\tfrac12\bigl(S_+(\tau_1) - \tau_1 S_+'(\tau_1)\bigr) > 0\), which does not
+vanish as \(\psi \to -\infty\), where the true conflict term tends to 0. When
+the prior mean conflicts with the data this intercept is large, and the left
+tail would then dominate the envelope's mass. For the same reason, the shape
+must come from \(V\) alone: the slope of \(\ell\) itself at \(\psi_1\) can be
+negative when the conflict term is steep, whereas \(V'\) cannot.
+
+### Right tail
+
+On \([\psi_K, \infty)\) no lower bound on \(S_+\) that is linear in \(\tau\)
+with positive slope is possible, because \(S_+\) is bounded. The conflict term
+is therefore bounded by a constant.
+
+**Lemma 6 (right tail).** For \(\psi \ge \psi_K\):
+
+1. *(Shape term)* \(V \le T_K\), with equality at \(\psi_K\).
+2. *(Conflict term)* \(D(\psi) \le D(\psi_K)\), because \(D\) is non-increasing
+   (Lemma 2(4)).
+3. *(Positivity)* \(\kappa = V'(\psi_K) > a_0 + (n_w - r)/2 > 0\) and
+   \(\rho = c = b_0 + R_0/2 \ge b_0 > 0\).
+
+Hence \(\ell \le U\) on the right tail, and the piece is a proper
+Gamma\((\kappa, c)\) distribution truncated to \([\tau_K, \infty)\). The proof
+is in Appendix B.
+
+This piece decays only at the rate \(c\), not \(c + S_+'/2\). When \(S_+\) is
+still far from its limit at \(\tau_K\), it is loose, so the grid must extend
+far enough to the right that its mass is negligible (Section 3.7).
+
+## 3.6 How tight the envelope is: guaranteed acceptance
+
+**Lemma 7 (loss per cell).** On the interior cell \([u, v]\) of Lemma 4, the
+envelope exceeds \(\ell\) by at most
+
 \[
-  0
-  = \sum_i \alpha_i\,\bigl(-2\mu_i + 3t^{*}\bigr)
-  = -2\sum_i \alpha_i \mu_i + 3t^{*},
+\Delta_j = \underbrace{\bigl(V'(u) - V'(v)\bigr)\frac{v - u}{4}}_{\text{shape term}}
+\;+\; \underbrace{\tfrac12\Bigl[S_+(e^{v}) - S_+(e^{u}) - s\,(e^{v} - e^{u})\Bigr]}_{\text{conflict term}} .
 \]
-so
+
+The proof is in Appendix B. Both terms of \(\Delta_j\) are of second order in
+the cell width \(v - u\): the first through the curvature of \(V\), and the
+second because its integrand \(\tfrac12 e^{\psi}(S_+'(e^{\psi}) - s)\) vanishes
+at \(v\). Neither involves the rate term, which is carried exactly. Near the
+mode, the rate term supplies most of the curvature of \(\ell\):
+\(-\ell''(\hat\psi) = c\,\hat\tau - V''(\hat\psi) - D''(\hat\psi)\). At the
+mode, \(c\,\hat\tau = V'(\hat\psi) + D'(\hat\psi)\), which is close to
+\(a_0 + n_w/2\) when \(n_w\) is large relative to \(r\) and the conflict term
+is modest, while \(-V''\) is never more than \(r/8\). This is why a handful of
+anchors already gives acceptance rates close to 1.
+
+**Corollary 1 (guaranteed acceptance).** For an envelope on any grid, let
+\(\bar M_j = \int_{\text{cell }j} e^{U}\) be the envelope mass of interior cell
+\(j\) (the sum of its two pieces) and \(\Delta_j\) its loss bound from
+Lemma 7. Then
+
 \[
-  3t^{*} = 2\sum_i \alpha_i \mu_i
-  \quad\Longrightarrow\quad
-  t^{*}
-  = \frac{2}{3}\sum_i \alpha_i \mu_i.
+\pi_{\text{acc}} \;=\; \frac{Z_\ell}{Z_U}
+\;\ge\; \frac{\sum_{j=1}^{K-1} e^{-\Delta_j}\,\bar M_j}{Z_U},
 \]
-In particular,
+
+where \(Z_U\) is the total envelope mass, tails included.
+
+In terms of Section 3.4, Lemma 7 says that \(\tilde h_k \ge e^{-\Delta_j}\) on
+both pieces of interior cell \(j\): a candidate drawn from cell \(j\) is
+accepted with probability at least \(e^{-\Delta_j}\).
+
+*Proof.* By Lemma 7, \(\ell \ge U - \Delta_j\) on interior cell \(j\), so
+\(\int_{\text{cell }j} e^{\ell} \ge e^{-\Delta_j} \bar M_j\). The tails contribute
+non-negative mass to \(Z_\ell\), so summing over the interior cells gives
+\(Z_\ell \ge \sum_j e^{-\Delta_j} \bar M_j\). \(\square\)
+
+Four remarks on this bound:
+
+- **It is computable.** Every \(\bar M_j\), every \(\Delta_j\) and \(Z_U\) are
+  known in closed form once the envelope is built (Lemmas 3 and 7). No
+  integral of \(\ell\) is needed.
+- **It needs no further assumptions.** It holds for every \(n\), every data
+  set and every prior covered by Theorem 2, on any grid. In particular it does
+  not require \(\Delta_j\) to be small on every cell, nor \(\ell\) to be
+  concave or unimodal.
+- **It charges the tails and any unrefined cells in full.** They enter
+  \(Z_U\) in the denominator. Tails add nothing to the numerator, and a
+  cell with a large \(\Delta_j\) adds little.
+- **Its typical value.** If every interior cell has \(\Delta_j \le \varepsilon\)
+  and the tails carry a fraction \(\eta\) of \(Z_U\), the bound is at least
+  \((1 - \eta)\,e^{-\varepsilon}\). With the package defaults
+  (\(\varepsilon = 0.05\), and tails made negligible by the extension rule of
+  Section 3.7) this is close to \(e^{-0.05} \approx 0.951\).
+
+## 3.7 Building the grid
+
+Validity does not depend on the grid (Theorem 2), and the bound of
+Corollary 1 holds on any grid. The grid's placement only governs efficiency.
+The constants below are therefore tuning choices: other values would also give
+a valid sampler with an honest reported bound, differing only in the number of
+cells and the rejection rate.
+
+**Anchor and scale.** The grid starts at the posterior mode \(\hat\psi\) of
+\(\ell\), found by a safeguarded Newton iteration on
+
 \[
-  \sum_i \alpha_i \mu_i
-  \;\ge\;
-  \min_i \mu_i
-  = \lambda_{\min}(K) + t^{*},
+\ell'(\psi) = a_0 + \frac{n_w}{2} - b_0\tau
+- \frac12\tau\Bigl[\mathrm{tr}\bigl(Q^{-1}A\bigr) + \mathrm{RSS}\bigl(m(\tau)\bigr)\Bigr],
+\qquad \tau = e^{\psi},
 \]
-so
+
+where \(\mathrm{RSS}(m(\tau)) = S'(\tau) = R_0 + S_+'(\tau)\) and
+\(\mathrm{tr}(Q^{-1}A) = \sum_j \lambda_j/(1 + \tau\lambda_j)\). The stationarity
+condition is the fixed point
+\(\tau = (a_0 + n_w/2)/\bigl(b_0 + \tfrac12 E[\mathrm{RSS}(\beta) \mid \tau, y]\bigr)\).
+The unit of length is the posterior standard deviation of \(\psi\),
+\(\hat s = (-\ell''(\hat\psi))^{-1/2}\), computed from a central difference of
+the closed-form \(\ell'\). Measuring steps in units of \(\hat s\) makes the
+grid independent of the units of the response.
+
+**Extension.** Step out from \(\hat\psi\) in steps of `h0` \(\times\,\hat s\)
+(default `h0 = 1`), doubling the step once \(\ell\) is more than `drop`
+(default 25) below its maximum. Stop on each side when the exact mass of the
+corresponding tail piece (Lemma 3) is below \(e^{-\text{drop}}\) relative to
+\(e^{\ell(\hat\psi)}\), or at the truncation bound. This keeps the right tail
+of Lemma 6, which decays only at rate \(c\), negligible.
+
+**Refinement.** Bisect every cell with \(\Delta_j > \varepsilon\) (default
+0.05) whose envelope comes within `top` (default 20) of the maximum of
+\(\ell\), until none remain or the cell limit (default 2000) is reached.
+
+Both steps terminate. The extension does so because \(\ell \to -\infty\) in
+both directions. The refinement does so because \(\Delta_j\) is of second
+order in the cell width, with constants bounded on the compact range of the
+grid. If the cell limit is reached, the envelope is still valid; only its
+acceptance rate is lower.
+
+Refinement only bisects cells that can come within `top` of the maximum of
+\(\ell\); cells further out may keep \(\Delta_j > \varepsilon\). The
+guaranteed acceptance reported by the sampler is therefore the bound of
+Corollary 1, which accounts for every cell and both tails as they are. It is
+returned as `accept_bound` by `.ing_phi1d_envelope()`, and with
+`verbose = TRUE` it is printed as an upper bound on the rejection rate,
+\(1 - \) `accept_bound`.
+
+For comparison, the best positions for three tangents of a Gaussian
+log-density \(-z^2/2\) are \(0\) and \(\pm\sqrt2\), where the envelope
+\(\min\{0,\, c^2/2 - c|z|\}\) has area \(c + 2/c\) and the acceptance rate is
+\(\sqrt{\pi}/2 \approx 0.886\) [@Nygren2006]. In general, at the optimum each
+tangent point is the mean of the envelope restricted to its own piece. Here
+this matters less, because the rate term is carried exactly, and because the
+grid is one-dimensional many anchors are affordable.
+
+## 3.8 Illustration
+
+For the running example the envelope is so tight that, plotted on top of the
+target, the two curves cannot be told apart. Figure 2 therefore shows three
+other views of an envelope with only three anchors. The anchors are not placed
+by hand: their positions minimize the envelope mass \(Z_U\), and hence
+maximize the acceptance rate, among all grids with three anchors (function
+`optimal_grid()` in Appendix C). In units of \(\hat s\), measured from the
+mode, they are:
+
+```{r grid3}
+grid3 <- optimal_grid(pr, 3)
+round((grid3 - ms[["mode"]]) / ms[["sd"]], 2)
+```
+
+The optimal anchors sit to the left of the mode, not symmetrically around it.
+To the right of the mode, \(\ell\) falls off like \(-c\,e^{\psi}\), which every
+piece carries exactly. To the left, the decay comes from the shape term,
+whose curvature grows in size towards smaller \(\tau\) as long as
+\(\tau\lambda_j > 1\), and from the conflict term. The tangent bounds are
+loosest there, so that is where anchors pay off.
+
+- **Top: how the proposal is assembled.** Each shaded area is one gamma piece
+  \(e^{U}\) on its own interval, coloured by segment type. Together they form
+  the proposal density before normalization; the black curve is the target
+  \(e^{\ell}\). The area of each piece is its mixture weight.
+- **Middle: where candidates are rejected.** The curve is the probability
+  \(e^{\ell(\psi) - U(\psi)}\) that a candidate at \(\psi\) is accepted. It
+  equals 1 at each anchor, dips inside each cell and falls slowly in the
+  tails.
+- **Bottom: why the rate term is kept exactly.** For comparison, the dashed
+  curve is the envelope made of tangent lines to \(\ell\) itself at the same
+  three anchors, the classical construction for a log-concave density
+  [@Devroye1986]. It must cover the curvature of \(-c\,e^{\psi}\) with straight
+  lines. (It is valid here because \(\ell\) happens to be concave for this
+  example; in general it is not, since \(D\) is not concave.)
+
+```{r fig-envelope, echo = FALSE, fig.height = 8.5, fig.cap = "Figure 2. The envelope with three optimally placed anchors. Top: the Gamma pieces of the proposal (shaded, by segment type) and the target (black), relative to the maximum of the target. Middle: the probability of accepting a candidate at each value of psi. Bottom: the target (black), the Gamma-piece envelope (red) and an envelope of plain tangent lines to the log-posterior at the same anchors (dashed blue), on the log scale. Vertical lines mark the anchors (solid) and the crossing points of the tangents inside each cell (dotted)."}
+env3  <- envelope(pr, grid3)
+top   <- ell(pr, ms[["mode"]])
+xr    <- ms[["mode"]] + ms[["sd"]] * c(-5, 5)
+psi   <- seq(xr[1], xr[2], length.out = 801)
+cross <- env3$hi[env3$type == "interior"][c(TRUE, FALSE)]
+marks <- function() {
+  abline(v = grid3, col = "grey40")
+  abline(v = cross, lty = 3, col = "grey40")
+}
+cols <- c(left = "#E69F0099", right = "#CC79A799")
+icol <- c("#56B4E999", "#009E7399")
+
+## plain tangent-line envelope of ell at the same anchors
+tan_env <- function(p) apply(sapply(grid3, function(g)
+  ell(pr, g) + ellp(pr, g) * (p - g)), 1, min)
+
+op <- par(mfrow = c(3, 1), mar = c(4, 4.5, 1, 1))
+
+## top: the pieces of the proposal
+plot(psi, exp(ell(pr, psi) - top), type = "n", ylim = c(0, 1.05),
+     xlab = expression(psi), ylab = "density (relative)")
+ii <- 0
+for (k in seq_len(nrow(env3))) {
+  lo <- max(env3$lo[k], xr[1]); hi <- min(env3$hi[k], xr[2])
+  if (lo >= hi) next
+  pp <- seq(lo, hi, length.out = 200)
+  yy <- exp(env3$alpha[k] + env3$kappa[k] * pp - env3$rho[k] * exp(pp) - top)
+  col <- if (env3$type[k] == "interior") { ii <- ii + 1; icol[(ii - 1) %% 2 + 1] }
+         else cols[[env3$type[k]]]
+  polygon(c(lo, pp, hi), c(0, yy, 0), col = col, border = NA)
+}
+lines(psi, exp(ell(pr, psi) - top), lwd = 2)
+marks()
+legend("topright", c("left tail", "interior pieces", "(alternating)",
+                     "right tail", "target"),
+       fill = c(cols[["left"]], icol, cols[["right"]], NA),
+       border = c(NA, NA, NA, NA, NA), lty = c(NA, NA, NA, NA, 1),
+       lwd = c(NA, NA, NA, NA, 2), bty = "n", cex = 0.85)
+
+## middle: acceptance probability
+plot(psi, exp(ell(pr, psi) - logU(env3, psi)), type = "l", lwd = 2,
+     col = "red", xlab = expression(psi),
+     ylab = "P(accept | candidate)")
+marks()
+
+## bottom: comparison with plain tangent lines
+yl <- range(ell(pr, psi) - top, -25, 0.5)
+plot(psi, ell(pr, psi) - top, type = "l", lwd = 2, ylim = yl,
+     xlab = expression(psi), ylab = "log density (relative)")
+lines(psi, logU(env3, psi) - top, col = "red", lwd = 2)
+lines(psi, tan_env(psi) - top, col = "blue", lwd = 2, lty = 2)
+marks()
+Zl3  <- integrate(function(p) exp(ell(pr, p) - top),
+                  ms[["mode"]] - 40 * ms[["sd"]],
+                  ms[["mode"]] + 40 * ms[["sd"]], rel.tol = 1e-10)$value
+Ztan <- integrate(function(p) exp(tan_env(p) - top),
+                  ms[["mode"]] - 40 * ms[["sd"]],
+                  ms[["mode"]] + 40 * ms[["sd"]], rel.tol = 1e-10)$value
+legend("bottom", c("target",
+                   sprintf("Gamma pieces (acceptance %.4f)",
+                           acceptance(pr, env3)),
+                   sprintf("plain tangent lines (acceptance %.3f)",
+                           Zl3 / Ztan)),
+       col = c("black", "red", "blue"), lty = c(1, 1, 2), lwd = 2,
+       bty = "n", cex = 0.85)
+par(op)
+```
+
+The pieces of this envelope, with their masses relative to the target's mass,
+are:
+
+```{r env3-table}
+Zl <- integrate(function(p) exp(ell(pr, p) - top),
+                ms[["mode"]] - 40 * ms[["sd"]],
+                ms[["mode"]] + 40 * ms[["sd"]], rel.tol = 1e-10)$value
+cbind(env3[, c("type", "lo", "hi", "alpha", "kappa", "rho")],
+      mass_rel = exp(piece_logmass(env3) - top) / Zl)
+```
+
+In the middle panel, the acceptance probability stays very close to 1 across
+the interior cells and drops noticeably only far into the left tail, where the
+tangent \(T_1\) moves away from \(V\) but the target has almost no mass. With
+the same three anchors, the plain tangent-line envelope rejects far more
+candidates, almost all of them in the right tail.
+
+The table below shows how the rejection rate falls with the number of anchors
+\(K\). For \(K = 1, \ldots, 5\) the anchors are placed optimally, as above,
+with positions in units of \(\hat s\) from the mode. The last row uses a
+simplified version of the package's own rule (Section 3.7), implemented in
+`adaptive_grid()`. The rejection rate is \(1 - Z_\ell/Z_U\), with \(Z_\ell\)
+computed by quadrature and \(Z_U\) from Lemma 3.
+
+```{r acc-table}
+rows <- lapply(1:5, function(K) optimal_grid(pr, K))
+rows[["adaptive"]] <- adaptive_grid(pr)
+data.frame(
+  anchors = vapply(rows, length, 0L),
+  positions = vapply(rows, function(g) if (length(g) > 5) "see Section 3.7" else
+    paste(sprintf("%.2f", (g - ms[["mode"]]) / ms[["sd"]]), collapse = ", "), ""),
+  rejection = signif(vapply(rows, function(g)
+    1 - acceptance(pr, envelope(pr, g)), 0), 3),
+  row.names = c(paste("K =", 1:5), "adaptive")
+)
+```
+
+With the default prior the conflict term is small, and the rate term supplies
+almost all of the curvature of \(\ell\). Even one well-placed anchor therefore
+rejects only a small fraction of candidates. Rejections become frequent on
+coarse grids only when the prior conflicts strongly with the data. Then
+\(S_+\) is large and still far from its limit near the mode, so the conflict
+part of \(\Delta_j\) and the right tail of Lemma 6 carry most of the excess
+mass, and the extension and refinement steps of Section 3.7 are what restore a
+high acceptance rate.
+
+# 4. Truncation of the dispersion
+
+The sampler supports three truncation modes, selected with
+`options(glmbayesCore.ing_truncate = ...)`:
+
+- `"package"` (default): the window follows `prior_list$max_disp_perc`. The
+  value `1` gives the full support \(\phi \in (0, \infty)\). A value below `1`
+  gives the same window as the envelope sampler, built from quantiles of a
+  gamma distribution with shape \(a_0 + n_w/2\) and rate
+  \(b_0 + \mathrm{RSS}_{\text{post}}/2\).
+- `"caller"`: the window is `[prior_list$disp_lower, prior_list$disp_upper]`.
+- `"none"`: no truncation.
+
+A dispersion window \([\phi_{\min}, \phi_{\max}]\) corresponds to
+\(\psi \in [-\log\phi_{\max}, -\log\phi_{\min}]\). Every piece is intersected
+with that interval, so the two tails become finite segments, and Lemma 3
+applies with the clipped endpoints. Theorem 2 then gives exact draws from the
+truncated marginal, and Theorem 1 exact draws from the truncated joint
+posterior. Unlike the Core 05 sampler, this method needs no finite window, so
+`"none"` is available only for it.
+
+# 5. The algorithm and its cost
+
+1. *Once per call:* the Cholesky factor of \(\Sigma_0\), the eigendecomposition
+   of \(RAR^\top\) (Section 2.1), and \(R_0\) from a pivoted QR decomposition of
+   \(W^{1/2}X\). This costs \(O(np^2 + p^3)\).
+2. *Once per call:* the grid and the envelope (Sections 3.3–3.7). Each
+   evaluation of \(V\), \(V'\), \(S_+\) or \(S_+'\) costs \(O(p)\) using
+   Lemma 1.
+3. *Per candidate:* choose a piece, draw \(\psi\) by inversion within it,
+   evaluate \(\ell(\psi)\) in \(O(p)\), and accept or reject (Section 3.4).
+4. *Per accepted draw:*
+   \(z = z^*(\tau) + \mathrm{diag}\{(1 + \tau\lambda_j)^{-1/2}\}\,\varepsilon\)
+   with \(\varepsilon \sim N(0, I_p)\), and \(\beta = \mu_0 + Hz\). This costs
+   \(O(p^2)\).
+
+There is no envelope over \(\beta\), so nothing grows like \(3^p\).
+
+# 6. Example: running the sampler
+
+With `verbose = TRUE` the sampler reports the window, the number of envelope
+cells and the bound of Corollary 1, as an upper bound on the rejection rate:
+
+```{r example-run}
+old_opts <- options(
+  glmbayesCore.ing_sampler = "phi1d",
+  glmbayesCore.ing_truncate = "package"
+)
+set.seed(360)
+fit <- rindepNormalGamma_reg(
+  n = 2000L, y = ps$y, x = ps$x, prior_list = prior_list,
+  progbar = FALSE, verbose = TRUE
+)
+c(draws = nrow(fit$coefficients),
+  candidates_per_draw = mean(fit$iters))
+```
+
+Because the marginal of \(\psi\) is one-dimensional, the exact posterior means
+are available by quadrature: integrate \(m(\tau)\) (through Lemma 1(2)) and
+\(1/\tau\) against \(e^{\ell(\psi)}\). The comparison below uses the helper
+functions, not the sampler's code.
+
+```{r example-exact}
+exact_means <- function(pr, n_grid = 20001) {
+  ms  <- mode_scale(pr)
+  psi <- seq(ms[["mode"]] - 30 * ms[["sd"]], ms[["mode"]] + 30 * ms[["sd"]],
+             length.out = n_grid)
+  lw  <- ell(pr, psi)
+  w   <- exp(lw - max(lw)); w <- w / sum(w)
+  tau <- exp(psi)
+  zs  <- (tau * rep(pr$tt, each = n_grid)) / (1 + outer(tau, pr$lam))
+  c(colSums(w * sweep(zs %*% t(pr$H), 2, pr$mu, "+")),
+    dispersion = sum(w / tau))
+}
+ex    <- exact_means(pr)
+draws <- cbind(fit$coefficients, dispersion = fit$dispersion)
+se    <- apply(draws, 2, sd) / sqrt(nrow(draws))
+round(cbind(exact = ex, sampled = colMeans(draws), mc_se = se,
+            z = (colMeans(draws) - ex) / se), 4)
+```
+
+The sampled means agree with the exact values to within Monte Carlo error.
+
+```{r example-cleanup, include = FALSE}
+options(old_opts)
+```
+
+# 7. Implementation
+
+The method is implemented in `R/ing_phi1d.R`. In the code, `phi` denotes the
+precision \(\tau\) and `psi` its logarithm; the dispersion is `exp(-psi)`.
+
+| Section | Function | Role |
+|---|---|---|
+| 2.1, 2.2 | `.ing_phi1d_prepare()` | Cholesky factor, eigendecomposition, \(t\), \(R_0\), Assumption A check, truncation bounds |
+| 3.1, 3.4 | `.ing_phi1d_eval()` | \(\ell\), \(\ell'\), \(V\), \(V'\), \(S_+\), \(S_+'\) at one \(\psi\), in \(O(p)\) |
+| 3.7 | `.ing_phi1d_mode()` | posterior mode of \(\psi\) |
+| 3.3, 3.5, 3.6 | `.ing_phi1d_cell()` | the two pieces of a cell (Lemma 4), and \(\Delta_j\) (Lemma 7) |
+| 3.3, 3.5 | `.ing_phi1d_left_piece()`, `.ing_phi1d_right_piece()` | tail pieces (Lemmas 5, 6) |
+| 3.2 | `.ing_phi1d_piece_logmass()`, `.ing_phi1d_piece_draw()` | piece masses and inverse-CDF draws (Lemma 3) |
+| 3.6, 3.7 | `.ing_phi1d_envelope()` | extension, refinement, assembly, `accept_bound` (Corollary 1) |
+| 2.3, 3.4, 5 | `.ing_phi1d_sample()` | accept–reject loop and the draws of \(\beta\) |
+| 4 | `.ing_package_disp_bounds()`, `.ing_sampler_choice()` | truncation window and options |
+
+**How the correction \(\tilde h_k\) is used in the code.**
+`.ing_phi1d_sample()` selects a piece with the probabilities `env$prob` (the
+\(\tilde p_k\)), draws \(\psi\) from it with `.ing_phi1d_piece_draw()`,
+evaluates \(\ell(\psi)\) with `.ing_phi1d_eval()` and the piece's bound
+\(U_k(\psi)\) with `.ing_phi1d_envelope_value()`, and accepts when
+\(\log\nu \le \ell(\psi) - U_k(\psi) = \log\tilde h_k(\psi)\). Working with
+\(\log\tilde h_k\) avoids underflow. Since \(\tilde h_k\) is a product of a
+volume factor and a conflict factor, a rejection can always be traced to one
+of the two bounded parts of the likelihood.
+
+**Implementation safeguards.**
+
+- **Signs.** The slopes \(s_j\) and \(s_L\) are non-negative in exact
+  arithmetic. `.ing_phi1d_cell()` and `.ing_phi1d_left_piece()` nevertheless
+  clip them at 0 (`max(s, 0)`), so that rounding can never make a rate fall
+  below \(c\). Assumption A is checked in `.ing_phi1d_prepare()`, so a
+  non-positive shape can never reach `pgamma()`.
+- **Floating point.** Theorems 1 and 2 assume exact arithmetic. The tangents
+  use closed-form values of \(V\), \(V'\), \(S_+\) and \(S_+'\), not finite
+  differences, so the envelope can fall below \(\ell\) only by rounding
+  error, of the order of \(10^{-12}\) relative. Piece masses use whichever
+  tail of the incomplete gamma function is smaller, on the log scale.
+
+# 8. Remarks
+
+- **A tighter interior bound.** In an interior cell, the chord of \(S_+\)
+  over \([\tau_j, \tau_{j+1}]\) also lies below \(S_+\) (Lemma 2(3)), and its
+  slope is at least \(s_j = S_+'(\tau_{j+1})\). Using it in place of the slope at \(v\) gives a
+  valid bound that is exact at both ends of the cell, and so a smaller conflict
+  term in \(\Delta_j\). This matters mainly on coarse grids with strong
+  prior–data conflict.
+- **Assumption A can be weakened.** Integrability needs a positive shape only
+  for the left tail, the one piece that reaches \(\tau = 0\); every other
+  piece is bounded away from 0 and decays at rate \(\rho \ge c > 0\). Since
+  \(V'(\psi) \to a_0 + n_w/2\) as \(\psi \to -\infty\), an anchor \(\psi_1\)
+  with \(V'(\psi_1) > 0\) exists whenever \(a_0 + n_w/2 > 0\). Assumption A is
+  still needed as stated so that every piece can use `pgamma()` and `qgamma()`;
+  without it, pieces with \(V'(\psi_k) \le 0\) would need another way of
+  computing masses and draws.
+- **`Prior_Setup()` and small samples.** `Prior_Setup()` imposes a stronger,
+  separate condition: it requires \(n_w > p\), because its calibration of the
+  prior dispersion divides by \(n_w - p\). With fewer observations than
+  coefficients the prior has to be supplied directly. The sampler still
+  applies, since Assumption A holds with unit weights. In that case the
+  least-squares fit is exact, so \(R_0 = 0\) and \(c = b_0\): the posterior for
+  small dispersions is driven by the prior on \(\tau\), and a truncation window
+  bounding the dispersion away from 0 (Section 4) is a natural safeguard.
+- **Weights.** The precision shape uses \(n_w = \sum_i w_i\), as in Core 05.
+  For a model in which \(w_i\) are precision weights,
+  \(y_i \sim N(\cdot, 1/(\tau w_i))\), the likelihood contributes
+  \(\tau^{n/2}\) with \(n\) the number of observations with positive weight;
+  the two conventions agree for unit weights.
+- **Scope.** The construction needs \(\beta \mid \tau\) to be exactly normal.
+  It does not extend to Gamma regression or other dispersion families, where
+  the Core 04 and Core 05 envelopes remain the methods of choice.
+
+# Appendix A: Structure of the log-marginal
+
+This appendix collects the interpretation of the log-marginal that underlies
+Section 3. None of it is needed to apply the sampler.
+
+## A.1 Why the log precision
+
+The sampler works with \(\psi = \log\tau\) rather than \(\tau\). Because
+\(\tau = e^{\psi}\) is one-to-one, nothing is lost, and the log scale has four
+advantages:
+
+1. **The volume term is concave in \(\psi\) but not in \(\tau\).** In \(\tau\),
+   each \(-\tfrac12\log(1 + \lambda\tau)\) is convex, and
+   \((a_0 + n_w/2 - 1)\log\tau - \tfrac12\log|Q(\tau)|\) is concave only when
+   \(a_0 + (n_w - r)/2 > 1\). In \(\psi\), each
+   \(-\tfrac12\log(1 + \lambda e^{\psi})\) is concave, with no condition.
+2. **Tangent lines in \(\psi\) are gamma kernels in \(\tau\)** (Lemma 3), so
+   every piece of the proposal has a closed-form mass and inverse distribution
+   function.
+3. **Scale invariance.** Rescaling \(y\) shifts \(\psi\) by a constant, so grid
+   rules stated in units of \(\psi\) do not depend on the units of the
+   response.
+4. **Near-Gaussian shape.** The log of a gamma-like variable is much closer to
+   symmetric. On the \(\tau\) scale the density is skewed, and when
+   \(a_0 + n_w/2 < 1\) it is unbounded at \(\tau = 0\); on the \(\psi\) scale
+   it is bounded, with an exponentially decaying left tail.
+
+## A.2 Prior and likelihood contributions
+
+The log-marginal is the log prior
+of \(\psi\) plus the log of the integrated likelihood of \(\tau\), that is,
+the likelihood after \(\beta\) has been integrated out under its prior:
+
 \[
-  t^{*}
-  = \frac{2}{3}\sum_i \alpha_i \mu_i
-  \;\ge\;
-  \frac{2}{3}\bigl(\lambda_{\min}(K) + t^{*}\bigr).
+\ell(\psi) = \underbrace{a_0\,\psi - b_0\,e^{\psi}}_{\log p(\psi)}
+\;+\; \underbrace{\frac{n_w}{2}\,\psi - \frac{R_0}{2}\,e^{\psi}
+- \frac12\sum_j \log\bigl(1 + \lambda_j e^{\psi}\bigr)
+- \frac12\,S_+(e^{\psi})}_{\log L(e^{\psi})}
+\;+\; \text{constant}.
 \]
-Rearranging,
+
+The prior on \(\tau\), Gamma\((a_0, b_0)\), is itself a gamma kernel: linear in
+the two natural statistics of the gamma family, \(\psi = \log\tau\) and
+\(\tau\). The integrated likelihood has four terms. The first two,
+\((n_w/2)\psi - (R_0/2)e^{\psi}\), are the likelihood of \(\tau\) with
+\(\beta\) fixed at its least-squares estimate; they are also linear in
+\(\psi\) and \(\tau\), so they are conjugate to the gamma prior. The other
+two arise from integrating out \(\beta\): a volume correction for not knowing
+\(\beta\), and the prior–data conflict term. These contributions are
+collected component by component in the table of Section 3.1.
+
+The conflict term depends on the prior for \(\beta\), through \(t\) and
+\(\lambda\), but it belongs to the integrated likelihood of \(\tau\), not to
+the prior on \(\tau\).
+
+This is the likelihood-subgradient construction of @Nygren2006 carried out in
+the natural parameters of the gamma family. There, the normal prior is kept
+exactly and the log-likelihood is bounded by tangent lines; tilting a normal
+by a linear term leaves it normal, so every component of the proposal is
+normal. Here, every piece of the proposal keeps exactly the gamma prior and
+the conjugate part of the likelihood, \((n_w/2)\psi - (R_0/2)\tau\). The
+volume term is bounded by a tangent line in \(\psi\), whose slope moves into
+the gamma shape, and the conflict term by a function linear in \(\tau\),
+whose slope moves into the gamma rate. Each piece is therefore the prior
+multiplied by the exponential of linear terms in \(\psi\) and \(\tau\), which
+is again a gamma kernel, with
+
 \[
-  t^{*} - \frac{2}{3}t^{*}
-  \;\ge\;
-  \frac{2}{3}\lambda_{\min}(K)
-  \quad\Longrightarrow\quad
-  \frac{1}{3}t^{*} \;\ge\; \frac{2}{3}\lambda_{\min}(K)
-  \quad\Longrightarrow\quad
-  t^{*} \;\ge\; 2\,\lambda_{\min}(K),
+\kappa_k = a_0 + \frac{n_w}{2} - \frac12\,p_{\text{eff}}(\tau_k),
+\qquad
+\rho_k = b_0 + \frac{R_0}{2} + \frac{s_k}{2},
 \]
-which proves the claimed lower bound. \(\square\)
 
-#### 5.5.5 Claim 7: UB2 derivatives and endpoint minimization
+where \(p_{\text{eff}}\) is defined in Appendix A.3 and \(s_k \ge 0\) is the
+slope taken from the conflict term (Section 3.3). The one difference from the 2006
+construction is that the conjugate part of the likelihood is also kept
+exactly, not only the prior. Because the Gaussian residual sum of squares
+enters linearly in \(\tau\), that part carries most of the curvature of
+\(\ell\), which is why the envelope is so tight. If only the prior were kept
+exactly, the construction would match the 2006 one more closely and would be
+less efficient.
 
-We now state the main result about the shape of \(\tilde{\mathrm{UB2}}_j(t)\)
-and the location of its minima.
+**Which part of the likelihood is bounded.** Only part of it. The integrated
+likelihood splits into a part that is kept exactly and a part that is bounded:
 
-> **Erratum (corrected below).** Part 1 originally stated the (incorrect)
-> bound \(t^{*} < \lambda_{\min}(K)\) from the original Remark 5.5.7, and
-> part 3 used it to claim that \(\mathrm{UB2}_j(d)\) *always* attains its
-> minimum over \([\mathrm{low},\mathrm{upp}]\) at an endpoint. Both are
-> corrected below: part 1 now uses the valid bound
-> \(t^{*} < \lambda_{\max}(K)\), and part 3 is restated as an *isotropic*
-> special case, followed by the corrected general statement for anisotropic
-> \(K\) (Remark 5.5.9 / Corrected Claim 7\('\)).
+| Part of the integrated likelihood | Term | Treatment |
+|---|---|---|
+| conjugate part | \(\tfrac{n_w}{2}\psi - \tfrac{R_0}{2}\,e^{\psi}\) | kept exactly, together with the prior |
+| volume term | \(-\tfrac12\sum_j \log(1 + \lambda_j e^{\psi})\) | bounded by tangent lines in \(\psi\) |
+| conflict term | \(-\tfrac12 S_+(e^{\psi})\) | bounded by functions linear in \(\tau\) |
 
-**Claim 7.**  
-Suppose \(\Delta > 0\) and \(r^{*}_j \neq 0\). Then:
+The tangents are formally taken of the whole shape term \(V\), but \(V\) is
+the volume term plus the linear function \((a_0 + n_w/2)\psi\), and a tangent
+reproduces a linear function exactly. So the tangent bound on \(V\) is a bound
+on the volume term alone. All of the envelope's excess over the target
+therefore comes from the two non-conjugate parts, the volume term and the
+conflict term, and Lemma 7 measures exactly these two contributions. Both
+arise from integrating out \(\beta\), and both are small relative to the part
+that is kept exactly: the volume term has curvature at most \(r/8\), and the
+conflict term is bounded by \(\tfrac12\|\hat z\|^2\) in total. By contrast,
+the likelihood-subgradient construction of @Nygren2006 bounds the full
+log-likelihood.
 
-1. Any critical point \(t^{*} > 0\) of \(\tilde{\mathrm{UB2}}_j(t)\) satisfies
-   \[
-     t^{*}
-     =
-     \frac{
-       v_j^{T}(K + t^{*}I)^{-2}v_j - \Delta
-     }{
-       2\, v_j^{T}(K + t^{*}I)^{-3}v_j
-     },
-   \]
-   and lies strictly below the largest eigenvalue of \(K\):
-   \[
-     t^{*} < \lambda_{\max}(K).
-   \]
+## A.3 Properties of the shape term
 
-2. Any inflection point \(t^{*} > 0\) (where \(\tilde{\mathrm{UB2}}_j''(t^{*}) = 0\))
-   satisfies
-   \[
-     2\,\lambda_{\min}(K)
-     \;\le\;
-     t^{*},
-   \]
-   i.e. \(t^{*}\) is at least twice the smallest eigenvalue of \(K\).
+The first two derivatives of \(V\) are
 
-3. **(Isotropic case only.)** If \(K = \lambda I\) for a scalar
-   \(\lambda > 0\) (equivalently, the coefficient prior is a Zellner
-   g-prior for the design/weights in use), then \(\lambda_{\min}(K) =
-   \lambda_{\max}(K) = \lambda\), so part 1 gives \(t^{*} < \lambda\) and
-   part 2 gives \(t^{*} \ge 2\lambda\) for any critical/inflection point
-   respectively; any critical point therefore lies strictly below any
-   inflection point, in the region where \(\tilde{\mathrm{UB2}}_j\) is
-   concave, and over any interval \(t \in [1/\mathrm{upp},\,1/\mathrm{low}]\)
-   the minimum of \(\tilde{\mathrm{UB2}}_j(t)\) must occur at one of the
-   endpoints. Equivalently, the minimum of \(\mathrm{UB2}_j(d)\) over
-   \(d \in [\mathrm{low},\,\mathrm{upp}]\) occurs at \(d = \mathrm{low}\)
-   or \(d = \mathrm{upp}\).
-   **For anisotropic \(K\)** (\(\lambda_{\max}(K) > \lambda_{\min}(K)\)),
-   this endpoint-only conclusion does **not** follow: part 1 only rules out
-   critical points with \(t^{*} \ge \lambda_{\max}(K)\), so a critical
-   point can occur anywhere in \((0, \lambda_{\max}(K))\), which overlaps
-   the convex region \(t \ge 2\lambda_{\min}(K)\) whenever
-   \(\lambda_{\max}(K) > 2\lambda_{\min}(K)\) (condition number of \(K\)
-   greater than 2). A critical point there is a genuine local minimum that
-   can lie strictly below both endpoint values -- see the discussion after
-   this proof for concrete examples and the corrected general procedure.
-
-*Proof of Claim 7.*  
-Part 1 follows directly from Remark 5.5.7: at any critical point
-\(t^{*}\) of \(\tilde{\mathrm{UB2}}_j(t)\) with \(\Delta > 0\) and
-\(r^{*}_j \neq 0\), we have the stated implicit equation and the strict
-inequality \(t^{*} < \lambda_{\max}(K)\).
-
-Part 2 follows from Remark 5.5.8: at any inflection point \(t^{*}\),
-\(\tilde{\mathrm{UB2}}_j''(t^{*}) = 0\) implies
-\(t^{*} \ge 2\,\lambda_{\min}(K)\).
-
-For part 3 (isotropic case), combine these bounds with the sign pattern of
-\(\tilde{\mathrm{UB2}}_j''(t)\) implied by Remark 5.5.5. When
-\(\lambda_{\min}(K) = \lambda_{\max}(K) = \lambda\), the function is
-strictly concave for \(t < \lambda\) and convex for \(t \ge 2\lambda\), so
-any critical point (necessarily \(t^{*} < \lambda\), by part 1) must lie in
-the concave region strictly below any inflection point (necessarily
-\(t^{*} \ge 2\lambda\), by part 2). Over any compact interval
-\([1/\mathrm{upp},\,1/\mathrm{low}]\), a function that is concave around
-any interior critical point and eventually convex must attain its minimum
-at an endpoint of the interval, and hence the minimum of
-\(\tilde{\mathrm{UB2}}_j(t)\) occurs at one of the endpoints. The
-equivalent statement for \(\mathrm{UB2}_j(d)\) follows from the
-reparameterization \(t = 1/d\). \(\square\)
-
-### 5.5.5\('\) Corrected minimization for anisotropic \(K\)
-
-Claim 7's endpoint shortcut (part 3) is an *isotropic-only* result. When
-\(K\) is anisotropic, \(\mathrm{UB2}_j(d)\) can have a genuine interior
-local (and global) minimum over \([\mathrm{low},\mathrm{upp}]\) that lies
-strictly below both \(\mathrm{UB2}_j(\mathrm{low})\) and
-\(\mathrm{UB2}_j(\mathrm{upp})\). Concrete 2D and 3D examples with an
-interior minimum 50-58% below the endpoint-only estimate are given in
-`data-raw/ub2_root_finding_prototype.R`; a condition-number sweep there
-shows the gap is exactly zero for \(\lambda_{\max}(K)/\lambda_{\min}(K)
-\le 100\) and grows for larger condition numbers. (In the accept-reject
-sampler this previously surfaced as spurious "Sign violation: UB2 < 0"
-errors whenever a proposed/accepted dispersion landed near the true,
-uncounted-for interior minimum.)
-
-**Remark 5.5.9 (Exact minimization via root-finding).**
-The only property of \(\mathrm{UB2}_{\mathrm{Min}, j}\) actually required
-elsewhere in this chapter (Claims 1-6, and the across-face/across-block
-machinery) is
 \[
-  \mathrm{UB2}_{\mathrm{Min}, j} \;\le\; \mathrm{UB2}_j(d)
-  \quad\text{for all } d \in [\mathrm{low}, \mathrm{upp}],
+V'(\psi) = a_0 + \frac{n_w - p_{\text{eff}}(\tau)}{2},
+\qquad
+p_{\text{eff}}(\tau) = \sum_j \frac{\tau\lambda_j}{1 + \tau\lambda_j},
+\qquad
+V''(\psi) = -\frac12 \sum_j \frac{\tau\lambda_j}{(1 + \tau\lambda_j)^2},
 \]
-i.e. any valid lower bound suffices; Claim 7's endpoint formula was never a
-separate requirement, only an (isotropic-only) shortcut for computing the
-exact minimum. Since \(t = 1/d\) is always a scalar regardless of the
-coefficient dimension \(p\), the exact minimum of \(\tilde{\mathrm{UB2}}_j\)
-over \(t \in [1/\mathrm{upp}, 1/\mathrm{low}]\) can be found directly and
-cheaply for any \(K\):
 
-1. By part 1 of Claim 7, any critical point \(t^{*}\) satisfies
-   \(t^{*} < \lambda_{\max}(K)\), so it suffices to search
-   \(t \in \bigl(0,\, \min(1/\mathrm{low},\, \lambda_{\max}(K))\bigr)\).
-2. Critical points satisfy
-   \(h_j'(t) := 2\,v_j^{T}(K+tI)^{-3}v_j \cdot t - \bigl(g_j(t) - \Delta\bigr)
-   = 0\) (equivalently, in the eigenbasis of \(K\), with \(w_i = (u_i^Tv_j)^2\)
-   for eigenvectors \(u_i\), \(h_j'(t) = \sum_i w_i(\lambda_i - t)/(\lambda_i
-   + t)^3 = \Delta\)); bracket sign changes of this equation on a grid
-   refined near each eigenvalue \(\lambda_i\) of \(K\), and polish each
-   bracket with a standard 1-D root finder.
-3. \(\mathrm{UB2}_{\mathrm{Min}, j} = \min\) of \(\tilde{\mathrm{UB2}}_j\)
-   evaluated at \(t = 1/\mathrm{upp}\), \(t = 1/\mathrm{low}\), and every
-   root found in step 2. This is exact (not merely a tighter heuristic),
-   and automatically reduces to Claim 7's endpoint formula when \(K\) is
-   isotropic (no interior critical point is possible there, by part 3).
+where \(p_{\text{eff}}(\tau)\) is the effective number of coefficients
+determined by the data at precision \(\tau\); it increases from 0 towards
+\(r\) as \(\tau\) grows. Their signs are:
 
-This procedure is implemented in `glmbayesCore`
-(`src/EnvelopeDispersionBuild.cpp::bound_ub2_over_dispersion`, via the
-`ub2_exact_detail` helper namespace) and validated against both a
-brute-force grid search and the compiled sampler directly (no more sign
-violations across a range of deliberately anisotropic, small-sample test
-priors) -- see `data-raw/README_ub2_rootfinding_fix.md` for the exact patch
-and validation results, including the porting notes for `glmbayes`.
+- **\(V' > 0\): the shape term is increasing.** Since
+  \(0 \le p_{\text{eff}} < r\), the slope lies strictly between
+  \(a_0 + (n_w - r)/2\) and \(a_0 + n_w/2\), and the lower limit is positive
+  under Assumption A. The slope is the gamma shape that a piece anchored at
+  \(\psi\) receives, so this sign is what makes every shape positive.
+- **\(V'' \le 0\): the shape term is concave**, strictly so when \(r \ge 1\).
+  So \(V'\) decreases, from \(a_0 + n_w/2\) as \(\psi \to -\infty\) to
+  \(a_0 + (n_w - r)/2\) as \(\psi \to \infty\), and tangent lines lie above
+  \(V\).
+- **\(|V''| \le r/8\): the shape term is nearly linear.** Each term
+  \(x/(1 + x)^2\) is at most \(1/4\), attained at \(x = \tau\lambda_j = 1\),
+  so the curvature of \(V\) never exceeds \(r/8\), however large \(n_w\) is.
+  By comparison, the rate term contributes curvature \(c\,\tau\), which near
+  the mode is of order \(a_0 + n_w/2\). Almost all of the curvature of \(\ell\)
+  therefore comes from the part that is carried exactly.
 
+Without the conflict term, the
+posterior of \(\tau\) would be a gamma distribution with rate \(c\) and a shape
+\(V'\) that drifts slowly from \(a_0 + n_w/2\) towards
+\(a_0 + (n_w - r)/2\) as \(\tau\) grows. The conflict term then tilts this
+towards smaller precisions, by at most \(\tfrac12\|\hat z\|^2\).
 
+Figure 3 shows the three components for the running example, each relative
+to its value at the posterior mode.
 
+```{r fig-components, echo = FALSE, fig.height = 6, fig.cap = "Figure 3. The three components of the log-marginal for the running example, each shown relative to its value at the posterior mode. Dashed lines mark the mode and plus or minus 3 posterior standard deviations of psi."}
+psi <- seq(ms[["mode"]] - 6 * ms[["sd"]], ms[["mode"]] + 6 * ms[["sd"]],
+           length.out = 401)
+m0 <- ms[["mode"]]
+op <- par(mfrow = c(2, 2), mar = c(4, 4, 2, 1))
+plot(psi, ell(pr, psi) - ell(pr, m0), type = "l", lwd = 2,
+     xlab = expression(psi), ylab = "", main = "log-posterior")
+abline(v = m0 + c(-3, 0, 3) * ms[["sd"]], lty = 2, col = "grey50")
+plot(psi, Vf(pr, psi) - Vf(pr, m0), type = "l", lwd = 2, col = "steelblue",
+     xlab = expression(psi), ylab = "", main = "shape term V")
+abline(v = m0 + c(-3, 0, 3) * ms[["sd"]], lty = 2, col = "grey50")
+plot(psi, -pr$c * (exp(psi) - exp(m0)), type = "l", lwd = 2,
+     col = "darkgreen", xlab = expression(psi), ylab = "",
+     main = "rate term -c exp(psi)")
+abline(v = m0 + c(-3, 0, 3) * ms[["sd"]], lty = 2, col = "grey50")
+plot(psi, Df(pr, psi) - Df(pr, m0), type = "l", lwd = 2, col = "firebrick",
+     xlab = expression(psi), ylab = "", main = "conflict term D")
+abline(v = m0 + c(-3, 0, 3) * ms[["sd"]], lty = 2, col = "grey50")
+par(op)
+```
 
+# Appendix B: Proofs
 
- 
+**Proof of Lemma 1.** (1) \(Q(\tau) = H^{-\top}(I + \tau\Lambda)H^{-1}\), and
+\(|H|^{-2} = |P_0|\) because \(H^\top P_0 H = I\).
+
+(2) and (3) In the \(z\) coordinates the bracket defining \(S\) in
+Proposition 1 is
+\(\tau(r_0^\top W r_0 - 2t^\top z + z^\top\Lambda z) + z^\top z\), which
+separates by coordinate. Its minimizer is \(z^*\), its Hessian is
+\(I + \tau\Lambda\), and its minimum is
+\(\tau r_0^\top W r_0 - \sum_j \tau^2 t_j^2/(1 + \tau\lambda_j)\). If
+\(\lambda_j = 0\) then \(W^{1/2}X h_j = 0\) for the \(j\)-th column \(h_j\) of
+\(H\), so \(t_j = 0\). The vectors \(W^{1/2}X h_j/\sqrt{\lambda_j}\),
+\(\lambda_j > 0\), form an orthonormal basis of the column space of
+\(W^{1/2}X\), and the coordinates of \(W^{1/2}r_0\) in that basis are
+\(t_j/\sqrt{\lambda_j}\). Hence
+\(r_0^\top W r_0 = R_0 + \sum_{\lambda_j > 0} t_j^2/\lambda_j\), because
+\(R_0\) does not change when \(X\mu_0\) is subtracted from the response.
+Substituting and using
+\(\tau^2 t^2/(1 + \tau\lambda) = (t^2/\lambda)\bigl(\tau - \tau/(1 + \tau\lambda)\bigr)\)
+gives (3).
+
+(4) Differentiate (3) and (1). \(\square\)
+
+**Proof of Lemma 2.** (1) Each \(\log(1 + \lambda e^{\psi})\) has second
+derivative \(x/(1 + x)^2 \ge 0\) with \(x = \lambda e^{\psi}\); the other term
+of \(V\) is linear. Since \((1 + x)^2 \ge 4x\), each such term is at most
+\(1/4\), and there are \(r\) terms with \(\lambda_j > 0\), which gives
+\(|V''| \le r/8\). The limits of \(V'\) follow because each
+\(\tau\lambda_j/(1 + \tau\lambda_j)\) increases from 0 to 1 when
+\(\lambda_j > 0\).
+
+(3) Each term \(g(\tau) = \tau/(1 + \lambda\tau)\) has \(g(0) = 0\),
+\(g' = (1 + \lambda\tau)^{-2} > 0\) and
+\(g'' = -2\lambda(1 + \lambda\tau)^{-3} < 0\), and increases to \(1/\lambda\).
+For concave \(f\) with \(f(0) = 0\) and \(0 < \tau \le \tau_0\), writing
+\(\tau = (\tau/\tau_0)\tau_0 + (1 - \tau/\tau_0)\cdot 0\) gives
+\(f(\tau) \ge (\tau/\tau_0) f(\tau_0)\). For the last item, if
+\(\tau \in [\tau_u, \tau_v]\) and \(s \le S_+'(\tau_v)\), then
+\(S_+(\tau) - S_+(\tau_u) = \int_{\tau_u}^{\tau} S_+' \ge s(\tau - \tau_u)\)
+because \(S_+' \ge S_+'(\tau_v) \ge s\) on the interval.
+
+(2) and (4) are immediate from (3). \(\square\)
+
+**Proof of Lemma 4.** (1) Add the bound \(V \le \min\{T_j, T_{j+1}\}\), the
+identity for the rate term, and the bound on \(D\). Collecting the terms in
+\(e^{\psi}\) gives the rate \(c + s/2\). At \(\psi = u\) both bounds are
+equalities. That \(\psi^* \in [u, v]\) and that the minimum switches there:
+\(h = T_j - T_{j+1}\) is linear with slope \(V'(u) - V'(v) \ge 0\);
+\(h(u) = V(u) - T_{j+1}(u) \le 0\) and \(h(v) = T_j(v) - V(v) \ge 0\) because
+both tangents lie above \(V\). So \(h\) has its zero \(\psi^*_j\) in \([u, v]\),
+with \(T_j \le T_{j+1}\) to its left and \(T_{j+1} \le T_j\) to its right.
+
+(2) \(V\) is concave, so \(V'(u) \ge V'(v)\), and by Lemma 2(1)
+\(V'(v) > a_0 + (n_w - r)/2\), which is positive by Assumption A.
+
+(3) \(s = s_j = S_+'(e^{v}) = \sum_{\lambda_j > 0} t_j^2/\bigl(\lambda_j(1 + e^{v}\lambda_j)^2\bigr) \ge 0\)
+term by term (Lemma 1(4)), \(R_0 \ge 0\) is a residual sum of squares, and
+\(b_0 > 0\) by assumption. \(\square\)
+
+**Proof of Lemma 5.** (1) Add the bound \(V \le T_1\), the identity for the
+rate term, and the chord bound \(D(\psi) \le -\tfrac{s_L}{2}e^{\psi}\). Both
+bounds are equalities at \(\psi_1\).
+
+(2) Lemma 2(1) and Assumption A.
+
+(3) \(s_L = S_+(\tau_1)/\tau_1 \ge 0\) because \(S_+\) is a sum of
+non-negative terms (Lemma 1(3)); and \(c \ge b_0 > 0\) as in Lemma 4.
+\(\square\)
+
+**Proof of Lemma 6.** (1) Add the bound \(V \le T_K\), the identity for the
+rate term, and the constant bound \(D(\psi) \le D(\psi_K)\), which holds
+because \(D\) is non-increasing (Lemma 2(4)). Both bounds are equalities at
+\(\psi_K\).
+
+(2) Lemma 2(1) and Assumption A.
+
+(3) \(R_0 \ge 0\) and \(b_0 > 0\). \(\square\)
+
+**Proof of Lemma 7.** The envelope exceeds \(\ell\) by the sum of the two gaps.
+For the shape term, a concave function lies above its chord, so
+\(\min\{T_j, T_{j+1}\} - V\) is at most the height of the triangle formed by
+the two tangents and the chord. With chord slope \(m\), that height is
+\((V'(u) - m)(m - V'(v))(v - u)/\bigl(V'(u) - V'(v)\bigr)\), which is at most
+\((V'(u) - V'(v))(v - u)/4\) by the arithmetic–geometric mean inequality. For
+the conflict term, the gap
+\(\tilde D_j - \tfrac{s}{2}e^{\psi} - D(\psi) = \tfrac12\bigl[S_+(e^{\psi}) - S_+(e^{u}) - s(e^{\psi} - e^{u})\bigr]\)
+is non-decreasing in \(\psi\) on the cell, since \(S_+' \ge s\) there, so it is
+largest at \(v\). \(\square\)
+
+# Appendix C: Helper functions
+
+The figures and tables above use the following functions. They assume unit
+weights and no offsets, which covers the running example, and evaluate every
+quantity directly from the formulas of Sections 2 and 3.
+
+```{r helpers-listing, ref.label = "helpers", eval = FALSE}
+```

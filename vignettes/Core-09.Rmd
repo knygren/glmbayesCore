@@ -1,10 +1,10 @@
 ---
-title: "Core 09: Implementation Companion for Independent Normal-Gamma"
+title: "Core 09B: Implementation Companion for the One-Dimensional Precision Sampler"
 author: "Kjell Nygren"
 date: "`r Sys.Date()`"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Core 09: Implementation Companion for Independent Normal-Gamma}
+  %\VignetteIndexEntry{Core 09B: Implementation Companion for the One-Dimensional Precision Sampler}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 bibliography: REFERENCES.bib
@@ -22,365 +22,469 @@ knitr::opts_chunk$set(
 library(glmbayesCore)
 ```
 
-# Core 09: Implementation Companion for Independent Normal-Gamma
+# Core 09B: Implementation Companion for the One-Dimensional Precision Sampler
 
 ## 1. Introduction
 
-This vignette documents the implementation of the **independent Normal-Gamma extension** for Gaussian regression, focusing on the internal workflow of:
+This vignette documents the implementation of the **one-dimensional precision
+sampler** ("phi1d") for Gaussian regression with an independent normal–gamma
+prior. It is the default sampler of `rindepNormalGamma_reg()`. Core 09 documents
+the earlier envelope sampler for the same model, which remains available through
+`options(glmbayesCore.ing_sampler = "envelope")`.
 
-1. `rIndepNormalGammaReg` (non-`_std`) - the top-level director of traffic for the independent Normal-Gamma sampling path; and
-2. `EnvelopeOrchestrator` - which composes the coefficient-envelope construction (`EnvelopeBuild`) with the dispersion-aware refinement (`EnvelopeDispersionBuild`).
+The theory is in **Core 05B**: the composition of the marginal of the precision
+with the normal conditional of the coefficients, the decomposition of the
+log-marginal, the truncated gamma pieces of the proposal, the two main results
+(Propositions 3 and 4) and the guaranteed acceptance bound (Corollary 1). This
+vignette follows the code instead. It covers:
 
-The discussion then deep-dives into the **accept-reject sampler** used after the envelope is constructed:
-`rIndepNormalGammaReg_std` (serial) / `rIndepNormalGammaReg_std_parallel` (parallel).
+1. the entry point `rindepNormalGamma_reg()` and how it routes a call to the
+   phi1d path (Section 2);
+2. the one-time precomputation in `.ing_phi1d_prepare()` and the evaluator
+   `.ing_phi1d_eval()` (Sections 3–4);
+3. the envelope builder `.ing_phi1d_envelope()` and its helpers (Section 5);
+4. the piece masses and draws (Section 6);
+5. the accept–reject loop in `.ing_phi1d_sample()` (Section 7);
+6. the data flow from envelope to sampler, the tuning constants and the
+   diagnostics (Sections 8–9), and a worked example (Section 10).
 
-Theory justification and the underlying accept-reject / envelope construction are described in Core 05 (the independent Normal-Gamma extension theory) and in [@Nygren2006] for the base likelihood subgradient approach. Implementation of independent Normal--Gamma regression is discussed in [@GriffinBrown2010].
+All of the phi1d code is in R, in `R/ing_phi1d.R`. In the code, `phi` denotes
+the **precision** \(\tau\) (not the dispersion), `psi` its logarithm
+\(\psi = \log\tau\), and the dispersion is `exp(-psi)`.
 
-For the fixed-dispersion coefficient-envelope implementation details, see Core 03.
+| Symbol in Core 05B | Name in the code | Meaning |
+|---|---|---|
+| \(\tau\) | `phi` | precision |
+| \(\psi = \log\tau\) | `psi` | log precision |
+| \(H = R^\top U\) | `pre$B` | prior-whitening matrix, \(\beta = \mu_0 + Hz\) |
+| \(\lambda_j\) | `pre$lambda` | eigenvalues of \(R A R^\top\) |
+| \(t_j\) | `pre$t` | whitened score at the prior mean |
+| \(R_0\) | `pre$R0` | weighted least-squares residual sum of squares |
+| \(n_w\) | `pre$N` | sum of the weights |
+| \(a_0, b_0\) | `pre$a`, `pre$b` | prior shape and rate of \(\tau\) |
+| \(r\) | `pre$rank` | number of positive \(\lambda_j\) |
+| \(\kappa, \rho, \alpha\) | columns `beta`, `rho`, `alpha` of `env$pieces` | shape, rate and intercept of a piece |
 
-Prior construction and the Gaussian calibration of `shape`, `rate`, `dispersion`, and coefficient covariances returned by `Prior_Setup()` are derived in **Core 10** (<https://knygren.r-universe.dev/articles/glmbayesCore/Core-10.html>).
+Note that the column holding the gamma shape \(\kappa\) is called `beta`; it is
+unrelated to the regression coefficients.
 
-## 2. Core Function #1: `rIndepNormalGammaReg` (non-`_std`) - Internal Workflow
+## 2. Entry Point: `rindepNormalGamma_reg()` on the phi1d Path
 
-The entry point in C++ is `src/rIndepNormalGammaReg.cpp`, function `rIndepNormalGammaReg(...)`.
-At a high level, it performs the following stages:
+The R function `rindepNormalGamma_reg()` (in `R/simfunction.R`) validates the
+prior, resolves the sampler options, and then either calls the C++ envelope
+sampler of Core 09 or the R function `.ing_phi1d_sample()`.
 
-1. **Dispersion centering / refinement** via `EnvelopeCentering()` to obtain:
-   - `dispersion2` (the dispersion anchor used for the envelope), and
-   - `RSS_Post2` (the expected posterior weighted RSS used to update the Gamma precision parameters).
-2. **Posterior mode optimization** via `optim()` (BFGS) to obtain:
-   - posterior mode `bstar`, and
-   - Hessian `A1`.
-3. **Model standardization** via `glmb_Standardize_Model()` to obtain standardized inputs for envelope building:
-   `bstar2`, `A`, `x2_std`, `mu2_std`, `P2_std`, and transform matrices for back-transformation.
-4. **Envelope construction** via `EnvelopeOrchestrator()` (Step D):
-   - coefficient envelope via `EnvelopeBuild`,
-   - dispersion-aware refinement via `EnvelopeDispersionBuild`, and
-   - sorting of envelope components via `EnvelopeSort`.
-5. **Sampling** by delegating to the standardized accept-reject sampler:
-   - `rIndepNormalGammaReg_std` (serial) or
-   - `rIndepNormalGammaReg_std_parallel` (parallel),
-   depending on `use_parallel` and `n`.
-6. **Back-transform** to the original parameterization and assemble outputs.
+### 2.1 Option resolution
 
-### 2.1 Stage A: `EnvelopeCentering()` for `dispersion2` and `RSS_Post2`
+`.ing_sampler_choice()` reads two options:
 
-`rIndepNormalGammaReg` calls:
+| Option | Values | Default |
+|---|---|---|
+| `glmbayesCore.ing_sampler` | `"phi1d"`, `"envelope"` | `"phi1d"` |
+| `glmbayesCore.ing_truncate` | `"package"`, `"caller"`, `"none"` | `"package"` |
+
+Any other value stops with an error.
+
+### 2.2 Routing rules and checks
+
+Before sampling, `rindepNormalGamma_reg()` applies these rules:
+
+- **Fallback to phi1d.** If `"envelope"` is requested but the prior's implied
+  sample size `n_prior` (from `.ing_n_prior_from_shape()`) exceeds
+  `n_w = sum(weights)`, the envelope sampler cannot be used. The call reports
+  this with `message()` and uses phi1d instead.
+- **`"none"` needs phi1d.** The envelope sampler needs a finite dispersion
+  window, so `ing_truncate = "none"` with `ing_sampler = "envelope"` stops, as
+  does the envelope sampler with an open package window.
+- **`"caller"` needs bounds.** `ing_truncate = "caller"` stops unless
+  `prior_list$disp_lower` and `prior_list$disp_upper` are given.
+- **Model requirements for phi1d.** The family must be `gaussian()` with the
+  identity link, and `prior_list$shape` and `prior_list$rate` must be present.
+
+### 2.3 The dispersion window
+
+On the phi1d path the dispersion window \([\phi_{\text{low}}, \phi_{\text{upp}}]\)
+is set by the truncation mode:
+
+| `ing_truncate` | Window | Computed by |
+|---|---|---|
+| `"package"` | from `prior_list$max_disp_perc`: \([0, \infty)\) when it is `1` (the default); otherwise the gamma-quantile window of the envelope sampler | `.ing_package_disp_bounds()` |
+| `"caller"` | `[prior_list$disp_lower, prior_list$disp_upper]` | taken directly |
+| `"none"` | \([0, \infty)\) | — |
+
+For `max_disp_perc < 1`, `.ing_package_disp_bounds()` calls
+`.EnvelopeCentering_cpp()` to obtain the posterior residual sum of squares
+`RSS_post`, and returns
+
+\[
+\phi_{\text{low}} = 1 \big/ G^{-1}\bigl(\texttt{max\_disp\_perc};\, a_0 + n_w/2,\; b_0 + \mathrm{RSS}_{\text{post}}/2\bigr),
+\qquad
+\phi_{\text{upp}} = 1 \big/ G^{-1}\bigl(1 - \texttt{max\_disp\_perc};\, \cdot,\, \cdot\bigr),
+\]
+
+the same window the envelope sampler uses. Caller bounds, if given, take
+precedence. With `verbose = TRUE` the window is reported as
+`rindepNormalGamma_reg: sampler = phi1d, truncate = ..., window = [low, upp]`.
+
+### 2.4 The call and what is returned
+
+`rindepNormalGamma_reg()` then calls
 
 ```r
-centering_out = EnvelopeCentering(y, x, mu, P, offset, wt, shape, rate, Gridtype, verbose)
-dispersion2 = centering_out$dispersion
-RSS_Post2   = centering_out$RSS_post
+.ing_phi1d_sample(n, y, x, mu, Sigma, shape, rate, offset, weights,
+                  disp_lower = if (phi_low > 0) phi_low else NULL,
+                  disp_upper = if (is.finite(phi_upp)) phi_upp else NULL,
+                  progbar, verbose)
 ```
 
-In implementation terms, `EnvelopeCentering()`:
-- initializes `dispersion2` from a weighted residual variance computed from `lm.wfit`,
-- iteratively refines `dispersion2` using a fixed-point style loop, and
-- updates the Gamma parameters using the expected posterior weighted RSS.
+so an open end of the window is passed as `NULL`. Its result is mapped to the
+same return structure as the envelope path:
 
-The key output for the dispersion-aware refinement is `RSS_Post2`, which drives the precision-rate update inside `EnvelopeOrchestrator`.
+| Returned by `rindepNormalGamma_reg()` | Source on the phi1d path |
+|---|---|
+| `coefficients` | `samp$coefficients`, one row per draw |
+| `coef.mode` | `samp$coef.mode`: the conditional mean \(m(\hat\tau)\) of \(\beta\) at the posterior mode of the precision |
+| `dispersion` | `samp$dispersion` \(= e^{-\psi}\) for each accepted \(\psi\) |
+| `iters` | `samp$iters`: candidates used per accepted draw |
+| `weight_out` | all 1: the draws are exact, not weighted |
+| dispersion bounds in the returned `pfamily` | the window of Section 2.3 |
 
-### 2.2 Stage B: Posterior mode (`bstar`) and Hessian (`A1`)
+Several arguments of `rindepNormalGamma_reg()` have no effect on this path:
+`use_parallel`, `use_opencl` and `n_envopt` apply only to the envelope sampler,
+and `Gridtype` is used only by `.EnvelopeCentering_cpp()` when the package
+window needs `max_disp_perc < 1`.
 
-After centering, `rIndepNormalGammaReg` performs posterior mode optimization using R's `optim()` with:
-- BFGS,
-- supplied functions `f2` and `f3` (negative log-posterior and its gradient),
-- `hessian = TRUE` to obtain a Hessian estimate `A1`.
+## 3. Precomputation: `.ing_phi1d_prepare()`
 
-The mode `bstar` and curvature `A1` are then used to standardize the model into a form suitable for envelope construction.
+`.ing_phi1d_prepare(y, x, mu, Sigma, shape, rate, offset, weights, disp_lower, disp_upper)`
+does all the work that depends only on the data and the prior. It runs once per
+call, at cost \(O(np^2 + p^3)\).
 
-### 2.3 Stage C: Standardization (`glmb_Standardize_Model`)
+1. **Inputs.** Coerces the inputs; a `NULL` offset becomes 0 and the weights are
+   recycled. It stops if any weight is negative, if `shape` or `rate` is not
+   positive, or if the window does not satisfy
+   \(0 \le \phi_{\text{low}} < \phi_{\text{upp}}\).
+2. **Residuals.** \(r = y - o\) and \(r_0 = r - X\mu_0\).
+3. **Prior whitening** (Core 05B, Section 2.1). \(A = X^\top W X\);
+   \(R = \) `chol(Sigma)`, so \(\Sigma_0 = R^\top R\); an eigendecomposition
+   \(R A R^\top = U \Lambda U^\top\). Eigenvalues are clipped at 0, and those at
+   most \(10^{-12}\) times the largest are set to 0, which fixes the rank \(r\).
+   Then \(H = R^\top U\) (`B`) and \(t = H^\top X^\top W r_0\) (`t`).
+4. **Least-squares residual.** \(R_0\) is the residual sum of squares of
+   \(W^{1/2} r\) on \(W^{1/2}X\), from a QR decomposition. Values below
+   \(10^{-10}\sum_i w_i r_i^2\) are set to 0, so an exact fit gives \(R_0 = 0\).
+5. **Assumption A.** It stops with an explanatory error when
+   \(a_0 + (n_w - r)/2 \le 0\) (Core 05B, Section 3.1). With unit weights this
+   never happens.
+6. **Window on the \(\psi\) scale.** `psi_lo = -log(disp_upper)` and
+   `psi_hi = -log(disp_lower)`, with \(\pm\infty\) for open ends.
 
-`glmb_Standardize_Model()` transforms the model so that the prior mean is zero and the posterior curvature is represented in a standardized coordinate system.
+The returned list `pre` holds these quantities (see the table in Section 1),
+the log-determinant of \(\Sigma_0\), the coefficient names, the window, and a
+closure `pre$eval(psi)` that calls `.ing_phi1d_eval()`.
 
-In implementation terms, the code extracts:
-- `bstar2` (standardized mode),
-- `A` (standardized Hessian / precision contribution),
-- `x2_std`, `mu2_std`, `P2_std` (standardized design and prior components),
-- `L2Inv`, `L3Inv` (matrices used later to back-transform sampled coefficients).
+## 4. Evaluation: `.ing_phi1d_eval()`
 
-For the full theoretical and implementation details of standardization, see Core 03.
+`.ing_phi1d_eval(pre, psi)` evaluates everything the envelope and the sampler
+need at one value of \(\psi\), in \(O(p)\), using the closed forms of Core 05B,
+Lemma 1. With \(\tau = e^{\psi}\) and \(c = b_0 + R_0/2\), it returns:
 
-### 2.4 Stage D: `EnvelopeOrchestrator()` - envelope + dispersion refinement
+| Field | Value | Core 05B |
+|---|---|---|
+| `phi`, `psi` | \(\tau\), \(\psi\) | |
+| `den` | \(1 + \tau\lambda_j\), for each \(j\) | Lemma 1 |
+| `zs` | \(z^*_j = \tau t_j/(1 + \tau\lambda_j)\) | Lemma 1(2) |
+| `C` | \((a_0 + n_w/2)\psi - c\tau - \tfrac12\log\lvert Q(\tau)\rvert\) | \(V - c\,e^{\psi}\), up to a constant |
+| `V`, `Vp` | \(V(\psi)\) and \(V'(\psi)\) | Section 3.1 |
+| `Splus`, `Splus_p` | \(S_+(\tau)\) and \(S_+'(\tau)\) | Lemma 1(3)–(4) |
+| `ell` | \(\ell(\psi) = V - c\,e^{\psi} - \tfrac12 S_+\) | Section 3.1 |
+| `ellp` | \(\ell'(\psi)\) | Section 3.7 |
 
-`rIndepNormalGammaReg` delegates the construction of the coefficient envelope and the dispersion-aware extension to `EnvelopeOrchestrator`.
+The log-determinant is computed as
+\(\log\lvert Q\rvert = -\log\lvert\Sigma_0\rvert + \sum_j \log(1 + \tau\lambda_j)\),
+and \(S_+\) and \(S_+'\) as sums over the positive \(\lambda_j\) only. These
+forms are sums of non-negative terms, so there is no cancellation at large
+\(\tau\).
 
-It passes:
-- standardized mode and curvature objects (`bstar2`, `A`),
-- standardized design/prior terms (`x2_std`, `mu2_std`, `P2_std`),
-- offsets/weights (`alpha`, `wt`),
-- envelope grid controls (`n`, `Gridtype`, `n_envopt`),
-- Gamma prior hyperparameters (`shape`, `rate`),
-- and centering outputs (`RSS_Post2`, plus bounds / truncation controls).
+## 5. Envelope Construction: `.ing_phi1d_envelope()`
 
-The orchestrator returns:
-- `Env` (sorted envelope object including the PLSD component),
-- `gamma_list` (tilt parameters and dispersion bounds),
-- `UB_list` (the various constants used by the sampler accept-reject test),
-- and additional diagnostics including `low` / `upp`.
+`.ing_phi1d_envelope(pre, eps = 0.05, h0 = 1, drop = 25, top = 20, max_cells = 2000)`
+builds the grid of anchors and the pieces of the proposal (Core 05B,
+Sections 3.3 and 3.7). Every call to `pre$eval()` is counted in `n_eval`.
 
-### 2.5 Stage E: Delegation to `rIndepNormalGammaReg_std` / `_parallel`
+### 5.1 Mode and scale
 
-After envelope construction, the code selects:
-- serial sampler `rIndepNormalGammaReg_std(...)`, or
-- parallel sampler `rIndepNormalGammaReg_std_parallel(...)`,
-based on `use_parallel` and `n`.
+`.ing_phi1d_mode()` finds the root of \(\ell'\) on
+\([\max(\psi_{\text{lo}}, -30),\, \min(\psi_{\text{hi}}, 30)]\):
 
-This is where the accept-reject loop actually executes and where `iters_out` is recorded.
+- if \(\ell' \le 0\) at the lower end, the mode is that end, and if
+  \(\ell' \ge 0\) at the upper end, the mode is that end (a mode on a truncation
+  bound);
+- otherwise it starts at \(\log\bigl((a_0 + n_w/2)/(b_0 + R_0/2 + 1)\bigr)\) and
+  runs up to 100 safeguarded Newton steps. The bracket is updated from the sign
+  of \(\ell'\), the derivative of \(\ell'\) is a central difference with step
+  \(10^{-5}\), and a step that leaves the bracket, or a non-concave point, falls
+  back to bisection. It stops when \(|\ell'| < 10^{-10}\) or the bracket is
+  narrower than \(10^{-12}\).
 
-### 2.6 Stage F: Back-transform and return values
+The scale is \(\hat s = (-\ell''(\hat\psi))^{-1/2}\), with \(\ell''\) from a central
+difference of `ellp` with step \(10^{-4}\), clipped to the window. If the
+curvature is not positive and finite, \(\hat s = 0.1\).
 
-The standardized samples `beta_out` are mapped back to the original parameterization using:
-- the inverse standardization transforms (`L2Inv`, `L3Inv`),
-- and the prior mean shift (`mu`).
+### 5.2 Extension
 
-The returned structure mirrors the expected R-level contract:
-- samples (coefficients and dispersion),
-- plus runtime / iteration diagnostics (`iters_out`, `weight_out`).
+Starting from the mode, the builder walks right and then left. Each walk:
 
-## 3. Core Function #2: `EnvelopeOrchestrator` - Composition of Envelope Steps
+1. starts with step `h0 * sd`;
+2. adds an anchor at the next point, clipped to the window;
+3. doubles the step once \(\ell\) at the new anchor is at least `drop` below its
+   maximum;
+4. stops when the tail piece starting at the new anchor has log-mass at most
+   \(\ell(\hat\psi) - \) `drop`, or when it reaches the window bound.
 
-`src/EnvelopeOrchestrator.cpp` provides a single orchestrator that composes:
+The tail mass is computed exactly by `.ing_phi1d_piece_logmass()` (Section 6).
+A tail piece returned as `NULL` (the anchor is on the window bound) counts as
+mass 0, and a non-finite mass counts as infinite, so the walk continues. If a
+walk goes more than 60 units of \(\psi\) from the mode, it stops with
+"right tail of the precision marginal is not integrable" or
+"left tail did not converge".
 
-1. `EnvelopeBuild()` - fixed-dispersion coefficient envelope, and
-2. `EnvelopeDispersionBuild()` - dispersion-aware refinement for the independent Normal-Gamma extension,
-followed by:
-3. `EnvelopeSort()` on the R side.
+### 5.3 Refinement
 
-### 3.1 Orchestrator inputs and internal Gamma anchoring
+The anchors are then sorted, and the builder repeats:
 
-Inside `EnvelopeOrchestrator`, the Gamma posterior parameters for the dispersion precision are computed from:
-- the prior hyperparameters (`shape`, `rate`),
-- and the centering output `RSS_Post2`.
+1. for each cell \([\psi_j, \psi_{j+1}]\), compute the cell's pieces and loss
+   \(\Delta_j\) with `.ing_phi1d_cell()`;
+2. add the midpoint of every cell with \(\Delta_j >\) `eps` and
+   \(\max(\ell(\psi_j), \ell(\psi_{j+1})) + \Delta_j > \ell(\hat\psi) -\) `top`;
 
-The implementation computes:
-- `shape2 = shape + n_w/2`,
-- `rate3  = rate + RSS_Post2/2`,
-- and the dispersion anchor:
-  `d1_star = rate3 / (shape2 - 1)`.
+until no cell qualifies. If the number of cells reaches `max_cells`, it warns
+("max_cells reached; envelope remains valid with lower acceptance") and stops
+refining.
 
-This anchor is used to rescale weights (`wt2 = wt / d1_star`) when building the coefficient envelope.
+### 5.4 The pieces
 
-### 3.2 Step 1: `EnvelopeBuild()` call (coefficient-envelope)
+Each piece is stored as a row `c(lo, hi, beta, rho, alpha)`, giving the
+interval \([\texttt{lo}, \texttt{hi}]\) in \(\psi\) and the gamma parameters
+\(\kappa\) (`beta`), \(\rho\) and \(\alpha\). The three constructors implement
+the table of Core 05B, Section 3.3:
 
-The orchestrator calls `EnvelopeBuild(...)` in C++ with:
-- standardized mode (`bstar2`),
-- standardized curvature / precision object (`A`),
-- standardized design/prior pieces (`x2`, `mu2`, `P2`),
-- offsets (`alpha`) and weight scaling (`wt2`),
-- family/link fixed to Gaussian/identity.
+| Function | Piece(s) | Shape `beta` | Rate `rho` | Intercept `alpha` |
+|---|---|---|---|---|
+| `.ing_phi1d_left_piece(p0, pre)` | \([\psi_{\text{lo}}, \psi_1]\) | `Vp` at \(\psi_1\) | \(b_0 + R_0/2 + s_L/2\), \(s_L = \max(S_+(\tau_1)/\tau_1, 0)\) | `V - Vp * psi` at \(\psi_1\) |
+| `.ing_phi1d_cell(pu, pv, pre)` | \([u, x]\) and \([x, v]\), \(x = \psi^*\) | `Vp` at \(u\), then at \(v\) | \(b_0 + R_0/2 + s/2\), \(s = \max(S_+'(e^{v}), 0)\) | `V - Vp * psi` at \(u\) (then \(v\)), plus \(\tilde D = -\tfrac12(S_+(e^{u}) - s\,e^{u})\) |
+| `.ing_phi1d_right_piece(pK, pre)` | \([\psi_K, \psi_{\text{hi}}]\) | `Vp` at \(\psi_K\) | \(b_0 + R_0/2\) | `V - Vp * psi` at \(\psi_K\), plus \(-\tfrac12 S_+(\tau_K)\) |
 
-Implementation detail worth noting: the orchestrator uses internal policy around grid size and sorting to avoid redundant work when followed by the dispersion-aware build.
+Implementation details:
 
-### 3.3 Step 2 (Deep Dive): `EnvelopeDispersionBuild()` - dispersion-aware extension
+- The slopes are clipped at 0 with `max(·, 0)`, so rounding can never make a
+  rate fall below \(c\).
+- The tangent crossing \(x\) is computed from the two tangents and clamped to
+  \([u, v]\); when \(|V'(u) - V'(v)| < 10^{-14}\) it is set to \(v\), so the
+  cell is effectively one piece.
+- A tail constructor returns `NULL` when its anchor lies on the window bound,
+  so with a truncation window a tail may be absent.
+- `.ing_phi1d_cell()` also returns the loss
+  \(\Delta = (V'(u) - V'(v))(v - u)/4 + (\tilde D_u - \tilde D_v)\) of
+  Core 05B, Lemma 7.
 
-This subsection focuses on `EnvelopeDispersionBuild()` as the **extension-specific** computational workhorse for dispersion.
+### 5.5 Assembly and the returned object
 
-#### 3.3.1 Inputs and the role of `RSS_Post2`
+The pieces are stacked into a matrix, pieces with \(\texttt{hi} \le \texttt{lo}\)
+are dropped, and their log-masses are computed. Each interior piece carries the
+loss \(\Delta_j\) of its cell, and each tail piece `NA`. The returned list is:
 
-`EnvelopeDispersionBuild` receives:
-- the coefficient-envelope object `Env` from `EnvelopeBuild`,
-- prior hyperparameters (`shape`, `rate`),
-- the standardized model pieces (`P`, `y`, `x2`, `alpha`, `mu`, `wt`),
-- the number of observations,
-- and critically:
-  - `RSS_post` = the centering output `RSS_Post2`,
-  - `RSS_ML` (currently `NA` in this path).
+| Element | Contents |
+|---|---|
+| `pieces` | matrix with columns `lo`, `hi`, `beta`, `rho`, `alpha` |
+| `logmass` | \(\log M_k\) for each piece |
+| `prob` | mixture weights \(M_k/Z_U\) |
+| `psihat`, `lmax` | the mode \(\hat\psi\) and \(\ell(\hat\psi)\) |
+| `cells` | number of interior cells \(K - 1\) |
+| `n_eval` | number of evaluations of \(\ell\) used to build the envelope |
+| `max_loss` | the largest \(\Delta_j\) among the cells that passed the refinement test |
+| `accept_bound` | the guaranteed acceptance of Core 05B, Corollary 1: \(\sum_{\text{interior}} e^{-\Delta_j} M_k \big/ \sum_k M_k\) |
 
-At a conceptual level, `RSS_post` determines where the dispersion-axis Gamma proposal is anchored and how the dispersion refinement changes the proposal shape/rate parameters.
+## 6. Piece Masses and Draws
 
-#### 3.3.2 Dispersion interval construction (`low`, `upp`)
+### 6.1 `.ing_phi1d_piece_logmass()`
 
-The implementation uses:
-- `max_disp_perc` (default 0.99) as a central truncation mass level,
-- and optional `disp_lower` / `disp_upper` overrides,
-to produce the final dispersion truncation interval:
-`[low, upp]` on the dispersion scale.
+For a piece with \(\rho > 0\), the mass of Core 05B, Lemma 3, is computed on
+the log scale as
 
-This interval becomes the domain over which all envelope components must dominate.
+\[
+\log M = \alpha + \log\Gamma(\kappa) - \kappa\log\rho + \log\bigl[F(x_h) - F(x_l)\bigr],
+\qquad x_l = \rho\,e^{\texttt{lo}},\; x_h = \rho\,e^{\texttt{hi}},
+\]
 
-#### 3.3.3 Anchor dispersion and face slopes
+where \(F\) is the regularized incomplete gamma function with shape \(\kappa\).
+To avoid cancellation it uses the lower tail, `pgamma(x, kappa, log.p = TRUE)`,
+when \(x_l < \kappa\), and the upper tail,
+`pgamma(x, kappa, lower.tail = FALSE, log.p = TRUE)`, otherwise. The difference
+of two log-probabilities is formed with `.ing_phi1d_log1mexp()`, a stable
+\(\log(1 - e^{x})\). An empty interval gives \(-\infty\). A branch for
+\(\rho = 0\) (an exponential piece in \(\psi\)) exists but is not reached,
+because every rate is at least \(b_0 > 0\).
 
-The function computes an anchor dispersion (often the mode of the surrogate Gamma distribution on the dispersion scale) and uses it to evaluate:
-- face slopes / gradient-related quantities used in the dispersion-axis refinement.
+### 6.2 `.ing_phi1d_piece_draw()`
 
-This anchor is used to extrapolate dispersion-dependent face constants to both ends of the dispersion interval.
+A draw from a piece inverts the same function. It draws \(\log u\) for a
+uniform \(u\), forms the target log-probability inside
+\([F(x_l), F(x_h)]\) in the same tail as the mass, and inverts it with `qgamma()`
+in that tail. The result is clamped to \([x_l, x_h]\) against rounding and
+returned as \(\psi = \log(x/\rho)\).
 
-#### 3.3.4 RSS/UB minimization and construction of `UB_list`
+## 7. The Accept–Reject Loop: `.ing_phi1d_sample()`
 
-The dispersion-aware machinery constructs the constants required by the accept-reject sampler:
-- global residual-minimum quantity `RSS_Min`,
-- per-face `UB2min`,
-- along with the various log/linear constants and diagnostic maxima used in the acceptance bound.
+`.ing_phi1d_sample()` calls `.ing_phi1d_prepare()` and
+`.ing_phi1d_envelope(pre, eps = eps)`, then draws the `n` samples one at a
+time (Core 05B, Theorem 2):
 
-These populate `UB_list`, which is later consumed by `rIndepNormalGammaReg_std` to compute:
-- `UB1`, `UB2`, `UB3A`, `UB3B`,
-- and the final accept/reject `test` statistic.
+1. choose a piece `j` with `sample.int(nrow(env$pieces), 1, prob = env$prob)`;
+2. draw \(\psi\) from it with `.ing_phi1d_piece_draw()`;
+3. evaluate \(\ell(\psi)\) with `.ing_phi1d_eval()`, and the envelope
+   \(U(\psi)\) with `.ing_phi1d_envelope_value()`, which looks up the piece
+   containing \(\psi\);
+4. accept if `log(runif(1)) <= ell - U`, that is, with probability
+   \(\tilde h_k(\psi)\); otherwise return to step 1;
+5. on acceptance, draw the coefficients from their conditional normal
+   (Core 05B, Lemma 1(2)):
+   \[
+   z = z^*(\tau) + \mathrm{diag}\{(1 + \tau\lambda_j)^{-1/2}\}\,\varepsilon,
+   \qquad \varepsilon \sim N(0, I_p),
+   \qquad \beta = \mu_0 + Hz,
+   \]
+   using `zs` and `den` from the evaluation at the accepted \(\psi\), so no
+   extra evaluation is needed;
+6. record \(\beta\), the dispersion \(e^{-\psi}\), and the number of candidates
+   used.
 
-#### 3.3.5 Gamma tilt parameters (`gamma_list`)
+A safeguard stops the loop with an error if more than \(100n + 1000\)
+candidates are needed in total, which would mean the acceptance rate is far
+below the reported bound. With `progbar = TRUE` a text progress bar is shown.
+After the loop, `coef.mode` is computed as \(\mu_0 + H z^*(\hat\tau)\), the
+conditional mean of \(\beta\) at the posterior mode of the precision.
 
-Finally, `EnvelopeDispersionBuild` updates the Gamma proposal parameters through the dispersion-axis correction logic.
-It returns:
-- `shape3` and `rate2`-type parameters for the precision proposal,
-- plus the resulting dispersion bounds (`disp_lower`, `disp_upper`),
-and a collection of diagnostics fields.
+## 8. Dataflow: From the Envelope to the Sampler
 
-#### 3.3.6 Returned object summary
+| The sampler reads | From | Used for |
+|---|---|---|
+| `env$prob` | `.ing_phi1d_envelope()` | choosing a piece |
+| `env$pieces[j, ]` | `.ing_phi1d_envelope()` | drawing \(\psi\) (Section 6.2) |
+| `env$pieces` | `.ing_phi1d_envelope()` | \(U(\psi)\) in the accept test |
+| `ell`, `zs`, `den` | `.ing_phi1d_eval()` at the candidate | the accept test and the draw of \(\beta\) |
+| `pre$mu`, `pre$B` | `.ing_phi1d_prepare()` | \(\beta = \mu_0 + Hz\) |
+| `env$cells`, `env$accept_bound` | `.ing_phi1d_envelope()` | the verbose report |
 
-The main return object is a list with:
-- `Env_out` (the updated envelope with dispersion-aware PLSD / mixture structure),
-- `UB_list` (accept-reject constants and UB diagnostics),
-- `gamma_list` (Gamma proposal tilt params),
-- and additional diagnostics (e.g., anchor value, computed maxima, UB minima).
+## 9. Practical Knobs and Diagnostics
 
-This entire structure is consumed by the sampler in `rIndepNormalGammaReg_std`.
+### 9.1 Options and arguments
 
-### 3.4 Step 3: `EnvelopeSort()` (component reordering)
+- `options(glmbayesCore.ing_sampler = ...)` selects phi1d (default) or the
+  envelope sampler of Core 09.
+- `options(glmbayesCore.ing_truncate = ...)` and `prior_list$max_disp_perc`,
+  `prior_list$disp_lower`, `prior_list$disp_upper` set the dispersion window
+  (Section 2.3).
+- `n`, `verbose` and `progbar` are passed through.
 
-`EnvelopeOrchestrator` then calls the R function `EnvelopeSort(...)` to reorder components based on probability mass in a way that improves simulation runtime.
+### 9.2 Tuning constants
 
-The sorted envelope and associated UB constants are carried forward into the accept-reject simulation.
+The constants of the envelope builder affect only efficiency, never validity
+(Core 05B, Theorem 2 and Section 3.7):
 
-## 4. Simulation Execution: `rIndepNormalGammaReg_std` - Serial Accept-Reject Loop
+| Constant | Default | Effect |
+|---|---|---|
+| `eps` | 0.05 | refinement target per cell; the guaranteed acceptance is about \(e^{-\texttt{eps}}\) |
+| `h0` | 1 | first extension step, in units of \(\hat s\) |
+| `drop` | 25 | step doubling and tail stopping threshold, in log units |
+| `top` | 20 | only cells whose envelope can reach within `top` of the maximum are refined |
+| `max_cells` | 2000 | cap on the number of cells |
 
-After `EnvelopeOrchestrator()` returns the sorted envelope together with the dispersion proposal parameters and the accept-reject constants, `rIndepNormalGammaReg_std` generates iid posterior draws using an envelope-based rejection sampler.
+`.ing_phi1d_sample()` passes `eps`; the others take their defaults. None of them
+can currently be set through `rindepNormalGamma_reg()`.
 
-Conceptually, each accepted draw consists of two pieces:
+### 9.3 Verbose output
 
-1. a regression coefficient vector `beta` proposed from an envelope-restricted multivariate normal (face-wise), and
-2. a dispersion/precision draw `dispersion` (via a truncated inverse-Gamma proposal).
+With `verbose = TRUE` a call prints three lines:
 
-The accept-reject decision is then made by checking that a bound constructed from `UB_list` and envelope-derived tangency quantities dominates the target density.
+- `rindepNormalGamma_reg: sampler = phi1d, truncate = ..., window = [low, upp]`;
+- `phi1d: building precision envelope (n_w = ..., p = ...)`;
+- `phi1d: envelope ready: K cells, rejection rate <= ...`, where the bound is
+  \(1 - \) `accept_bound`.
 
-### 4.1 Precomputation (`Inv_f3_precompute_disp`)
+### 9.4 Interpreting `iters`
 
-Before the per-draw loop, the sampler builds a cache once:
+Each element of `iters` is the number of candidates used for one accepted draw,
+so it is geometric with success probability equal to the acceptance rate.
+Its mean should be at most \(1/\)`accept_bound`, up to Monte Carlo error. A mean
+far above that points to a problem, and the loop safeguard of Section 7 turns
+an extreme case into an error.
 
-```r
-cache = Inv_f3_precompute_disp(cbars, y, x, mu, P, alpha, wt)
+### 9.5 Errors
+
+| Message | Cause |
+|---|---|
+| `phi1d: need shape + (sum(weights) - rank(X))/2 > 0 ...` | Assumption A fails: the weights sum to less than \(\mathrm{rank}(X)\) and the prior shape is small |
+| `need shape > 0 and rate > 0.` | improper prior on the precision |
+| `phi1d sampling requires gaussian(identity).` | another family or link |
+| `phi1d: right tail ... not integrable` / `left tail did not converge` | the extension walked more than 60 units of \(\psi\) from the mode |
+| `phi1d: N proposals for M accepted draws ...` | the loop safeguard of Section 7 |
+
+## 10. Example
+
+The example uses the plant-weight data with the default prior from
+`Prior_Setup()`.
+
+```{r example}
+ctl <- c(4.17, 5.58, 5.18, 6.11, 4.50, 4.61, 5.17, 4.53, 5.33, 5.14)
+trt <- c(4.81, 4.17, 4.41, 3.59, 5.87, 3.83, 6.03, 4.89, 4.32, 4.69)
+dob <- data.frame(
+  weight = c(ctl, trt),
+  group = gl(2, 10, 20, labels = c("Ctl", "Trt"))
+)
+ps <- Prior_Setup(weight ~ group, gaussian(), data = dob)
+prior_list <- list(mu = ps$mu, Sigma = ps$Sigma,
+                   shape = ps$shape_ING, rate = ps$rate)
+
+set.seed(1)
+fit <- rindepNormalGamma_reg(
+  n = 1000L, y = ps$y, x = ps$x, prior_list = prior_list,
+  progbar = FALSE, verbose = TRUE
+)
+c(mean_candidates_per_draw = mean(fit$iters))
 ```
 
-This cache is reused inside the accept-reject loop so that repeated evaluations at dispersion-dependent tangency points avoid rebuilding expensive matrices.
+The envelope itself can be inspected with the internal functions. This is for
+diagnosis only; they are not part of the package's interface.
 
-### 4.2 Proposal generation (per accepted draw)
-
-For each draw index `i`, the sampler repeats a `while` loop until the proposal is accepted:
-
-1. **Select an envelope face (component)**
-   - Draw an index `J` from the discrete distribution defined by `PLSD`.
-2. **Propose regression coefficients `beta` on the restricted interval**
-   - For each coordinate `j = 1,...,p`, sample from the restricted normal using the envelope bounds `loglt[J, ]` and `logrt[J, ]`.
-   - The restricted normal is centered using the face-specific anchoring values `-cbars(J, j)`.
-3. **Propose dispersion**
-   - Draw `dispersion` from the truncated proposal using:
-     `rinvgamma_ct_safe(shape3, rate2, disp_upper, disp_lower)`.
-4. **Update dispersion-dependent tangency quantities**
-   - With the proposed `dispersion`, recompute the dispersion-adjusted tangency point(s) by calling:
-     `Inv_f3_with_disp(cache, dispersion, cbars_small)`.
-   - Evaluate the log-likelihood at both:
-     - the updated tangency point (stored as `LL_New2`), and
-     - the candidate `beta` (stored as `LL_Test`).
-     The likelihood evaluations use weights adjusted as `wt2 = wt / dispersion`.
-
-### 4.3 Accept-reject test statistic
-
-With the proposal `(beta, dispersion)` and the chosen face `J`, the sampler computes the acceptance bound via four non-negative surplus terms:
-
-- `UB1`: tangent-plane style surplus using `LL_New2` and the dispersion-adjusted anchoring (`cbars` and tangency points).
-- `UB2`: RSS-based surplus derived from `rss_face_at_disp(...)` and the global/per-face RSS minima `RSS_Min` and `UB2min[J]`.
-- `UB3A`: face-specific surplus term involving `lg_prob_factor[J]` and the function `g1_face_at_disp(...)`.
-- `UB3B`: dispersion-axis correction term involving the log-tilt components and precomputed maxima.
-
-Implementation-wise, it forms:
-
-```text
-test1 = LL_Test - UB1
-test  = test1 - (UB2 + UB3A + UB3B)
-test  = test - log_U2   (where U2 ~ Uniform(0,1))
-accept if test >= 0
+```{r envelope}
+pre <- glmbayesCore:::.ing_phi1d_prepare(
+  ps$y, ps$x, ps$mu, ps$Sigma, ps$shape_ING, ps$rate,
+  offset = NULL, weights = rep(1, length(ps$y)),
+  disp_lower = NULL, disp_upper = NULL
+)
+env <- glmbayesCore:::.ing_phi1d_envelope(pre)
+c(cells = env$cells, evaluations = env$n_eval,
+  accept_bound = env$accept_bound, max_loss = env$max_loss)
+P <- cbind(env$pieces, prob = env$prob)
+round(P[P[, "prob"] > 0.001, ], 4)
 ```
 
-Equivalently, since `log_U2 = log(U2)`:
+Each row is one truncated gamma piece, shown here only where it carries at
+least 0.1% of the proposal mass. Consecutive rows come in pairs from the same
+cell: they share the rate `rho`, and their shapes `beta` are \(V'\) at the
+cell's two anchors.
 
-```text
-accept iff  log(U2) <= (LL_Test - UB1) - (UB2 + UB3A + UB3B).
-```
+The mean number of candidates per draw should be close to
+\(1/\)`accept_bound` or below it.
 
-The implementation also enforces sign constraints expected from a valid dominating envelope:
+## 11. Cross-References
 
-- `test1 <= 0`,
-- `UB2 >= 0` (with extra tolerance/diagnostics when `UB2` is numerically tiny),
-- `UB3A >= 0` and `UB3B >= 0`.
-
-If any sign constraint is violated, the code throws a runtime error with context to help diagnose invalid envelope constants.
-
-### 4.4 Record outputs
-
-Once accepted:
-
-The fields below are the ones from the envelope/UB structures that directly drive the sampler:
-- `PLSD`: selects the face index `J`;
-- `loglt` / `logrt` and `cbars`: define the restricted normal proposal for `beta` (and the face-centering);
-- `shape3`, `rate2`, `disp_lower`, `disp_upper`: define the dispersion proposal;
-- `RSS_Min`, `UB2min`, `lg_prob_factor`, `lmc1`, `lmc2`, and related precomputed maxima: define `UB1`-`UB3B` in the acceptance test.
-
-- `beta_out[i, ]` stores the accepted coefficients,
-- `disp_out[i]` stores the accepted dispersion draw,
-- `iters_out[i]` records how many rejection attempts were needed for that accepted draw.
-
-## 5. Dataflow: From `EnvelopeOrchestrator` Outputs to the Sampler
-
-This section is a "developer dataflow map" connecting `EnvelopeOrchestrator` / `EnvelopeDispersionBuild` outputs to the serial accept-reject sampler.
-
-### 5.1 What the sampler reads from `Env`
-
-The sampler reads from `Env`:
-- `PLSD` (mixture component selection weights),
-- `loglt` / `logrt` (restricted normal coordinate bounds),
-- `logP` / `LLconst` and related constants used internally,
-- `cbars` (face gradients used to center restricted normals).
-
-### 5.2 What the sampler reads from `gamma_list` / `UB_list`
-
-The sampler reads from:
-
-- `gamma_list`:
-  - `shape3` / `rate2` parameters,
-  - `disp_lower` / `disp_upper` truncation parameters on the dispersion proposal.
-
-- `UB_list`:
-  - `RSS_Min`,
-  - `UB2min`,
-  - and the global constants used for computing `UB3A` and `UB3B`,
-  - plus diagnostic maxima used in these corrections.
-
-This is the key interface that ensures the dispersion-aware envelope dominates the target on the allowed truncation domain.
-
-## 6. Practical Knobs and Diagnostics
-
-### 6.1 Tuning parameters
-
-Key arguments affecting the internal workflow:
-- `n` (number of iid draws) - affects how often sorting / envelope sizing is amortized,
-- `Gridtype` and `n_envopt` - controls envelope grid complexity,
-- `use_parallel` and `use_opencl` - controls whether the sampling and/or envelope evaluation is parallelized / accelerated,
-- `max_disp_perc` and optional `disp_lower` / `disp_upper` - controls truncation interval tightness.
-
-### 6.2 Interpreting `iters_out`
-
-The vector `iters_out` captures the number of accept-reject attempts per accepted draw.
-Large values indicate a loose envelope (or expensive bounds), while values near 1 suggest a tight envelope and efficient acceptance.
-
-### 6.3 Minimal examples
-
-For runnable examples that exercise the envelope construction and sampler path, see:
-- Core 05 (independent Normal-Gamma extension theory),
-- Core 03 (fixed-dispersion envelope build),
-- and the `inst/examples/` directory for end-to-end usage patterns.
-
-## 7. Cross-References
-
-- Core 03 for coefficient-envelope construction (`EnvelopeBuild`) and standardization (`glmb_Standardize_Model`).
-- Core 05 for the independent Normal-Gamma extension theory and the accept-reject decomposition.
-- Core 04 for dispersion accept-reject foundations in other Gaussian families (as relevant).
-
+- Core 05B for the theory: the composition sampler, the decomposition of the
+  log-marginal, the truncated gamma pieces, Propositions 3–4, Theorem 2 and the
+  guaranteed acceptance bound.
+- Core 05 and Core 09 for the earlier envelope sampler for the same model.
+- Core 10 for the calibration of `shape_ING`, `rate` and `Sigma` by
+  `Prior_Setup()`.
+- Core 02 for how `rindepNormalGamma_reg()` fits among the package's estimation
+  procedures.
