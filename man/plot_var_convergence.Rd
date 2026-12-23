@@ -9,7 +9,7 @@
 \alias{plot_var_convergence.rlmerb}
 \alias{plot_var_convergence.rglmerb}
 \alias{plot_var_convergence.rGLMM_reg}
-\title{Combined variance-convergence plot for Block~2 fixed effects (Claim 3)}
+\title{Plotting population variance convergence}
 \usage{
 plot_var_convergence(hist, ...)
 
@@ -230,20 +230,24 @@ history to plot (\code{fit$sweep_history} or
 \code{hist} invisibly.
 }
 \description{
-Tracks convergence of the Block~2 fixed-effects (hyperparameter) posterior
-variance across inner Gibbs sweeps as a single combined chart (all traces
-overlaid on one axis, following \code{lmebayes::Ex_16}'s style), per the
-two-block Gibbs ergodicity result (Claim~3 of the package's ergodicity
-reference, \code{inst/BLOCK_GIBBS_ERGODICITY.md}): after \code{l} sweeps,
-the cross-chain covariance \eqn{\Sigma^{(l)}_{11}} satisfies
+\code{plot_var_convergence} plots the replicate-chain variances of the
+population effects across inner Gibbs sweeps. At each sweep, every
+population coefficient is shown as the ratio of its cross-chain variance
+to a reference variance. A settled run has traces flattening near 1.
+}
+\details{
+\subsection{Rate}{
+
+After \code{l} sweeps, the two-block Gibbs ergodicity result
+(Claim~3 of \code{inst/BLOCK_GIBBS_ERGODICITY.md}) gives
 \deqn{
   \Sigma_{11}^{-1/2} \Sigma^{(l)}_{11} \Sigma_{11}^{-1/2} = I - A^{2l}
 }
-for a convergent (symmetric, eigenvalues in \eqn{[0, 1)}) matrix \eqn{A}.
-\code{Var(l) / Var_ref} ratios are therefore bounded above by 1 and
-increase toward it as \code{l} grows.
+for the cross-chain covariance \eqn{\Sigma^{(l)}_{11}} and a convergent
+matrix \eqn{A}. The ratios \code{Var(l) / Var_ref} are therefore bounded
+above by 1 and increase toward it as \code{l} grows.
 }
-\details{
+
 \subsection{What is plotted}{
 
 The x-axis is the inner Gibbs sweep index \eqn{l}, not the stored-draw

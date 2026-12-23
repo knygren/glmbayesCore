@@ -1,17 +1,9 @@
-#' Combined variance-convergence plot for Block~2 fixed effects (Claim 3)
+#' Plotting population variance convergence
 #'
-#' Tracks convergence of the Block~2 fixed-effects (hyperparameter) posterior
-#' variance across inner Gibbs sweeps as a single combined chart (all traces
-#' overlaid on one axis, following \code{lmebayes::Ex_16}'s style), per the
-#' two-block Gibbs ergodicity result (Claim~3 of the package's ergodicity
-#' reference, \code{inst/BLOCK_GIBBS_ERGODICITY.md}): after \code{l} sweeps,
-#' the cross-chain covariance \eqn{\Sigma^{(l)}_{11}} satisfies
-#' \deqn{
-#'   \Sigma_{11}^{-1/2} \Sigma^{(l)}_{11} \Sigma_{11}^{-1/2} = I - A^{2l}
-#' }
-#' for a convergent (symmetric, eigenvalues in \eqn{[0, 1)}) matrix \eqn{A}.
-#' \code{Var(l) / Var_ref} ratios are therefore bounded above by 1 and
-#' increase toward it as \code{l} grows.
+#' \code{plot_var_convergence} plots the replicate-chain variances of the
+#' population effects across inner Gibbs sweeps. At each sweep, every
+#' population coefficient is shown as the ratio of its cross-chain variance
+#' to a reference variance. A settled run has traces flattening near 1.
 #'
 #' @param hist Object of class \code{"two_block_sweep_history"} (see
 #'   \code{\link{print.two_block_sweep_history}}). For \code{whitened = TRUE},
@@ -123,6 +115,17 @@
 #'   ignored otherwise.
 #' @return \code{hist} invisibly.
 #' @details
+#' ## Rate
+#'
+#' After \code{l} sweeps, the two-block Gibbs ergodicity result
+#' (Claim~3 of \code{inst/BLOCK_GIBBS_ERGODICITY.md}) gives
+#' \deqn{
+#'   \Sigma_{11}^{-1/2} \Sigma^{(l)}_{11} \Sigma_{11}^{-1/2} = I - A^{2l}
+#' }
+#' for the cross-chain covariance \eqn{\Sigma^{(l)}_{11}} and a convergent
+#' matrix \eqn{A}. The ratios \code{Var(l) / Var_ref} are therefore bounded
+#' above by 1 and increase toward it as \code{l} grows.
+#'
 #' ## What is plotted
 #'
 #' The x-axis is the inner Gibbs sweep index \eqn{l}, not the stored-draw
@@ -405,20 +408,13 @@ plot_var_convergence.default <- function(
   invisible(hist)
 }
 
-#' Combined mean-convergence plot for Block~2 fixed effects (Claim 1)
+#' Plotting population mean convergence
 #'
-#' Tracks convergence of the Block~2 fixed-effects (hyperparameter) posterior
-#' \emph{mean} across inner Gibbs sweeps as a single combined chart (all
-#' traces overlaid on one axis), the mean-side counterpart of
-#' \code{\link{plot_var_convergence}}'s variance-side Claim~3 chart. Per the
-#' two-block Gibbs ergodicity result's Claim~1, the cross-chain mean bias
-#' \eqn{E[\gamma^{(l)}] - \gamma^*} decays like \eqn{A^l} (linear in \code{l},
-#' vs. Claim~3's \eqn{A^{2l}} for variance). Each coefficient's per-sweep
-#' deviation from its reference mean is standardized by that same sweep's
-#' cross-chain SD, \eqn{Z(l) = (\mathrm{mean}(l) - \mathrm{mean}_{ref}) /
-#' \mathrm{sd}(l)}, so coefficients on very different scales can be overlaid
-#' on one chart and \code{Z(l)} is expected to shrink toward 0 as \code{l}
-#' grows.
+#' \code{plot_mean_convergence} plots the replicate-chain means of the
+#' population effects across inner Gibbs sweeps. At each sweep, every
+#' population coefficient is shown as its gap from a reference mean,
+#' divided by the cross-chain standard deviation at that sweep. A settled
+#' run has traces scattered around zero with no trend.
 #'
 #' @param hist,coef_focus,component,engine,n_chains,conf_level,split,max_whitened
 #'   Same meaning as in \code{\link{plot_var_convergence}}.
@@ -440,6 +436,14 @@ plot_var_convergence.default <- function(
 #' @param ... Passed to methods; see \code{\link{plot_mean_convergence.default}}.
 #' @return \code{hist} invisibly.
 #' @details
+#' ## Rate
+#'
+#' This is the mean-side counterpart of \code{\link{plot_var_convergence}}.
+#' Per Claim~1 of the two-block Gibbs ergodicity result, the cross-chain
+#' mean bias \eqn{E[\gamma^{(l)}] - \gamma^*} decays like \eqn{A^l}, while
+#' the variance decays like \eqn{A^{2l}}. The standardized deviation
+#' \eqn{Z(l)} is therefore expected to shrink toward 0 as \code{l} grows.
+#'
 #' ## What is plotted
 #'
 #' The x-axis is the inner Gibbs sweep index \eqn{l}, and each point is a

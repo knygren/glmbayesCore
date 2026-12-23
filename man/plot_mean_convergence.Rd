@@ -9,7 +9,7 @@
 \alias{plot_mean_convergence.rlmerb}
 \alias{plot_mean_convergence.rglmerb}
 \alias{plot_mean_convergence.rGLMM_reg}
-\title{Combined mean-convergence plot for Block~2 fixed effects (Claim 1)}
+\title{Plotting population mean convergence}
 \usage{
 plot_mean_convergence(hist, ...)
 
@@ -124,20 +124,22 @@ explicitly to override.}
 \code{hist} invisibly.
 }
 \description{
-Tracks convergence of the Block~2 fixed-effects (hyperparameter) posterior
-\emph{mean} across inner Gibbs sweeps as a single combined chart (all
-traces overlaid on one axis), the mean-side counterpart of
-\code{\link{plot_var_convergence}}'s variance-side Claim~3 chart. Per the
-two-block Gibbs ergodicity result's Claim~1, the cross-chain mean bias
-\eqn{E[\gamma^{(l)}] - \gamma^*} decays like \eqn{A^l} (linear in \code{l},
-vs. Claim~3's \eqn{A^{2l}} for variance). Each coefficient's per-sweep
-deviation from its reference mean is standardized by that same sweep's
-cross-chain SD, \eqn{Z(l) = (\mathrm{mean}(l) - \mathrm{mean}_{ref}) /
-\mathrm{sd}(l)}, so coefficients on very different scales can be overlaid
-on one chart and \code{Z(l)} is expected to shrink toward 0 as \code{l}
-grows.
+\code{plot_mean_convergence} plots the replicate-chain means of the
+population effects across inner Gibbs sweeps. At each sweep, every
+population coefficient is shown as its gap from a reference mean,
+divided by the cross-chain standard deviation at that sweep. A settled
+run has traces scattered around zero with no trend.
 }
 \details{
+\subsection{Rate}{
+
+This is the mean-side counterpart of \code{\link{plot_var_convergence}}.
+Per Claim~1 of the two-block Gibbs ergodicity result, the cross-chain
+mean bias \eqn{E[\gamma^{(l)}] - \gamma^*} decays like \eqn{A^l}, while
+the variance decays like \eqn{A^{2l}}. The standardized deviation
+\eqn{Z(l)} is therefore expected to shrink toward 0 as \code{l} grows.
+}
+
 \subsection{What is plotted}{
 
 The x-axis is the inner Gibbs sweep index \eqn{l}, and each point is a
