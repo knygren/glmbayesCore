@@ -23,16 +23,13 @@ Description: Core C++ sampling engine for 'glmbayes'. Provides iid
     <doi:10.1198/016214506000000357>. Also provides posterior samplers for
     Bayesian linear and generalized linear mixed models with one grouping
     factor and known between-group variances: exact iid draws for Gaussian
-    models, and two-block Gibbs samplers as in Gelfand et al. (1990)
-    <doi:10.1080/01621459.1990.10474968>, whose run lengths are set by
-    explicit total-variation bounds derived in the package vignettes, combined
-    with Pareto smoothed importance sampling as in Vehtari et al. (2024)
-    <doi:10.48550/arXiv.1507.02646>, computed with 'loo'. Mixed-model
-    formulas, design matrices and reference fits use 'lme4' (Bates et al., 2015)
-    <doi:10.18637/jss.v067.i01>, 'reformulas', 'Matrix' and 'glmmTMB'
-    (Brooks et al., 2017) <doi:10.32614/RJ-2017-066>. Intended as a developer
-    backend: end users should use 'glmbayes' for modelling with interfaces
-    analogous to 'lm' and 'glm'.
+    models, and two-block Gibbs samplers whose run lengths are set by
+    explicit total-variation bounds derived in the package vignettes,
+    combined with Pareto smoothed importance sampling computed with 'loo'.
+    Mixed-model formulas, design matrices and reference fits use 'lme4',
+    'reformulas', 'Matrix' and 'glmmTMB'. Intended as a developer backend:
+    end users should use 'glmbayes' for modelling with interfaces analogous
+    to 'lm' and 'glm'.
 License: GPL-2
 Copyright: see file COPYRIGHTS
 URL: https://github.com/knygren/glmbayesCore
