@@ -48,7 +48,11 @@ are retained for downstream use but are not shown by
 Generic for constructing a named list of \code{\link{dGamma}} prior
 objects from a prior-specification object.  For mixed models, one
 \code{\link{dGamma}} per group level supplies observation-level
-\eqn{\sigma^2_j} priors for \code{lmerb(..., group.dispersion = ...)}.
+\eqn{\sigma^2_j} priors.  This is a setup function only: the samplers in
+glmbayesCore (\code{\link{rlmerb}}, \samp{rLMM_reg()}) do not accept
+the result, because no convergence bound is available yet for a sampler
+that draws a separate \eqn{\sigma^2_j} per group. That sampler stays in
+\pkg{lmebayesCore}.
 }
 \details{
 Where \code{\link{pfamily_list}} configures the \emph{between}-group
@@ -80,26 +84,22 @@ Called on a \code{dispformula = ~1} setup it stops with a message
 naming the fix rather than silently falling back to a pooled prior.
 }
 
-\section{What it costs}{
+\section{Where the result can be used}{
 
-Supplying the result as \code{dispersion_ranef} turns \eqn{J} residual
-variances into parameters (see \dQuote{What the prior choices mean} in
-\samp{rLMM_reg()}). The posterior is then no longer Gaussian, so
-draws are no longer exact: they come from the final sweep of a
-calibrated chain, and a pilot stage runs first. Because a value must be
-drawn for every group at every sweep, per-group dispersion is
-substantially more expensive than a fixed or pooled \eqn{\sigma^2}, and
-it is worth the cost only when groups genuinely differ in residual
-scatter.
-
-Posterior summaries for the per-group variances are produced by
-\code{summary_sigma2()} in \pkg{lmebayes}, which reports the prior, the
-truncation window, the number of observations per group, posterior
-moments, and accept-reject candidates per draw.
+Using the result as a prior turns \eqn{J} residual variances into
+parameters. The posterior is then no longer Gaussian, and draws would
+have to come from a two-block Gibbs sampler that also updates each
+\eqn{\sigma^2_j}. The run-length bounds used by this package assume the
+variances are known, so they do not cover that sampler, and glmbayesCore
+does not run it: \code{\link{rlmerb}} and the \samp{rLMM_reg()} engines
+stop with an error when given a \code{dGamma_list()} prior. The
+experimental sampler is in \pkg{lmebayesCore}. Within glmbayesCore, use a
+pooled \code{\link{dGamma}()} prior or fixed per-group dispersions
+instead.
 }
 
 \examples{
-## dGamma_list() — per-group dGamma from Prior_Setup_GLMM (Ex_13b data)
+## dGamma_list() — per-group dGamma priors from Prior_Setup_GLMM (big_word_club data)
 ##
 ## Requires dispformula = ~school_id so group.ing_prior is per-group.
 ## Requires suggested package bayesrules.

@@ -41,10 +41,12 @@ random-effect coefficient in \code{design$groupef.names} (same as
 
 \item{dispprior_list}{Block~1 observation-dispersion prior, in the same
 shapes accepted by the \code{rLMM*} engines: \code{list(dispersion = )}
-for fixed \eqn{\sigma^2} (scalar or per-group vector); a
-\code{\link[glmbayesCore]{dGamma}()} pfamily (pooled ING); or a named
-list of \code{dGamma()} pfamilies (per-group ING). A bare positive
-numeric scalar/vector is also accepted (treated as fixed dispersion).}
+for fixed \eqn{\sigma^2} (scalar or per-group vector), or a
+\code{\link[glmbayesCore]{dGamma}()} pfamily (pooled ING). A bare
+positive numeric scalar/vector is also accepted (treated as fixed
+dispersion). A named list of \code{dGamma()} pfamilies (per-group ING,
+from \code{\link{dGamma_list}()}) is rejected with an error; that
+sampler stays in \pkg{lmebayesCore}.}
 
 \item{offset, weights}{Observation offset and prior weights, as in
 \code{\link{rLMMNormal_reg}} (\code{offset = NULL}, \code{weights = 1}).
@@ -69,13 +71,14 @@ table. The convergence calibration line from the Core sampler still follows
 \code{verbose}. Default \code{TRUE}.}
 
 \item{gap_tol}{Legacy mode--mean gap tolerance for the pilot stage.
-Ignored when every population component is \code{dNormal} and residual
-dispersion is fixed or one pooled \code{dGamma()} prior.
-Ignored when \code{simulate = FALSE}.}
+Currently unused by \code{rlmerb()}: every supported route (fixed or
+pooled \code{dGamma()} residual dispersion, all population components
+\code{dNormal}) runs without a pilot.}
 
-\item{mode_gap_max}{Pilot inner-sweep calibration
-(default \code{1.0}). Used when residual dispersion is a per-group
-\code{dGamma_list()} prior. Ignored when \code{simulate = FALSE}.}
+\item{mode_gap_max}{Pilot inner-sweep calibration (default \code{1.0}).
+Currently unused by \code{rlmerb()}, for the same reason; it applied
+to the per-group \code{dGamma_list()} route, which stays in
+\pkg{lmebayesCore}.}
 
 \item{diag_sweeps}{Diagnostic flag for routes that run a pilot stage.
 When \code{TRUE}, auto-print one combined population chain-mean table per
@@ -89,9 +92,7 @@ known-variance-components route (scalar or per-group fixed
 draws directly from the exact multivariate-normal posterior via
 \code{\link{rLMMNormal_reg_known_vcov_iid}} (no Gibbs sweeps, no
 burn-in); \code{"TWO_BLOCK_GIBBS"} forces two-block Gibbs sampling
-(\code{\link{rLMMNormal_reg_known_vcov_two_bg}}) instead. Per-group
-\code{dGamma_list()} residual dispersion only supports two-block Gibbs,
-so both values behave identically there. Pooled \code{dGamma()} residual
+(\code{\link{rLMMNormal_reg_known_vcov_two_bg}}) instead. Pooled \code{dGamma()} residual
 dispersion with all \code{dNormal} population priors uses the
 independent marginal sampler and ignores \code{sim_method}.
 Every population component must be \code{dNormal}. Estimated
@@ -246,22 +247,24 @@ component per random-effect coefficient. Every component must be
 \eqn{\tau^2_k} as known. Estimated between-group variances stay in
 \pkg{lmebayesCore}.}
 \item{\code{dispprior_list}}{The prior on the residual variance
-\eqn{\sigma^2}: a fixed value (scalar, or one per group), a single
+\eqn{\sigma^2}: a fixed value (scalar, or one per group) or a single
 \code{\link[glmbayesCore]{dGamma}()} to estimate one pooled
-\eqn{\sigma^2}, or a named list of \code{dGamma()} objects to estimate
-a separate \eqn{\sigma^2_j} per group.}
+\eqn{\sigma^2}. A separate random \eqn{\sigma^2_j} per group (a
+\code{\link{dGamma_list}()} prior) is not supported here: no
+convergence bound is available for its sampler yet, and that sampler
+stays in \pkg{lmebayesCore}.}
 }
 
 Both priors are normally produced from one
 \code{\link{Prior_Setup_GLMM}} object, via \code{\link{pfamily_list}()}
-and either \code{ps$group.dispersion} or \code{\link{dGamma_list}(ps)}.
+and \code{ps$group.dispersion}.
 
 Those two choices are also what determine which internal engine runs.
-You never name an engine; it follows from the priors. The statistically
-meaningful consequence is that when every component is \code{dNormal}
-and \eqn{\sigma^2} is either fixed or given one pooled \code{dGamma()}
-prior, the draws are independent and exact. Every other combination
-requires iterative sampling. \code{vignette("Core-28", package =
+You never name an engine; it follows from the priors. Because every
+component must be \code{dNormal} and \eqn{\sigma^2} is either fixed or
+given one pooled \code{dGamma()} prior, the draws are independent and
+exact by default; \code{sim_method = "TWO_BLOCK_GIBBS"} runs the two-block
+Gibbs sampler instead, for fixed \eqn{\sigma^2}. \code{vignette("Core-28", package =
 "glmbayesCore")} maps those prior choices onto the routes, and
 \code{vignette("Core-28-S01", package = "glmbayesCore")} covers the exact
 route.

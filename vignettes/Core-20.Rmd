@@ -83,8 +83,12 @@ fit    <- lmebayes::lmerb(formula, data = dat, pfamily_list = pf)
 ```
 
 For Gaussian models with a separate measurement variance per group
-(`dispformula = ~ group`), `dGamma_list(ps)` supplies the per-group
-dispersion priors that `lmerb()` takes as `dispersion_ranef`.
+(`dispformula = ~ group`), `dGamma_list(ps)` builds one `dGamma()` prior per
+group. The samplers in glmbayesCore and lmebayes do not accept that list:
+drawing a separate \(\sigma^2_j\) per group needs a two-block Gibbs sampler
+for which no convergence bound is available yet, and that sampler remains in
+lmebayesCore. With `dispformula = ~ group` they accept fixed per-group
+variances instead.
 
 The two-block helpers `lmerb()` calls (`rGLMM_sweep()`, the rate and pilot
 functions, `lmerb_posterior_mean()`) are documented in
@@ -229,6 +233,9 @@ still show where it came from. Four patterns help when reading the source:
   Core 20-S01.
 - **Per-group dispersion is Gaussian only.** `dispformula = ~ group` and
   `dGamma_list()` require `family = gaussian()`.
+- **Per-group dispersion priors are setup only.** `rlmerb()` and the
+  `rLMM*` engines stop with an error when given a `dGamma_list()` prior; see
+  Core 20-S03, Section 2.7.
 - **Weights and offsets.** `weights` and `offset` are stored on the design
   and used by the classical reference fit. Not every mixed-model sampler
   route uses them yet.

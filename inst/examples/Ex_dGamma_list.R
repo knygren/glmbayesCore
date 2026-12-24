@@ -1,4 +1,4 @@
-## dGamma_list() — per-group dGamma from Prior_Setup_GLMM (Ex_13b data)
+## dGamma_list() — per-group dGamma priors from Prior_Setup_GLMM (big_word_club data)
 ##
 ## Requires dispformula = ~school_id so group.ing_prior is per-group.
 ## Requires suggested package bayesrules.

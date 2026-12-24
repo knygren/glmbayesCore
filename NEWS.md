@@ -10,8 +10,9 @@ glmbayesCore. It covers all changes since the CRAN release 0.5.4.
   between-group variances (`dNormal()` population priors). They come with
   `print()` and `summary()` methods, and `print_groupef()` shows the
   group-level draws. These are the engines behind the formula interfaces in
-  **lmebayes**. Estimated between-group variances are not yet supported in
-  this package.
+  **lmebayes**. Estimated between-group variances, and a separate random
+  residual variance for each group (a `dGamma_list()` prior), are not yet
+  supported: no convergence bound is available for their samplers.
 * A setup pipeline prepares the model and its priors: `model_setup()` (an
   `lmer`-style formula, including `dispformula` for Gaussian models),
   `check_identifiability()`, `Prior_Setup_GLMM()`, `pfamily_list()`,
@@ -29,9 +30,9 @@ glmbayesCore. It covers all changes since the CRAN release 0.5.4.
 
 * Gaussian models with a fixed residual variance, or a single pooled
   `dGamma()` residual dispersion, are sampled with independent draws from the
-  exact posterior; no Markov chain is run. Per-group residual dispersions use
-  a two-block Gibbs sampler whose run length is set from the total-variation
-  bounds of Nygren (2020).
+  exact posterior; no Markov chain is run. With a fixed residual variance,
+  `sim_method = "TWO_BLOCK_GIBBS"` runs a two-block Gibbs sampler instead,
+  whose run length is set from the total-variation bounds of Nygren (2020).
 * Non-Gaussian models use a two-block Gibbs sampler started at the joint
   posterior mode. The number of sweeps is certified by explicit convergence
   bounds for a ridge-modified posterior (Nygren 2026), and Pareto smoothed

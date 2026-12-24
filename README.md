@@ -271,7 +271,7 @@ two-block Gibbs samplers. They are documented in vignette Part 4
 | `check_identifiability()` | Within-group (Block 1) and across-group (Block 2) identifiability checks |
 | `Prior_Setup_GLMM()` | Calibrated Block 2 (`pop.*`) and Block 1 (`group.*`) priors from the reference fit |
 | `pfamily_list()` | Block 2 `dNormal` / `dIndependent_Normal_Gamma` priors, one per random-effect coefficient (also a `Prior_SetupGroup` method) |
-| `dGamma_list()` | Per-group measurement-dispersion `dGamma` priors (Gaussian, `dispformula = ~group`) |
+| `dGamma_list()` | Per-group measurement-dispersion `dGamma` priors (Gaussian, `dispformula = ~group`); setup only, since the samplers here do not accept them (see below) |
 | `Prior_SetupGroup()`, `normalize_group()` | Independent per-group `Prior_Setup()` and row-group partitions |
 | `rNormal_reg_group()`, `rNormalGLM_reg_group()` | Conditionally independent groupwise draws (Block 1 building block) |
 
@@ -308,7 +308,10 @@ fit    <- rglmerb(n = 1000, design = design,
 ```
 
 For a Gaussian mixed model, use `rlmerb()` with `dispprior_list` for the
-observation variance, and `dGamma_list(ps)` for per-group dispersion.
+observation variance: a fixed value (one, or one per group) or a pooled
+`dGamma()` prior. A separate random variance per group (`dGamma_list(ps)`)
+is not accepted by the samplers in this package, because no convergence
+bound is available for that sampler yet; it remains in **lmebayesCore**.
 
 ---
 

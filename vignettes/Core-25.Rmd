@@ -121,8 +121,10 @@ rLMMindepNormalGamma_reg_known_vcov                   rlmerb route, all dNormal
 
 `sim_method = "DEFAULT"` on a fully Gaussian model with fixed variance
 components draws independent replicates from the exact normal posterior.
-Per-group residual dispersion, with every population component `dNormal`,
-uses `rGLMM_sweep()`.
+The per-group residual-dispersion sweep (`.rLMM_ing_one_group_draw()`
+above) is not reached from the exported functions: per-group `dGamma_list()`
+priors are rejected, because no convergence bound is available for that
+sampler yet, and the sampler remains in lmebayesCore.
 
 ## 2. The sweep
 

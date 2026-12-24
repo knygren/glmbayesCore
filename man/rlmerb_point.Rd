@@ -27,10 +27,12 @@ random-effect coefficient in \code{design$groupef.names} (same as
 
 \item{dispprior_list}{Block~1 observation-dispersion prior, in the same
 shapes accepted by the \code{rLMM*} engines: \code{list(dispersion = )}
-for fixed \eqn{\sigma^2} (scalar or per-group vector); a
-\code{\link[glmbayesCore]{dGamma}()} pfamily (pooled ING); or a named
-list of \code{dGamma()} pfamilies (per-group ING). A bare positive
-numeric scalar/vector is also accepted (treated as fixed dispersion).}
+for fixed \eqn{\sigma^2} (scalar or per-group vector), or a
+\code{\link[glmbayesCore]{dGamma}()} pfamily (pooled ING). A bare
+positive numeric scalar/vector is also accepted (treated as fixed
+dispersion). A named list of \code{dGamma()} pfamilies (per-group ING,
+from \code{\link{dGamma_list}()}) is rejected with an error; that
+sampler stays in \pkg{lmebayesCore}.}
 
 \item{offset, weights}{Observation offset and prior weights, as in
 \code{\link{rLMMNormal_reg}} (\code{offset = NULL}, \code{weights = 1}).

@@ -1,5 +1,24 @@
 ## Routing table for the matrix engines rlmerb() and known-variance rglmerb() call.
-## Estimated between-group variances stay in lmebayesCore.
+## Estimated between-group variances and per-group random residual dispersion
+## (dGamma_list() priors) stay in lmebayesCore.
+
+#' Stop for per-group random residual dispersion
+#'
+#' Per-group \code{dGamma()} residual-dispersion priors (a
+#' \code{dGamma_list()} result) would need a two-block Gibbs sampler that
+#' also draws each group's \eqn{\sigma^2_j}. No convergence bound covers that
+#' sampler yet, so glmbayesCore does not run it.
+#' @noRd
+.rLMM_stop_per_group_random_dispersion <- function(fn_name) {
+  stop(
+    fn_name, "(): per-group random residual dispersion (a dGamma_list() ",
+    "prior, one dGamma() per group) is not supported in glmbayesCore: no ",
+    "convergence bound is available for its sampler yet. Use a pooled ",
+    "dGamma(), a fixed scalar, or a fixed per-group vector of dispersions; ",
+    "the per-group dGamma() sampler is available in lmebayesCore.",
+    call. = FALSE
+  )
+}
 
 #' Route key for REG_ROUTE_TABLE lookup
 #' @noRd
@@ -11,6 +30,9 @@
       "estimated between-group variances stay in lmebayesCore.",
       call. = FALSE
     )
+  }
+  if (identical(disp_mode, "gamma_list")) {
+    .rLMM_stop_per_group_random_dispersion("rlmerb")
   }
   if (!is_gaussian) {
     return("glmm_known")

@@ -224,7 +224,9 @@ With `dispformula = ~ school_id` (Gaussian only), each school gets its own
 \(\sigma^2_j\). `model_setup()` adds a `glmmTMB` reference fit with a
 separate dispersion per school. That fit becomes the calibration reference
 for **every** calibrated quantity (`calibration_source = "glmmTMB"`), not
-just the Block 1 priors.
+just the Block 1 priors. The per-group dispersion priors calibrated here can
+be inspected with `dGamma_list()` (Core 20-S03), but the samplers in this
+package do not accept them; see Core 20-S03, Section 2.7.
 
 ```{r per-group, eval = has_br}
 ps_group <- Prior_Setup_GLMM(

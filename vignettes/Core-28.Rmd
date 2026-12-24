@@ -305,7 +305,8 @@ looks the route up in a table, `REG_ROUTE_TABLE`
 | Observation dispersion | Route key | Engine |
 |---|---|---|
 | fixed scalar, or a named per-group vector | `lmm_fixed_known` | `rLMMNormal_reg_known_vcov()` |
-| a `dGamma()` prior, or a per-group list of them | `lmm_gamma_known` | `rLMMindepNormalGamma_reg_known_vcov()` |
+| a pooled `dGamma()` prior | `lmm_gamma_known` | `rLMMindepNormalGamma_reg_known_vcov()` |
+| a per-group list of `dGamma()` priors (`dGamma_list()`) | rejected | stays in lmebayesCore: no convergence bound yet |
 | none (non-Gaussian family, through `rglmerb()`) | `glmm_known` | `rGLMM_reg_known_vcov()`; see Core 30 |
 
 `.lmebayes_run_lmm_engine()` performs the lookup and calls the engine. Only
@@ -331,11 +332,13 @@ assembles \(\mathrm{diag}(\tau^2)\) and inverts it. Each engine rejects a
 caller-supplied `P` or `Sigma`. So the precision can never disagree with
 `pfamily_list`, because it is always a function of it.
 
-**When the exact route does not apply.** A `dGamma()` prior on
-\(\sigma^2\) moves the fit to `lmm_gamma_known`: the posterior is no longer
-normal and only the Gibbs sampler is available. A non-Gaussian family moves
-it to `rglmerb()`, whose sweep count is certified by a different argument
-(Core 29 and Core 30).
+**When the exact route does not apply.** A pooled `dGamma()` prior on
+\(\sigma^2\) moves the fit to `lmm_gamma_known`. The joint posterior is no
+longer normal, but the draws are still independent: \(\sigma^2\) is drawn
+from its marginal posterior, then the coefficients from the exact normal
+posterior given that \(\sigma^2\). A non-Gaussian family moves the fit to
+`rglmerb()`, whose sweep count is certified by a different argument (Core 29
+and Core 30).
 
 ## See also
 

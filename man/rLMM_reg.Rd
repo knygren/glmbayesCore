@@ -160,17 +160,15 @@ vector of length \code{nlevels(group)} giving one fixed, known
 dispersion per group, matched to \code{levels(group)} either
 positionally or by name); or,
 for \code{rLMMindepNormalGamma_reg} and
-\code{rLMMindepNormalGamma_reg_known_vcov}, one of three shapes for
-the ING observation-dispersion prior: (1) a single
-\code{\link[glmbayesCore]{dGamma}()} pfamily (pooled \eqn{\sigma^2}
-shared across groups) or (2) a named list of \code{dGamma()} pfamilies,
-one per group level, as returned by \code{\link{dGamma_list}()}
-(per-group \eqn{\sigma^2_j}) -- both preferred, since
-\code{shape}/\code{rate}/\code{disp_lower}/\code{disp_upper} are read
-straight from each pfamily's own \code{prior_list} -- or (3) the legacy
-flat list itself (\code{shape}/\code{rate}/\code{disp_upper}/
-\code{disp_lower}, or \code{shape_group}/\code{rate_group}/
-\code{disp_lower_group}/\code{disp_upper_group}). In every case,
+\code{rLMMindepNormalGamma_reg_known_vcov}, a pooled ING
+observation-dispersion prior: a single
+\code{\link[glmbayesCore]{dGamma}()} pfamily (preferred; \eqn{\sigma^2}
+shared across groups) or the legacy flat list \code{shape}/\code{rate}
+(with optional \code{disp_lower}/\code{disp_upper}). Per-group shapes
+(a named list of \code{dGamma()} pfamilies from
+\code{\link{dGamma_list}()}, or \code{shape_group}/\code{rate_group}/
+\code{disp_lower_group}/\code{disp_upper_group}) are rejected with an
+error; that sampler stays in \pkg{lmebayesCore}. In every case,
 group-level \code{mu} and \code{Sigma} for the random-effect coefficients
 are \emph{not} read from \code{dispprior_list}: \code{mu} is always
 \eqn{\mathcal{W}_j\gamma} (recomputed every sweep), and \code{Sigma} is
@@ -390,8 +388,11 @@ the decisions --- not the routing --- are what matter statistically.
 \strong{1. Is the residual variance \eqn{\sigma^2} known or estimated?}
 Supplying a positive scalar (or one value per group) treats it as
 \strong{known} and conditions on it. Supplying a
-\code{\link[glmbayesCore]{dGamma}()} prior --- one pooled, or a
-\code{\link{dGamma_list}} with one per group --- \strong{estimates} it.
+\code{\link[glmbayesCore]{dGamma}()} prior shared by all groups
+\strong{estimates} it. A separate random \eqn{\sigma^2_j} per group (a
+\code{\link{dGamma_list}()} prior) is rejected: no convergence bound is
+available for its sampler yet, and that sampler stays in
+\pkg{lmebayesCore}.
 
 \strong{2. Are the between-group variances \eqn{\tau^2_k} known?}
 Every population component must be \code{dNormal}, which treats

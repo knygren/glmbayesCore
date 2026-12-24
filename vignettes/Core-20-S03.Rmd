@@ -31,7 +31,8 @@ conversion:
   `pfamily_list` argument of `lmerb()` and `glmerb()`.
 - **`dGamma_list()`**: one `dGamma()` per group, for the **Block 1**
   measurement variance when each group has its own \(\sigma^2_j\). This is
-  the `dispersion_ranef` argument of `lmerb()`.
+  a setup function only: the samplers in glmbayesCore and lmebayes do not
+  accept the result (Section 2.7).
 
 ## 1. User interface
 
@@ -217,19 +218,21 @@ With `dispformula = ~1` there is a single \(\sigma^2\). Its Gamma
 calibration (`shape`, `rate`, `disp_lower`, `disp_upper`) is in
 `ps_pooled$group.ing_prior`, so no list is needed.
 
-### 2.7 Putting it together
+### 2.7 Using the priors in a sampler
 
-```r
-fit <- lmebayes::lmerb(
-  form_lmer, data = dat,
-  pfamily_list     = pfamily_list(ps_group),
-  dispersion_ranef = dGamma_list(ps_group),
-  dispformula      = ~school_id
-)
-```
+`pfamily_list()` feeds the `pfamily_list` argument of `rlmerb()` and of
+`lmerb()` in lmebayes. The per-group list from `dGamma_list()` is not
+accepted by either: it would make every \(\sigma^2_j\) a parameter, so the
+draws would have to come from a two-block Gibbs sampler that also updates
+each \(\sigma^2_j\). The run-length bounds in this package (Core 27 to
+Core 30) assume the variances are known, so they do not cover that sampler,
+and `rlmerb()` and `lmerb()` stop with an error instead. The experimental
+sampler remains in lmebayesCore.
 
-`dispformula` must be the same in `Prior_Setup_GLMM()` and `lmerb()`. The
-two arguments are independent, so the caller has to keep them consistent.
+The supported residual-variance choices are a pooled `dGamma()` prior (with
+`dispformula = ~1`, Section 2.6) and fixed variances: one value, or one
+value per group with `dispformula = ~school_id`. When `dispformula` is used,
+it must be the same in `Prior_Setup_GLMM()` and the sampler call.
 
 ## 3. Lineage
 
