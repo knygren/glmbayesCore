@@ -1,4 +1,4 @@
-## MER prior calibration helpers (from lmebayesCore mixed_rmerb_helpers.R; originals retained there).
+## MER prior calibration helpers (from the development code's mixed_rmerb_helpers.R).
 
 #' Expand a scalar-or-length-\eqn{N} argument into a named length-\eqn{N} vector
 #'

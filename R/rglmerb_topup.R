@@ -129,11 +129,13 @@ rglmerb_topup <- function(fit, n = NULL, target_ess = NULL, prob = 0.95,
                            "draws for P(ESS >= %d) >= %.0f%%"),
                     ess_main, n, n2, n, 100 * prob))
   }
+  ## Show the top-up bar under the same rule as the main stage
+  ## (progbar || verbose), so a verbose run does not go silent here.
   top <- .lmebayes_rglmerb_topup_run(
     out, n2,
     design          = design,
     cl              = cl,
-    progbar         = progbar,
+    progbar         = talk,
     offset          = offset,
     weights         = weights,
     offset_missing  = offset_missing,

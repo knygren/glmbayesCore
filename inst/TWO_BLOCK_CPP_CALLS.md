@@ -5,14 +5,14 @@ of these exports from R: `two_block_build_mu_all_cpp_export`,
 `two_block_population_one_chain_cpp_export`, and
 `rIndepNormalGammaRegBlockInd_cpp_export`. The others are marked
 `lmerb-unused` in the `.cpp` sources and are candidates for deletion.
-lmebayesCore wrappers still use the old names; do not copy them again.
+Wrappers in the development fork still use the old names; do not copy them again.
 
 Argument order is unchanged. Argument names `prior_list_block1`,
 `dispersion_block1`, `ddef_block1`, and `block1_prior` are unchanged.
 
 ## Retarget these `.Call` symbols
 
-| lmebayesCore R wrapper | lmebayesCore `.Call` symbol | glmbayesCore `.Call` symbol |
+| Development-fork R wrapper | Development-fork `.Call` symbol | glmbayesCore `.Call` symbol |
 |---|---|---|
 | `.two_block_rNormal_reg_cpp` | `two_block_rNormal_reg_v2_cpp_export` | `two_block_rNormal_reg_cpp_export` |
 | `.two_block_block1_prior_with_tau2_cpp` | `two_block_block1_prior_with_tau2_cpp_export` | `two_block_groups_prior_with_tau2_cpp_export` |
@@ -25,13 +25,13 @@ Argument order is unchanged. Argument names `prior_list_block1`,
 `.two_block_rNormal_reg_cpp` must call
 `_glmbayesCore_two_block_rNormal_reg_cpp_export`. The `_v2` suffix was
 dropped because glmbayesCore has no other `two_block_rNormal_reg`. Do not
-copy lmebayesCore's generated `two_block_rNormal_reg_cpp_export`: that symbol
+copy the development fork's generated `two_block_rNormal_reg_cpp_export`: that symbol
 there is the removed v1 driver and takes `prior_list_block2`. The
 glmbayesCore symbol of the same name takes `pfamily_list`.
 
 ## Keep, and change only the package prefix
 
-| lmebayesCore R wrapper | `.Call` symbol in both packages |
+| Development-fork R wrapper | `.Call` symbol in both packages |
 |---|---|
 | `.two_block_build_mu_all_cpp` | `two_block_build_mu_all_cpp_export` |
 | `.two_block_batch_fixef_chain_cpp` | `two_block_batch_fixef_chain_cpp_export` |
@@ -51,12 +51,12 @@ glmbayesCore symbol of the same name takes `pfamily_list`.
 
 ## Do not copy these call sites
 
-These symbols were removed from glmbayesCore. They remain in lmebayesCore.
+These symbols were removed from glmbayesCore. They remain in the development fork.
 The R functions that called them have no caller on the current sweep path.
 
-| lmebayesCore R wrapper | `.Call` symbol | Note |
+| Development-fork R wrapper | `.Call` symbol | Note |
 |---|---|---|
-| generated v1 `two_block_rNormal_reg_cpp_export` | same spelling, different function | lmebayesCore's unsuffixed export is the v1 driver (`prior_list_block2`). glmbayesCore reused that spelling for the pfamily driver. Copy `.two_block_rNormal_reg_cpp`, not the generated v1 wrapper. |
+| generated v1 `two_block_rNormal_reg_cpp_export` | same spelling, different function | The development fork's unsuffixed export is the v1 driver (`prior_list_block2`). glmbayesCore reused that spelling for the pfamily driver. Copy `.two_block_rNormal_reg_cpp`, not the generated v1 wrapper. |
 | `.two_block_rNormal_reg_staged_cpp` | `two_block_rNormal_reg_staged_cpp_export` | Staged driver was not ported. |
 | generated `two_block_rNormal_reg_v5_cpp_export` | `two_block_rNormal_reg_v5_cpp_export` | v5 sweep-outer driver. v3 and v4 were never exported. |
 | `.two_block_block1_one_chain_v2_cpp` | `two_block_block1_one_chain_v2_cpp_export` | Unused groups-update shape. |

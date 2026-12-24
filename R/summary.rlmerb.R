@@ -87,7 +87,7 @@
 #'     the known variances. The prior overview compares them with the
 #'     \code{lmer} estimate. A \code{Residual} row for the observation
 #'     variance \eqn{\sigma^2}{sigma^2} is appended when it is pooled.
-#'     Estimated between-group variances stay in \pkg{lmebayesCore}.}
+#'     Estimated between-group variances are not supported yet.}
 #'   \item{sigma2_group_overview}{Per-group \eqn{\sigma^2}{sigma^2} table when
 #'     the measurement dispersion is per-group, otherwise \code{NULL}.}
 #'   \item{groupef_overview}{Distribution of the Block~1 posterior modes

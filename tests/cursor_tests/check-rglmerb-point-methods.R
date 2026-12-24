@@ -72,7 +72,7 @@ stopifnot(all(is.finite(unlist(fit_p$popef.mode))))
 stopifnot(all(is.finite(unlist(fit_p$groupef.mode))))
 stopifnot(isTRUE(fit_p$icm_info$converged))
 
-## Estimated variance stays in lmebayesCore on the point path.
+## Estimated variance is not supported yet on the point path.
 pf_est <- pf_p
 pf_est[[1L]] <- dIndependent_Normal_Gamma(
   mu = 0,
@@ -94,7 +94,7 @@ rejected <- tryCatch(
   error = function(e) e
 )
 stopifnot(inherits(rejected, "error"))
-stopifnot(grepl("lmebayesCore", conditionMessage(rejected), fixed = TRUE))
+stopifnot(grepl("not supported yet", conditionMessage(rejected), fixed = TRUE))
 
 ## summary() on a simulated known-variance fit.
 fit_sim <- rglmerb(

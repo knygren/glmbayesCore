@@ -53,7 +53,7 @@
 #'   \item{\code{pfamily_list}}{The population-level prior, one component per
 #'     random-effect coefficient, declaring whether each between-group
 #'     variance \eqn{\tau^2_k} is known (\code{dNormal}). Estimated
-#'     between-group variances stay in \pkg{lmebayesCore}.}
+#'     between-group variances are not supported yet.}
 #'   \item{\code{dispprior_list}}{Only meaningful for \code{gaussian()},
 #'     where it gives the residual variance. \code{poisson()} and
 #'     \code{binomial()} have no free dispersion parameter, so it must be
@@ -375,7 +375,7 @@ rglmerb <- function(
   if (isTRUE(prior$any_non_normal)) {
     stop(
       "rglmerb(): all population components must be dNormal(); ",
-      "estimated between-group variances stay in lmebayesCore.",
+      "estimated between-group variances are not supported yet.",
       call. = FALSE
     )
   }

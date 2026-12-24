@@ -31,8 +31,8 @@ for fixed \eqn{\sigma^2} (scalar or per-group vector), or a
 \code{\link[glmbayesCore]{dGamma}()} pfamily (pooled ING). A bare
 positive numeric scalar/vector is also accepted (treated as fixed
 dispersion). A named list of \code{dGamma()} pfamilies (per-group ING,
-from \code{\link{dGamma_list}()}) is rejected with an error; that
-sampler stays in \pkg{lmebayesCore}.}
+from \code{\link{dGamma_list}()}) is rejected with an error: no
+convergence bound is available for its sampler yet.}
 
 \item{offset, weights}{Observation offset and prior weights, as in
 \code{\link{rLMMNormal_reg}} (\code{offset = NULL}, \code{weights = 1}).

@@ -21,41 +21,29 @@ are the user-facing packages built on top of it.
 **glmbayes** and the mixed-model layer used by **lmebayes** when the
 between-group variances are known: design and prior setup, the two-block
 Gibbs drivers `rlmerb()` and `rglmerb()`, and their engines. Estimated
-between-group variances are still developed in the temporary
-[lmebayesCore](https://github.com/knygren/lmebayesCore) package and will move
-here once they are stable.
+between-group variances are not supported yet; they will be added once their
+convergence theory is in place.
 
 ---
 
 ## Installation
 
-**GitHub / R-Universe** (recommended for developers):
+From CRAN:
 
 ```r
-install.packages("glmbayesCore",
-                 repos = c("https://cloud.r-project.org",
-                           "https://knygren.r-universe.dev"))
+install.packages("glmbayesCore")
 ```
 
 **From source** (required for OpenCL GPU support):
 
 ```r
-install.packages("glmbayesCore", type = "source",
-                 repos = "https://knygren.r-universe.dev")
+install.packages("glmbayesCore", type = "source")
 ```
 
 OpenCL requires a source install of **glmbayesCore** with GPU-capable drivers; see
-[Core 11 — GPU acceleration using OpenCL](https://knygren.r-universe.dev/articles/glmbayesCore/Core-11.html)
-and [Core 08](https://knygren.r-universe.dev/articles/glmbayesCore/Core-08.html)
-in [Vignettes](#vignettes) below.
-
-**Dependencies that must be installed first:**
-
-```r
-install.packages(c("Rcpp", "RcppArmadillo", "RcppParallel", "MASS", "Rdpack"))
-install.packages(c("opencltools", "nmathopencl"),
-                 repos = "https://knygren.r-universe.dev")
-```
+Core 11 (GPU acceleration using OpenCL) and Core 08 in [Vignettes](#vignettes)
+below. The dependencies, including **opencltools** and **nmathopencl**, are on
+CRAN and are installed automatically.
 
 ---
 
@@ -85,8 +73,7 @@ install.packages(c("opencltools", "nmathopencl"),
 diagnostics, and the S3 methods that mirror base R's `lm()` / `glm()`.
 **lmebayes** (in development) adds the formula interface for linear and
 generalized linear mixed models (`lmerb()`, `glmerb()`). Both import
-**glmbayesCore**. **lmebayesCore** holds the remaining mixed-model work,
-estimated between-group variances, until it moves here.
+**glmbayesCore**.
 
 ---
 
@@ -99,14 +86,14 @@ numbers. Subsections use the `Core-NN-S0M` pattern, as in
 **glmbayes** `Chapter-02-S0M`. Appendix-style **`Chapter-A*`** names belong
 to **glmbayes** only.
 
-After installing from [R-Universe](https://knygren.r-universe.dev/glmbayesCore), use the
-links below or in R: `vignette("Core-01", package = "glmbayesCore")`,
+After installing, open a vignette in R with
+`vignette("Core-01", package = "glmbayesCore")`, or list them all with
 `browseVignettes("glmbayesCore")`.
 
 ### Part 1: Orientation
 
 - **Core 01 — Overview of the glmbayesCore package**  
-  https://knygren.r-universe.dev/articles/glmbayesCore/Core-01.html
+  `vignette("Core-01", package = "glmbayesCore")`
 
 ### Part 2: Estimation and accept–reject sampling
 
@@ -114,22 +101,22 @@ How the iid samplers draw from each posterior, and how `Prior_Setup()`
 calibrates the priors they use.
 
 - **Core 02 — Overview of Estimation Procedures**  
-  https://knygren.r-universe.dev/articles/glmbayesCore/Core-02.html
+  `vignette("Core-02", package = "glmbayesCore")`
 
 - **Core 03 — Simulation Methods - Likelihood Subgradient Densities**  
-  https://knygren.r-universe.dev/articles/glmbayesCore/Core-03.html
+  `vignette("Core-03", package = "glmbayesCore")`
 
 - **Core 04 — Accept–Reject Sampling for Dispersion in Gamma Regression**  
-  https://knygren.r-universe.dev/articles/glmbayesCore/Core-04.html
+  `vignette("Core-04", package = "glmbayesCore")`
 
 - **Core 05 — Accept–Reject Sampling for gaussian Regression models with independent normal-gamma priors**  
-  https://knygren.r-universe.dev/articles/glmbayesCore/Core-05.html
+  `vignette("Core-05", package = "glmbayesCore")`
 
 - **Core 09 — Implementation Companion for Independent Normal-Gamma**  
-  https://knygren.r-universe.dev/articles/glmbayesCore/Core-09.html
+  `vignette("Core-09", package = "glmbayesCore")`
 
 - **Core 10 — Technical Derivations for Priors Returned by `Prior_Setup()`**  
-  https://knygren.r-universe.dev/articles/glmbayesCore/Core-10.html
+  `vignette("Core-10", package = "glmbayesCore")`
 
 ### Part 3: Envelopes, parallel CPU, and OpenCL
 
@@ -137,16 +124,16 @@ How envelopes are built and how that work is spread across CPU threads or a
 GPU.
 
 - **Core 06 — Overview of Envelope Related Functions**  
-  https://knygren.r-universe.dev/articles/glmbayesCore/Core-06.html
+  `vignette("Core-06", package = "glmbayesCore")`
 
 - **Core 07 — Parallel Sampling Implementation using RcppParallel**  
-  https://knygren.r-universe.dev/articles/glmbayesCore/Core-07.html
+  `vignette("Core-07", package = "glmbayesCore")`
 
 - **Core 08 — Accelerated EnvelopeBuild Implementation using OpenCL**  
-  https://knygren.r-universe.dev/articles/glmbayesCore/Core-08.html
+  `vignette("Core-08", package = "glmbayesCore")`
 
 - **Core 11 — Large models: GPU acceleration using OpenCL (backend installation)**  
-  https://knygren.r-universe.dev/articles/glmbayesCore/Core-11.html
+  `vignette("Core-11", package = "glmbayesCore")`
 
 ### Part 4: Mixed-model design and priors (enabling lmerb)
 
@@ -155,68 +142,68 @@ identifiability, two-block prior calibration, and conversion to `pfamily`
 objects. The user-level tutorials are **glmbayes** Chapters 17 and 18.
 
 - **Core 20 — Mixed-model design and priors in glmbayesCore: overview**  
-  https://knygren.r-universe.dev/articles/glmbayesCore/Core-20.html
+  `vignette("Core-20", package = "glmbayesCore")`
 
   - **Core 20-S01 — Model setup and identifiability** (`model_setup()`, `check_identifiability()`)  
-    https://knygren.r-universe.dev/articles/glmbayesCore/Core-20-S01.html
+    `vignette("Core-20-S01", package = "glmbayesCore")`
 
   - **Core 20-S02 — Calibrating mixed-model priors** (`Prior_Setup_GLMM()`)  
-    https://knygren.r-universe.dev/articles/glmbayesCore/Core-20-S02.html
+    `vignette("Core-20-S02", package = "glmbayesCore")`
 
   - **Core 20-S03 — From calibrated priors to pfamily objects** (`pfamily_list()`, `dGamma_list()`)  
-    https://knygren.r-universe.dev/articles/glmbayesCore/Core-20-S03.html
+    `vignette("Core-20-S03", package = "glmbayesCore")`
 
   - **Core 20-S04 — Row-group priors and samplers** (`Prior_SetupGroup()`, `normalize_group()`, `rNormal_reg_group()`, `rNormalGLM_reg_group()`)  
-    https://knygren.r-universe.dev/articles/glmbayesCore/Core-20-S04.html
+    `vignette("Core-20-S04", package = "glmbayesCore")`
 
 ### Part 5: Two-block Gibbs samplers
 
 The engines behind `lmerb()` / `glmerb()` in **lmebayes**. Each model class
 has a theory vignette and an implementation companion. Numbers **Core 25–31**
-are reserved for this Part. Estimated between-group variances are still
-developed in [lmebayesCore](https://github.com/knygren/lmebayesCore).
+are reserved for this Part. Estimated between-group variances are not
+supported yet.
 
 **Shared infrastructure**
 
 - **Core 25 — Two-block Gibbs helpers (R)**  
-  https://knygren.r-universe.dev/articles/glmbayesCore/Core-25.html
+  `vignette("Core-25", package = "glmbayesCore")`
 
 - **Core 26 — Two-block Gibbs engine (C++)**  
-  https://knygren.r-universe.dev/articles/glmbayesCore/Core-26.html
+  `vignette("Core-26", package = "glmbayesCore")`
 
 **Gaussian mixed models with known variance components (`rlmerb()`)**
 
 - **Core 27 — Total-variation bounds for Gaussian two-block Gibbs samplers (Nygren 2020)**  
-  https://knygren.r-universe.dev/articles/glmbayesCore/Core-27.html
+  `vignette("Core-27", package = "glmbayesCore")`
 
 - **Core 28 — Implementation companion for `rlmerb()`: overview, model and routes**  
-  https://knygren.r-universe.dev/articles/glmbayesCore/Core-28.html
+  `vignette("Core-28", package = "glmbayesCore")`
 
   - **Core 28-S01 — The exact iid route** (`sim_method = "DEFAULT"`)  
-    https://knygren.r-universe.dev/articles/glmbayesCore/Core-28-S01.html
+    `vignette("Core-28-S01", package = "glmbayesCore")`
 
   - **Core 28-S02 — The two-block route and `m_convergence`** (`two_block_rate()`, `two_block_l_for_tv()`, pilot planning)  
-    https://knygren.r-universe.dev/articles/glmbayesCore/Core-28-S02.html
+    `vignette("Core-28-S02", package = "glmbayesCore")`
 
   - **Core 28-S03 — Sweep history and convergence plots** (`plot_mean_convergence()`, `plot_var_convergence()`; also for `rglmerb()` fits)  
-    https://knygren.r-universe.dev/articles/glmbayesCore/Core-28-S03.html
+    `vignette("Core-28-S03", package = "glmbayesCore")`
 
 **Log-concave group likelihoods (`rglmerb()`)**
 
 - **Core 29 — Convergence bounds for two-block Gibbs samplers with log-concave group likelihoods**  
-  https://knygren.r-universe.dev/articles/glmbayesCore/Core-29.html
+  `vignette("Core-29", package = "glmbayesCore")`
 
   - **Core 29-S01 — Supporting lemmas and proofs** (Appendix A, with proof lineage and the external results used)  
-    https://knygren.r-universe.dev/articles/glmbayesCore/Core-29-S01.html
+    `vignette("Core-29-S01", package = "glmbayesCore")`
 
   - **Core 29-S02 — Starting values at the ICM point** (Appendix F: joint mode, a priori offsets, Monte Carlo certificate, Newton step)  
-    https://knygren.r-universe.dev/articles/glmbayesCore/Core-29-S02.html
+    `vignette("Core-29-S02", package = "glmbayesCore")`
 
   - **Core 29-S03 — Assumptions for common GLM families** (Appendix E: logit, probit, cloglog, Poisson, Gamma)  
-    https://knygren.r-universe.dev/articles/glmbayesCore/Core-29-S03.html
+    `vignette("Core-29-S03", package = "glmbayesCore")`
 
 - **Core 30 — Implementation companion for `rglmerb()`: ridge weight, certified run length and importance weights**  
-  https://knygren.r-universe.dev/articles/glmbayesCore/Core-30.html
+  `vignette("Core-30", package = "glmbayesCore")`
 
 - **Core 31 — Piecewise-quadratic approximation of group likelihoods** *(reserved)*
 
@@ -288,8 +275,7 @@ Documented in vignette Part 5 (Core 25 to Core 30).
 | Diagnostics | `plot_mean_convergence()`, `plot_var_convergence()`, `print_groupef()` |
 
 Estimated between-group variances (`dIndependent_Normal_Gamma` population
-components) are not accepted by these engines; they remain in
-**lmebayesCore**.
+components) are not accepted by these engines yet.
 
 ### Typical workflows
 
@@ -311,7 +297,7 @@ For a Gaussian mixed model, use `rlmerb()` with `dispprior_list` for the
 observation variance: a fixed value (one, or one per group) or a pooled
 `dGamma()` prior. A separate random variance per group (`dGamma_list(ps)`)
 is not accepted by the samplers in this package, because no convergence
-bound is available for that sampler yet; it remains in **lmebayesCore**.
+bound is available for that sampler yet.
 
 ---
 
@@ -434,7 +420,7 @@ rglmerb(n, design, pfamily_list, family, rwt, tv_tol, ...)
 
 Each stored draw is the final state of one independent chain, so the draws
 are analysed as an iid sample. Estimated between-group variances are rejected
-by these drivers and remain in **lmebayesCore**.
+by these drivers.
 
 ---
 
@@ -551,11 +537,11 @@ A complete bibliography is in `inst/REFERENCES.bib`.
 
 ## Future plans
 
-- **Reintegrate estimated between-group variances from lmebayesCore:**
+- **Estimated between-group variances:**
   The setup layer and the known-variance engines (`rlmerb()`, `rglmerb()`)
-  are now in **glmbayesCore**, and **lmebayes** imports this package. Next,
-  merge the estimated-variance (independent Normal–Gamma population) engines
-  once their theory is in place, and retire **lmebayesCore**.
+  are in **glmbayesCore**, and **lmebayes** imports this package. Next,
+  add the estimated-variance (independent Normal–Gamma population) engines
+  once their convergence theory is in place.
 - **Sweep-outer drivers and `sweep_history` on all two-block paths:**
   Mixed-model sampling should use a **sweep-outer** loop (all chains
   complete inner sweep `m`, then `m+1`, …) on every route, for consistency
@@ -563,7 +549,7 @@ A complete bibliography is in `inst/REFERENCES.bib`.
   **`sweep_history`** (class `two_block_sweep_history`) so `print()` and
   `plot_mean_convergence()` / `plot_var_convergence()` can diagnose inner-Gibbs convergence.
   Sweep-outer R drivers and ING pilot/main paths already capture history in
-  the **lmebayesCore** fork; gaps remain on some Gaussian fixed-τ² / fixed-σ²
+  the development code; gaps remain on some Gaussian fixed-τ² / fixed-σ²
   routes that still use a chain-outer C++ driver without per-sweep
   cross-chain stats.
 - **C++ inner-chain loops and within-block parallel sampling:** Per-sweep

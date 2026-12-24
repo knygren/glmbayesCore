@@ -280,8 +280,8 @@ not groups).  See \code{group.dispersion.pwt}.}
 \code{0.01}, or \code{NULL} to disable.  Gaussian models with per-group
 \code{dispformula} only: target percentage of posterior \code{beta_j}
 draws allowed to fall outside the per-group Mahalanobis/log-concavity
-ellipsoid derived in Section 16.6 of the estimated-variance notes in the
-\pkg{lmebayesCore} sources (\file{BLOCK_GIBBS_ERGODICITY_ING.md}).
+ellipsoid derived in Section 16.6 of the estimated-variance development notes
+(\file{BLOCK_GIBBS_ERGODICITY_ING.md}).
 This is a different quantity from \code{group.dispersion.pwt}: \code{group.dispersion.pwt}
 is the Gamma prior \emph{weight} (an input to the prior), while
 \code{group.alpha_target} is a target \emph{violation rate} (an
@@ -460,7 +460,7 @@ plug-in; see \code{pop.dispersion.ref}).}
 \item{\code{pop.ing_prior}}{Named per-component list of the prospective
 \code{dIndependent_Normal_Gamma} calibration: Gamma precision-prior
 \code{shape} \eqn{= (n_0 + 1 + p_k)/2} and \code{rate}
-\eqn{= \hat\tau^2_k (n_0 + p_k - 1)/2} (the lmebayesCore default
+\eqn{= \hat\tau^2_k (n_0 + p_k - 1)/2} (the default
 calibration with \eqn{n_0 =} \code{pop.dispersion.nprior}; since
 \code{rate} \eqn{= \hat\tau^2_k (\code{shape} - 1)}, the implied
 inverse-Gamma prior on \eqn{\tau^2_k} has mean exactly

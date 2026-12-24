@@ -176,7 +176,7 @@ rlmerb_point <- function(
   if (isTRUE(prior$any_non_normal)) {
     stop(
       "rlmerb(): all population components must be dNormal(); ",
-      "estimated between-group variances stay in lmebayesCore.",
+      "estimated between-group variances are not supported yet.",
       call. = FALSE
     )
   }

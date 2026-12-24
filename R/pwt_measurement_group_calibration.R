@@ -34,7 +34,7 @@
 #'
 #' For each group level, simulates the (\code{pwt_measurement}-invariant, per
 #' Section 9.3 of \file{omega-ing-marginal-multivariate-t.md} in the
-#' \pkg{lmebayesCore} sources)
+#' development notes)
 #' distribution of \eqn{q_j = (\beta_j-\hat\beta_j^{\mathrm{OLS}})' D_j'D_j
 #' (\beta_j-\hat\beta_j^{\mathrm{OLS}})} under the noncentral Gaussian full
 #' conditional at \code{ing_prior_measurement_group}'s (pass-1)

@@ -1,9 +1,8 @@
 # Prior pack, route arguments, and ICM printing for rlmerb().
-# Copied from lmebayesCore; the originals stay there for rglmerb().
+# Copied from the development code.
 
 ## Internal helpers for matrix-level mixed-model samplers (rlmerb / rglmerb).
-## Called by rlmerb(). lmerb() in lmebayes still reaches the lmebayesCore
-## copies of the dispersion helpers with :::.
+## Called by rlmerb().
 
 #' Resolve \code{offset}/\code{weights} for \code{rlmerb}/\code{rglmerb}.
 #'

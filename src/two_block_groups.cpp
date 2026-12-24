@@ -2,7 +2,7 @@
 // Block 1 batch helpers for rGLMM_sweep (R-oracle semantics).
 // Migrated incrementally from the R driver in R/two_block_batch_gibbs.R.
 //
-// R .Call names for these helpers no longer match lmebayesCore.
+// R .Call names for these helpers were renamed from the development fork.
 // See inst/TWO_BLOCK_CPP_CALLS.md. Argument name block1_prior is unchanged.
 
 #include "simfuncs.h"

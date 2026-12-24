@@ -86,8 +86,8 @@ For Gaussian models with a separate measurement variance per group
 (`dispformula = ~ group`), `dGamma_list(ps)` builds one `dGamma()` prior per
 group. The samplers in glmbayesCore and lmebayes do not accept that list:
 drawing a separate \(\sigma^2_j\) per group needs a two-block Gibbs sampler
-for which no convergence bound is available yet, and that sampler remains in
-lmebayesCore. With `dispformula = ~ group` they accept fixed per-group
+for which no convergence bound is available yet, so it is not supported.
+With `dispformula = ~ group` they accept fixed per-group
 variances instead.
 
 The two-block helpers `lmerb()` calls (`rGLMM_sweep()`, the rate and pilot
@@ -99,7 +99,7 @@ update and independent-block envelopes in
 (`rLMMNormal_reg()`, `rLMMindepNormalGamma_reg()`, `rLMMNormal_joint_iid()`,
 `rGLMM_reg_known_vcov()`), are in this package, and they require every
 population component to be `dNormal()`. Estimated between-group variances
-stay in **lmebayesCore**. Core 27 to Core 30 give the theory and the
+are not supported yet. Core 27 to Core 30 give the theory and the
 implementation of the two samplers.
 
 ## 2. The two-block structure
@@ -170,7 +170,7 @@ Prior_Setup_GLMM()                                            [S02]
 pfamily_list(<Prior_Setup_GLMM>)                              [S03]
  └─ dNormal() / dIndependent_Normal_Gamma()   one per RE coefficient
     Mixed-model samplers in this package require dNormal().
-    Estimated between-group variances stay in lmebayesCore.
+    Estimated between-group variances are not supported yet.
 dGamma_list(<Prior_Setup_GLMM>)                               [S03]
  └─ dGamma()                                  one per group
 
@@ -211,8 +211,8 @@ rNormal_reg_group() / rNormalGLM_reg_group()                  [S04]
 
 ## 6. Naming conventions for helpers
 
-Most Part 4 code moved here from **lmebayesCore**, and the helper names
-still show where it came from. Four patterns help when reading the source:
+Most Part 4 code was first developed in a separate development fork, and
+the helper names still show where it came from. Four patterns help when reading the source:
 
 | Pattern | Meaning |
 |---------|---------|

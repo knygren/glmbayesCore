@@ -65,15 +65,14 @@
 #'   \item{\code{pfamily_list}}{The prior on the population level, one
 #'     component per random-effect coefficient. Every component must be
 #'     \code{dNormal}, which treats the between-group variance
-#'     \eqn{\tau^2_k} as known. Estimated between-group variances stay in
-#'     \pkg{lmebayesCore}.}
+#'     \eqn{\tau^2_k} as known. Estimated between-group variances are not
+#'     supported yet.}
 #'   \item{\code{dispprior_list}}{The prior on the residual variance
 #'     \eqn{\sigma^2}: a fixed value (scalar, or one per group) or a single
 #'     \code{\link[glmbayesCore]{dGamma}()} to estimate one pooled
 #'     \eqn{\sigma^2}. A separate random \eqn{\sigma^2_j} per group (a
 #'     \code{\link{dGamma_list}()} prior) is not supported here: no
-#'     convergence bound is available for its sampler yet, and that sampler
-#'     stays in \pkg{lmebayesCore}.}
+#'     convergence bound is available for its sampler yet.}
 #' }
 #'
 #' Both priors are normally produced from one
@@ -162,8 +161,8 @@
 #'   \code{\link[glmbayesCore]{dGamma}()} pfamily (pooled ING). A bare
 #'   positive numeric scalar/vector is also accepted (treated as fixed
 #'   dispersion). A named list of \code{dGamma()} pfamilies (per-group ING,
-#'   from \code{\link{dGamma_list}()}) is rejected with an error; that
-#'   sampler stays in \pkg{lmebayesCore}.
+#'   from \code{\link{dGamma_list}()}) is rejected with an error: no
+#'   convergence bound is available for its sampler yet.
 #' @param offset,weights Observation offset and prior weights, as in
 #'   \code{\link{rLMMNormal_reg}} (\code{offset = NULL}, \code{weights = 1}).
 #'   When omitted, inherit \code{design$offset} / \code{design$weights} from
@@ -180,8 +179,7 @@
 #'   \code{dNormal}) runs without a pilot.
 #' @param mode_gap_max Pilot inner-sweep calibration (default \code{1.0}).
 #'   Currently unused by \code{rlmerb()}, for the same reason; it applied
-#'   to the per-group \code{dGamma_list()} route, which stays in
-#'   \pkg{lmebayesCore}.
+#'   to the per-group \code{dGamma_list()} route, which is not supported.
 #' @param progbar Logical. Show a text progress bar during sampling.
 #'   Default \code{TRUE}. Ignored when \code{simulate = FALSE}.
 #' @param verbose Logical. Print the reference-vs-ICM table and the convergence
@@ -204,7 +202,7 @@
 #'   dispersion with all \code{dNormal} population priors uses the
 #'   independent marginal sampler and ignores \code{sim_method}.
 #'   Every population component must be \code{dNormal}. Estimated
-#'   between-group variances stay in \pkg{lmebayesCore}.
+#'   between-group variances are not supported yet.
 #'   Ignored when \code{simulate = FALSE}.
 #' @param simulate Logical (default \code{TRUE}). When \code{TRUE}, draw
 #'   posterior samples. When \code{FALSE}, return point estimates only via
@@ -366,7 +364,7 @@ rlmerb <- function(
   if (isTRUE(prior$any_non_normal)) {
     stop(
       "rlmerb(): all population components must be dNormal(); ",
-      "estimated between-group variances stay in lmebayesCore.",
+      "estimated between-group variances are not supported yet.",
       call. = FALSE
     )
   }

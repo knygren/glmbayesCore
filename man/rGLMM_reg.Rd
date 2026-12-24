@@ -67,8 +67,8 @@ one per column of \code{D}.}
 \item{pfamily_list}{Named list of population \code{pfamily} objects. Every
 component must be \code{dNormal}. The fixed \code{dispersion}
 \eqn{\tau^2_k} of each component is assembled into the diagonal group
-random-effect prior precision. Estimated between-group variances stay
-in \pkg{lmebayesCore}.}
+random-effect prior precision. Estimated between-group variances are
+not supported yet.}
 
 \item{dispprior_list}{Observation-dispersion prior container:
 \code{dispersion} (required for \code{gaussian()}), optional \code{ddef}.
@@ -267,7 +267,7 @@ Callers never name a route. Given a non-Gaussian \code{family}, every
 population component must be \code{dNormal}, so the between-group
 variances \eqn{\tau^2_k} are known. The engine is
 \code{rGLMM_reg_known_vcov}. A component that is not \code{dNormal} is
-rejected. Estimated between-group variances stay in \pkg{lmebayesCore}.
+rejected. Estimated between-group variances are not supported yet.
 A \code{gaussian()} family is handled by the \code{\link{rLMM_reg}}
 engines instead.
 

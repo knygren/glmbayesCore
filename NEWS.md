@@ -1,3 +1,12 @@
+# glmbayesCore 0.7.0 (development version)
+
+* Version incremented after 0.6.0 was submitted to CRAN (December 2026),
+  so further changes do not reuse a submitted version number.
+* `rglmerb()`: the automatic top-up now shows a progress bar whenever the
+  main stage does (`progbar = TRUE` or `verbose = TRUE`). Previously it
+  followed `progbar` alone, so a run with `progbar = FALSE` and the default
+  `verbose = TRUE` showed a bar for the main stage but none for the top-up.
+
 # glmbayesCore 0.6.0
 
 This release adds Bayesian linear and generalized linear mixed models to
@@ -119,7 +128,7 @@ glmbayesCore. It covers all changes since the CRAN release 0.5.4.
   `-DRCPP_PARALLEL_USE_TBB=1` in `configure.win`). This fixes undefined
   reference errors to `tbb::detail::r1::wait_on_address` /
   `notify_by_address_one` seen on current Windows toolchains
-  (win-builder / R-universe).
+  (win-builder).
 
 * Cap RcppParallel to 2 threads in the `pfamily`, `Prior_Setup`, and
   `simfuncs` examples (`\dontshow{setThreadOptions(numThreads = 2)}`)

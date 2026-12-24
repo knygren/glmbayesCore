@@ -1,6 +1,5 @@
 ## Per-group random residual dispersion (a dGamma_list() prior) has no
-## convergence bound yet, so glmbayesCore's samplers reject it; the sampler
-## stays in lmebayesCore.
+## convergence bound yet, so glmbayesCore's samplers reject it.
 
 test_that("route key rejects per-group dGamma_list() dispersion", {
   expect_error(
@@ -8,7 +7,7 @@ test_that("route key rejects per-group dGamma_list() dispersion", {
       family = stats::gaussian(), disp_mode = "gamma_list",
       any_non_normal = FALSE
     ),
-    "lmebayesCore"
+    "not supported in glmbayesCore"
   )
   expect_identical(
     glmbayesCore:::.lmebayes_reg_route_key(

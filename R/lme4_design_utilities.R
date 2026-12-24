@@ -1,4 +1,4 @@
-## Mixed-model design extraction (migrated from lmebayesCore; Step 1).
+## Mixed-model design extraction (migrated from the development code; Step 1).
 ## Uses the public APIs of lme4, Matrix, and reformulas only.
 
 #' Check for a single grouping factor in a mixed model formula

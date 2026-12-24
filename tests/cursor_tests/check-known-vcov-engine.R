@@ -66,6 +66,6 @@ rejected <- tryCatch(
   error = function(e) e
 )
 stopifnot(inherits(rejected, "error"))
-stopifnot(grepl("stay in lmebayesCore", conditionMessage(rejected), fixed = TRUE))
+stopifnot(grepl("are not supported yet", conditionMessage(rejected), fixed = TRUE))
 
 cat("known-variance Poisson fit returned draws; estimated variance was rejected\n")

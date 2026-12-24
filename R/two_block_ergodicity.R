@@ -99,7 +99,7 @@
     } else if (length(disp) == J) {
       ## Fixed per-group dispersion vector, already ordered to match
       ## `group_levels` (see .lmebayes_resolve_dispersion_ranef_fixed_vector()
-      ## in lmebayesCore's mixed_rmerb_helpers.R): expand to one weight per
+      ## in the development code's mixed_rmerb_helpers.R): expand to one weight per
       ## observation via the same group->row mapping used everywhere else in
       ## this function (row_idx, aligned to group_levels).
       w <- numeric(l2)
@@ -767,7 +767,7 @@ two_block_rate_from_pfamily_list <- function(x,
 ## Hessian.  For binomial probit / cloglog and Gamma-log the observed weight
 ## differs from it by a term in (y - mu); given y, these pairs use the
 ## observed weights of .two_block_observed_eta_weights(), the same as
-## eta_weight in group_mode_hessian.cpp and the lmebayesCore copy of this
+## eta_weight in group_mode_hessian.cpp and the development copy of this
 ## function.  Option glmbayesCore.mode_weights: "observed" (default),
 ## "fisher" (the earlier weights for every pair) or "compare" (observed,
 ## with the Fisher weights kept in weights_fisher).  Without y the Fisher

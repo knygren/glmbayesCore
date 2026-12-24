@@ -247,8 +247,8 @@
 #'   \code{0.01}, or \code{NULL} to disable.  Gaussian models with per-group
 #'   \code{dispformula} only: target percentage of posterior \code{beta_j}
 #'   draws allowed to fall outside the per-group Mahalanobis/log-concavity
-#'   ellipsoid derived in Section 16.6 of the estimated-variance notes in the
-#'   \pkg{lmebayesCore} sources (\file{BLOCK_GIBBS_ERGODICITY_ING.md}).
+#'   ellipsoid derived in Section 16.6 of the estimated-variance development notes
+#'   (\file{BLOCK_GIBBS_ERGODICITY_ING.md}).
 #'   This is a different quantity from \code{group.dispersion.pwt}: \code{group.dispersion.pwt}
 #'   is the Gamma prior \emph{weight} (an input to the prior), while
 #'   \code{group.alpha_target} is a target \emph{violation rate} (an
@@ -419,7 +419,7 @@
 #'     \item{\code{pop.ing_prior}}{Named per-component list of the prospective
 #'       \code{dIndependent_Normal_Gamma} calibration: Gamma precision-prior
 #'       \code{shape} \eqn{= (n_0 + 1 + p_k)/2} and \code{rate}
-#'       \eqn{= \hat\tau^2_k (n_0 + p_k - 1)/2} (the lmebayesCore default
+#'       \eqn{= \hat\tau^2_k (n_0 + p_k - 1)/2} (the default
 #'       calibration with \eqn{n_0 =} \code{pop.dispersion.nprior}; since
 #'       \code{rate} \eqn{= \hat\tau^2_k (\code{shape} - 1)}, the implied
 #'       inverse-Gamma prior on \eqn{\tau^2_k} has mean exactly
@@ -1146,7 +1146,7 @@ Prior_Setup_GLMM <- function(formula,
 
   ## Prospective dIndependent_Normal_Gamma calibration per component (used
   ## only when pfamily_list(ptypes = "dIndependent_Normal_Gamma") is chosen):
-  ## Gamma precision prior shape/rate from the lmebayesCore default
+  ## Gamma precision prior shape/rate from the default
   ## calibration (compute_gaussian_prior() with k = 1):
   ##   shape_ING = (n0 + 1 + p_k)/2,  b_0 = tau2_k * (n0 + p_k - 1)/2.
   ## Since b_0 = tau2_k * (shape_ING - 1), the implied inverse-Gamma prior on
@@ -1156,7 +1156,7 @@ Prior_Setup_GLMM <- function(formula,
   ## prior_list[[k]]$dispersion (classical Psi is in pop.dispersion.ref).
   ##
   ## The tau^2 truncation window (disp_lower / disp_upper) uses the
-  ## *limiting posterior* of lmebayesCore Chapter A12, Theorem 2 -- the
+  ## *limiting posterior* of Chapter A12, Theorem 2 (development notes) -- the
   ## weak-prior (n0 -> 0) limit of the Block 2 posterior Gamma:
   ##   a_inf = (J + 1)/2,  b_inf = tau2_k * (J - 1)/2
   ## (so b_inf/(a_inf - 1) = tau2_k: mean-matched, like the prior).  The

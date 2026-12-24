@@ -36,7 +36,7 @@ Engine documentation here uses **`Core-NN`** topics grouped into five Parts
 |---------|------|
 | **glmbayesCore** | C++/OpenCL samplers, `pfamily`, `Prior_Setup()`, `rglmb()` / `rlmb()`, envelope pipeline |
 | **glmbayes** | User-facing GLM/LM Bayesian fits, S3 methods, tutorials (Chapters 00–18, appendices A01–A12) |
-| **lmebayes** *(dev)* | Mixed models: `lmerb()` / `glmerb()`. Setup in **glmbayesCore** (Part 4, Core-20). Matrix drivers `rlmerb()` / `rglmerb()`, engines, two-block helpers and C++ in Part 5 (Core-25 to Core-30). Estimated between-group variances are still developed in **lmebayesCore** |
+| **lmebayes** *(dev)* | Mixed models: `lmerb()` / `glmerb()`. Setup in **glmbayesCore** (Part 4, Core-20). Matrix drivers `rlmerb()` / `rglmerb()`, engines, two-block helpers and C++ in Part 5 (Core-25 to Core-30). Estimated between-group variances are not supported yet. |
 
 ## Primary R entry points
 

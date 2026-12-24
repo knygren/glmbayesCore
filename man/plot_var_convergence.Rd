@@ -119,13 +119,13 @@ instead plots the estimated random-effects \emph{precision}
 every ING (\code{dIndependent_Normal_Gamma}) Block~2 component --
 requires \code{hist$disp_table}. glmbayesCore mixed-model fits keep
 every population component \code{dNormal}, so this component is empty
-there. Estimated between-group variances stay in \pkg{lmebayesCore}.
+there. Estimated between-group variances are not supported yet.
 Errors if \code{disp_table} is empty or if \code{whitened = TRUE}
 (only the cross-chain
 \emph{variance} of each component's precision is captured so far, not
 its covariance with other components/fixed effects, so whitening is
 not yet possible; the extension is described in the notes on estimated
-variance components in the \pkg{lmebayesCore} sources). Precision is plotted (not the variance
+variance components in the development notes). Precision is plotted (not the variance
 \eqn{\tau^2_k} itself) because \eqn{E[1/\tau^2_k]} stays well-defined
 under a weak/vague prior where \eqn{E[\tau^2_k]} need not be. This is
 a distinct quantity from the observation-level dispersion estimated by

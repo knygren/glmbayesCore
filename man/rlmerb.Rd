@@ -45,8 +45,8 @@ for fixed \eqn{\sigma^2} (scalar or per-group vector), or a
 \code{\link[glmbayesCore]{dGamma}()} pfamily (pooled ING). A bare
 positive numeric scalar/vector is also accepted (treated as fixed
 dispersion). A named list of \code{dGamma()} pfamilies (per-group ING,
-from \code{\link{dGamma_list}()}) is rejected with an error; that
-sampler stays in \pkg{lmebayesCore}.}
+from \code{\link{dGamma_list}()}) is rejected with an error: no
+convergence bound is available for its sampler yet.}
 
 \item{offset, weights}{Observation offset and prior weights, as in
 \code{\link{rLMMNormal_reg}} (\code{offset = NULL}, \code{weights = 1}).
@@ -77,8 +77,7 @@ pooled \code{dGamma()} residual dispersion, all population components
 
 \item{mode_gap_max}{Pilot inner-sweep calibration (default \code{1.0}).
 Currently unused by \code{rlmerb()}, for the same reason; it applied
-to the per-group \code{dGamma_list()} route, which stays in
-\pkg{lmebayesCore}.}
+to the per-group \code{dGamma_list()} route, which is not supported.}
 
 \item{diag_sweeps}{Diagnostic flag for routes that run a pilot stage.
 When \code{TRUE}, auto-print one combined population chain-mean table per
@@ -96,7 +95,7 @@ burn-in); \code{"TWO_BLOCK_GIBBS"} forces two-block Gibbs sampling
 dispersion with all \code{dNormal} population priors uses the
 independent marginal sampler and ignores \code{sim_method}.
 Every population component must be \code{dNormal}. Estimated
-between-group variances stay in \pkg{lmebayesCore}.
+between-group variances are not supported yet.
 Ignored when \code{simulate = FALSE}.}
 
 \item{simulate}{Logical (default \code{TRUE}). When \code{TRUE}, draw
@@ -244,15 +243,14 @@ the model at all (\code{vignette("Core-20-S01", package = "glmbayesCore")}).}
 \item{\code{pfamily_list}}{The prior on the population level, one
 component per random-effect coefficient. Every component must be
 \code{dNormal}, which treats the between-group variance
-\eqn{\tau^2_k} as known. Estimated between-group variances stay in
-\pkg{lmebayesCore}.}
+\eqn{\tau^2_k} as known. Estimated between-group variances are not
+supported yet.}
 \item{\code{dispprior_list}}{The prior on the residual variance
 \eqn{\sigma^2}: a fixed value (scalar, or one per group) or a single
 \code{\link[glmbayesCore]{dGamma}()} to estimate one pooled
 \eqn{\sigma^2}. A separate random \eqn{\sigma^2_j} per group (a
 \code{\link{dGamma_list}()} prior) is not supported here: no
-convergence bound is available for its sampler yet, and that sampler
-stays in \pkg{lmebayesCore}.}
+convergence bound is available for its sampler yet.}
 }
 
 Both priors are normally produced from one
@@ -330,7 +328,7 @@ which is why it is always computed.
 ## rlmerb() — matrix-level Gaussian LMM sampler on lme4::sleepstudy
 ##
 ## Reaction time versus centered days of sleep deprivation, with a random
-## intercept and slope by Subject.  lmebayesCore requires uncorrelated
+## intercept and slope by Subject.  glmbayesCore requires uncorrelated
 ## random-effect terms, hence the `||` form.  For the formula interface see
 ## lmebayes::lmerb(), which wraps this function.
 

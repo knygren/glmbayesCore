@@ -47,3 +47,4 @@
 ^inst/cl/nmath$
 ^inst/cl/cpp$
 ^_install_test$
+^TODO_before_resubmission\.md$

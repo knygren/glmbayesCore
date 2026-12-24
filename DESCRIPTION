@@ -1,7 +1,7 @@
 Package: glmbayesCore
 Type: Package
 Title: Core C++ Sampling Engine for 'glmbayes'
-Version: 0.6.0
+Version: 0.7.0
 Date: 2026-12-23
 Authors@R: c(
     person("Kjell", "Nygren", role = c("aut", "cre"),

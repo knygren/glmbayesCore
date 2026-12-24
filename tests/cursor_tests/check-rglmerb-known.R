@@ -87,7 +87,7 @@ stopifnot(all(is.finite(unlist(fit_p$popef))))
 stopifnot(identical(fit_p$convergence_info$draw_engine, "rGLMM_sweep_cpp"))
 stopifnot(isTRUE(fit_p$newton), isTRUE(fit_p$gradient))
 
-## Estimated variance stays in lmebayesCore.
+## Estimated variance is not supported yet.
 pf_est <- pf_p
 pf_est[[1L]] <- dIndependent_Normal_Gamma(
   mu = 0,
@@ -109,6 +109,6 @@ rejected <- tryCatch(
   error = function(e) e
 )
 stopifnot(inherits(rejected, "error"))
-stopifnot(grepl("lmebayesCore", conditionMessage(rejected), fixed = TRUE))
+stopifnot(grepl("not supported yet", conditionMessage(rejected), fixed = TRUE))
 
 cat("known-variance rglmerb checks passed\n")

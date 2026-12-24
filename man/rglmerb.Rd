@@ -266,7 +266,7 @@ the rank check. See
 \item{\code{pfamily_list}}{The population-level prior, one component per
 random-effect coefficient, declaring whether each between-group
 variance \eqn{\tau^2_k} is known (\code{dNormal}). Estimated
-between-group variances stay in \pkg{lmebayesCore}.}
+between-group variances are not supported yet.}
 \item{\code{dispprior_list}}{Only meaningful for \code{gaussian()},
 where it gives the residual variance. \code{poisson()} and
 \code{binomial()} have no free dispersion parameter, so it must be

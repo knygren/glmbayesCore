@@ -1,7 +1,7 @@
 ## rlmerb() — matrix-level Gaussian LMM sampler on lme4::sleepstudy
 ##
 ## Reaction time versus centered days of sleep deprivation, with a random
-## intercept and slope by Subject.  lmebayesCore requires uncorrelated
+## intercept and slope by Subject.  glmbayesCore requires uncorrelated
 ## random-effect terms, hence the `||` form.  For the formula interface see
 ## lmebayes::lmerb(), which wraps this function.
 

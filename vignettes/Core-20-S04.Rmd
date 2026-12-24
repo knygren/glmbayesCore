@@ -339,6 +339,6 @@ rNormal_reg_group()                    rNormalGLM_reg_group()
 In `lmerb()` and `glmerb()`, each Gibbs iteration draws Block 1 with these
 row-group samplers. Each group's prior mean comes from the current Block 2
 draw (\(W_{k,j}^\top \gamma_k\) for each coefficient \(k\)), and its prior
-covariance from the current \(\tau^2_k\). The Gibbs engines that build these
-per-sweep priors are in **lmebayesCore**. The per-group draw itself is the
-**glmbayesCore** code shown here.
+covariance from the current \(\tau^2_k\). The two-block Gibbs engines build these
+per-sweep priors (Core 25 and Core 26). The per-group draw itself is the
+code shown here.

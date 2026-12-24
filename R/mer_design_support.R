@@ -1,5 +1,5 @@
 ## Minimal helpers for extract_re_hyper_matrices() (Step 1 MER migration).
-## Full model_setup() helpers remain in lmebayesCore until later steps.
+## Full model_setup() helpers remain in the development code until later steps.
 
 #' @noRd
 .lmebayes_normalize_weights <- function(weights, n, arg = "weights") {

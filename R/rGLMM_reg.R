@@ -18,7 +18,7 @@
 #' population component must be \code{dNormal}, so the between-group
 #' variances \eqn{\tau^2_k} are known. The engine is
 #' \code{rGLMM_reg_known_vcov}. A component that is not \code{dNormal} is
-#' rejected. Estimated between-group variances stay in \pkg{lmebayesCore}.
+#' rejected. Estimated between-group variances are not supported yet.
 #' A \code{gaussian()} family is handled by the \code{\link{rLMM_reg}}
 #' engines instead.
 #'
@@ -76,8 +76,8 @@
 #' @param pfamily_list Named list of population \code{pfamily} objects. Every
 #'   component must be \code{dNormal}. The fixed \code{dispersion}
 #'   \eqn{\tau^2_k} of each component is assembled into the diagonal group
-#'   random-effect prior precision. Estimated between-group variances stay
-#'   in \pkg{lmebayesCore}.
+#'   random-effect prior precision. Estimated between-group variances are
+#'   not supported yet.
 #' @param dispprior_list Observation-dispersion prior container:
 #'   \code{dispersion} (required for \code{gaussian()}), optional \code{ddef}.
 #'   For non-Gaussian families this is often an empty list. The group
@@ -2978,7 +2978,7 @@ rGLMM_reg_known_vcov <- function(
   if (!inp$pf_summary$all_dNormal) {
     stop(
       fn_name, "(): all population components must be dNormal(); ",
-      "estimated between-group variances stay in lmebayesCore.",
+      "estimated between-group variances are not supported yet.",
       call. = FALSE
     )
   }

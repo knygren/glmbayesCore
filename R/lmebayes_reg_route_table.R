@@ -1,6 +1,6 @@
 ## Routing table for the matrix engines rlmerb() and known-variance rglmerb() call.
 ## Estimated between-group variances and per-group random residual dispersion
-## (dGamma_list() priors) stay in lmebayesCore.
+## (dGamma_list() priors) are not supported yet.
 
 #' Stop for per-group random residual dispersion
 #'
@@ -14,8 +14,7 @@
     fn_name, "(): per-group random residual dispersion (a dGamma_list() ",
     "prior, one dGamma() per group) is not supported in glmbayesCore: no ",
     "convergence bound is available for its sampler yet. Use a pooled ",
-    "dGamma(), a fixed scalar, or a fixed per-group vector of dispersions; ",
-    "the per-group dGamma() sampler is available in lmebayesCore.",
+    "dGamma(), a fixed scalar, or a fixed per-group vector of dispersions.",
     call. = FALSE
   )
 }
@@ -27,7 +26,7 @@
   if (isTRUE(any_non_normal)) {
     stop(
       "All population components must be dNormal(); ",
-      "estimated between-group variances stay in lmebayesCore.",
+      "estimated between-group variances are not supported yet.",
       call. = FALSE
     )
   }

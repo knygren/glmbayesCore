@@ -149,8 +149,8 @@ internally from \code{pfamily_list}: the fixed \code{dispersion}
 \eqn{\tau^2_k} of each component, assembled into a diagonal precision
 matrix -- this is \eqn{\Psi^{-1}} in \dQuote{Model and notation} below.
 There is no way to supply a precision inconsistent with
-\code{pfamily_list}. Estimated between-group variances stay in
-\pkg{lmebayesCore}.}
+\code{pfamily_list}. Estimated between-group variances are not
+supported yet.}
 
 \item{dispprior_list}{Observation-dispersion prior:
 \code{list(dispersion = sigma2)} for fixed \eqn{\sigma^2} routes
@@ -168,7 +168,7 @@ shared across groups) or the legacy flat list \code{shape}/\code{rate}
 (a named list of \code{dGamma()} pfamilies from
 \code{\link{dGamma_list}()}, or \code{shape_group}/\code{rate_group}/
 \code{disp_lower_group}/\code{disp_upper_group}) are rejected with an
-error; that sampler stays in \pkg{lmebayesCore}. In every case,
+error: no convergence bound is available for that sampler yet. In every case,
 group-level \code{mu} and \code{Sigma} for the random-effect coefficients
 are \emph{not} read from \code{dispprior_list}: \code{mu} is always
 \eqn{\mathcal{W}_j\gamma} (recomputed every sweep), and \code{Sigma} is
@@ -391,13 +391,12 @@ Supplying a positive scalar (or one value per group) treats it as
 \code{\link[glmbayesCore]{dGamma}()} prior shared by all groups
 \strong{estimates} it. A separate random \eqn{\sigma^2_j} per group (a
 \code{\link{dGamma_list}()} prior) is rejected: no convergence bound is
-available for its sampler yet, and that sampler stays in
-\pkg{lmebayesCore}.
+available for its sampler yet.
 
 \strong{2. Are the between-group variances \eqn{\tau^2_k} known?}
 Every population component must be \code{dNormal}, which treats
 \eqn{\tau^2_k} as known. A component that is not \code{dNormal} is
-rejected. Estimated between-group variances stay in \pkg{lmebayesCore}.
+rejected. Estimated between-group variances are not supported yet.
 
 Residual dispersion then selects the engine:
 \tabular{ll}{
@@ -438,7 +437,7 @@ route.
 \code{\link{rLMMNormal_reg}} and \code{\link{rLMMindepNormalGamma_reg}}
 validate inputs and delegate to the known-variance route. A population
 component that is not \code{dNormal} is rejected. Estimated between-group
-variances stay in \pkg{lmebayesCore}.
+variances are not supported yet.
 }
 
 \examples{

@@ -96,13 +96,12 @@ If this returns `FALSE`, follow
 OpenCL headers, and the ICD loader for your platform, then reinstall
 **opencltools** from source.
 
-Install **nmathopencl** from source when building **glmbayesCore** from source
-(R-Universe hosts current builds):
+Install **nmathopencl** from source when building **glmbayesCore** from source:
 
 ```r
 install.packages(
   c("opencltools", "nmathopencl"),
-  repos = c("https://cloud.r-project.org", "https://knygren.r-universe.dev"),
+  repos = "https://cloud.r-project.org",
   type = "source"
 )
 ```
@@ -124,32 +123,19 @@ With the OpenCL environment confirmed, reinstall **glmbayesCore** from source.
 The package `configure` / `configure.win` script detects OpenCL headers and
 libraries and defines `-DUSE_OPENCL` when appropriate.
 
-Prebuilt **CRAN** / **R-Universe** binaries of **glmbayesCore** are often
+Prebuilt **CRAN** binaries of **glmbayesCore** are often
 **CPU-only**. GPU support requires a **source** install after Step 2.
 
 ### Windows
 
-Install **Rtools** (<https://cran.r-project.org/bin/windows/Rtools/>) and,
-if needed, **devtools**:
-
-```r
-install.packages("devtools")
-```
-
-Then:
+Install **Rtools** (<https://cran.r-project.org/bin/windows/Rtools/>), then:
 
 ```r
 install.packages(
   "glmbayesCore",
-  repos = c("https://cloud.r-project.org", "https://knygren.r-universe.dev"),
+  repos = "https://cloud.r-project.org",
   type = "source"
 )
-```
-
-Or from GitHub:
-
-```r
-devtools::install_github("knygren/glmbayesCore")
 ```
 
 ### Linux / macOS
@@ -157,7 +143,7 @@ devtools::install_github("knygren/glmbayesCore")
 ```r
 install.packages(
   "glmbayesCore",
-  repos = c("https://cloud.r-project.org", "https://knygren.r-universe.dev"),
+  repos = "https://cloud.r-project.org",
   type = "source"
 )
 ```

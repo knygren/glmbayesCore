@@ -29,8 +29,8 @@ and `glmerb()` are in **lmebayes**. The matrix drivers `rlmerb()` and
 `rglmerb()` and the engines they call (`rLMMNormal_reg()`,
 `rLMMindepNormalGamma_reg()`, `rLMMNormal_joint_iid()`,
 `rGLMM_reg_known_vcov()`) are in this package. They require known
-between-group variances; estimated between-group variances stay in
-**lmebayesCore**.
+between-group variances; estimated between-group variances are not
+supported yet.
 
 Block 1 is the within-group update (the group coefficients \(b\) and, when
 it is random, \(\sigma^2\)). Block 2 is the population update (\(\gamma\) and
@@ -124,7 +124,7 @@ components draws independent replicates from the exact normal posterior.
 The per-group residual-dispersion sweep (`.rLMM_ing_one_group_draw()`
 above) is not reached from the exported functions: per-group `dGamma_list()`
 priors are rejected, because no convergence bound is available for that
-sampler yet, and the sampler remains in lmebayesCore.
+sampler yet.
 
 ## 2. The sweep
 
@@ -285,7 +285,7 @@ pilot upper bound.
 
 Pilot planning is `R/two_block_pilot_cost.R` and `R/two_block_pilot_helpers.R`.
 `rglmerb()` uses these as its uncertified fallback schedule (Core 30, Section 5),
-and the estimated-variance engine in **lmebayesCore** calls
+and an estimated-variance engine (under development) calls
 `.two_block_pilot_will_run()`, `.two_block_resolve_pilot_plan()`,
 `.two_block_print_pilot_plan()`, `.two_block_pilot_ub_from_coefficients()`,
 and `.two_block_print_pilot_stage_diagnostics()`.

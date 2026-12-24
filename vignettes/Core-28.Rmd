@@ -134,7 +134,7 @@ have priors and are always sampled; they are what a fit is *for*. The two
 variance quantities may be held at known values or, for \(\sigma^2\), given
 a prior. In this package the between-group variances \(\Psi\) are always
 known: every population component is a `dNormal()` pfamily. Estimated
-between-group variances are still developed in **lmebayesCore**.
+between-group variances are not supported yet.
 
 | \(\Psi\) | \(\sigma^2\) | Posterior | Samplers | Vignette |
 |---|---|---|---|---|
@@ -306,7 +306,7 @@ looks the route up in a table, `REG_ROUTE_TABLE`
 |---|---|---|
 | fixed scalar, or a named per-group vector | `lmm_fixed_known` | `rLMMNormal_reg_known_vcov()` |
 | a pooled `dGamma()` prior | `lmm_gamma_known` | `rLMMindepNormalGamma_reg_known_vcov()` |
-| a per-group list of `dGamma()` priors (`dGamma_list()`) | rejected | stays in lmebayesCore: no convergence bound yet |
+| a per-group list of `dGamma()` priors (`dGamma_list()`) | rejected | not supported: no convergence bound yet |
 | none (non-Gaussian family, through `rglmerb()`) | `glmm_known` | `rGLMM_reg_known_vcov()`; see Core 30 |
 
 `.lmebayes_run_lmm_engine()` performs the lookup and calls the engine. Only

@@ -97,13 +97,12 @@
 #' \code{\link[glmbayesCore]{dGamma}()} prior shared by all groups
 #' \strong{estimates} it. A separate random \eqn{\sigma^2_j} per group (a
 #' \code{\link{dGamma_list}()} prior) is rejected: no convergence bound is
-#' available for its sampler yet, and that sampler stays in
-#' \pkg{lmebayesCore}.
+#' available for its sampler yet.
 #'
 #' \strong{2. Are the between-group variances \eqn{\tau^2_k} known?}
 #' Every population component must be \code{dNormal}, which treats
 #' \eqn{\tau^2_k} as known. A component that is not \code{dNormal} is
-#' rejected. Estimated between-group variances stay in \pkg{lmebayesCore}.
+#' rejected. Estimated between-group variances are not supported yet.
 #'
 #' Residual dispersion then selects the engine:
 #' \tabular{ll}{
@@ -142,7 +141,7 @@
 #' \code{\link{rLMMNormal_reg}} and \code{\link{rLMMindepNormalGamma_reg}}
 #' validate inputs and delegate to the known-variance route. A population
 #' component that is not \code{dNormal} is rejected. Estimated between-group
-#' variances stay in \pkg{lmebayesCore}.
+#' variances are not supported yet.
 #'
 #' @param n Number of stored draws. If \code{length(n) > 1}, the length is used.
 #' @param y Response vector of length \code{l2} (\code{= nrow(D)}).
@@ -173,8 +172,8 @@
 #'   \eqn{\tau^2_k} of each component, assembled into a diagonal precision
 #'   matrix -- this is \eqn{\Psi^{-1}} in \dQuote{Model and notation} below.
 #'   There is no way to supply a precision inconsistent with
-#'   \code{pfamily_list}. Estimated between-group variances stay in
-#'   \pkg{lmebayesCore}.
+#'   \code{pfamily_list}. Estimated between-group variances are not
+#'   supported yet.
 #' @param dispprior_list Observation-dispersion prior:
 #'   \code{list(dispersion = sigma2)} for fixed \eqn{\sigma^2} routes
 #'   (\code{sigma2} a single positive scalar, pooled across groups, or -- for
@@ -191,7 +190,7 @@
 #'   (a named list of \code{dGamma()} pfamilies from
 #'   \code{\link{dGamma_list}()}, or \code{shape_group}/\code{rate_group}/
 #'   \code{disp_lower_group}/\code{disp_upper_group}) are rejected with an
-#'   error; that sampler stays in \pkg{lmebayesCore}. In every case,
+#'   error: no convergence bound is available for that sampler yet. In every case,
 #'   group-level \code{mu} and \code{Sigma} for the random-effect coefficients
 #'   are \emph{not} read from \code{dispprior_list}: \code{mu} is always
 #'   \eqn{\mathcal{W}_j\gamma} (recomputed every sweep), and \code{Sigma} is
@@ -2599,7 +2598,7 @@ rLMMNormal_reg <- function(
   if (!pf_summary$all_dNormal) {
     stop(
       "rLMMNormal_reg(): all population components must be dNormal(); ",
-      "estimated between-group variances stay in lmebayesCore.",
+      "estimated between-group variances are not supported yet.",
       call. = FALSE
     )
   }
@@ -2699,7 +2698,7 @@ rLMMNormal_reg_known_vcov_iid <- function(
   if (!pf_summary$all_dNormal) {
     stop(
       fn_name, "(): all population components must be dNormal(); ",
-      "estimated between-group variances stay in lmebayesCore.",
+      "estimated between-group variances are not supported yet.",
       call. = FALSE
     )
   }
@@ -2763,7 +2762,7 @@ rLMMNormal_reg_known_vcov_two_bg <- function(
   if (!pf_summary$all_dNormal) {
     stop(
       fn_name, "(): all population components must be dNormal(); ",
-      "estimated between-group variances stay in lmebayesCore.",
+      "estimated between-group variances are not supported yet.",
       call. = FALSE
     )
   }
@@ -2828,7 +2827,7 @@ rLMMindepNormalGamma_reg <- function(
   if (!pf_summary$all_dNormal) {
     stop(
       fn_name, "(): all population components must be dNormal(); ",
-      "estimated between-group variances stay in lmebayesCore.",
+      "estimated between-group variances are not supported yet.",
       call. = FALSE
     )
   }
@@ -2896,7 +2895,7 @@ rLMMindepNormalGamma_reg_known_vcov <- function(
   if (!pf_summary$all_dNormal) {
     stop(
       fn_name, "(): all population components must be dNormal(); ",
-      "estimated between-group variances stay in lmebayesCore.",
+      "estimated between-group variances are not supported yet.",
       call. = FALSE
     )
   }
@@ -2904,7 +2903,7 @@ rLMMindepNormalGamma_reg_known_vcov <- function(
   ## Pooled dGamma() with known tau^2: iid draws from the sigma^2 marginal,
   ## then the exact Gaussian coefficient posterior. Per-group dGamma()
   ## dispersion is rejected by .rLMM_validate_ing_measurement_prior_list()
-  ## below (no convergence bound yet; the sampler lives in lmebayesCore), so
+  ## below (no convergence bound yet), so
   ## the two-block ING sweep that follows is not reached from the exports.
   if (.rLMM_is_pooled_dgamma_prior(dispprior_list)) {
     ing_prior_list <- .rLMM_validate_pooled_dgamma_prior(dispprior_list, fn_name)

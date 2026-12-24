@@ -2,8 +2,8 @@
 // lmerb-unused: candidate for deletion. rlmerb calls rGLMM_sweep, not this driver.
 // C++ port of the two_block_rNormal_reg() Gibbs loop (port-only).
 //
-// R .Call names for the groups and population updates no longer match
-// lmebayesCore. See inst/TWO_BLOCK_CPP_CALLS.md before copying wrappers.
+// R .Call names for the groups and population updates were renamed from the
+// development fork. See inst/TWO_BLOCK_CPP_CALLS.md before copying wrappers.
 // Argument names prior_list_block1, dispersion_block1, ddef_block1, and
 // block1_prior are unchanged.
 //

@@ -152,7 +152,7 @@ rLMMNormal_joint_iid <- function(
     stop(
       "rLMMNormal_joint_iid(): all Block~2 components must be dNormal() ",
       "(known/fixed variance components). ",
-      "Estimated between-group variances stay in lmebayesCore.",
+      "Estimated between-group variances are not supported yet.",
       call. = FALSE
     )
   }
