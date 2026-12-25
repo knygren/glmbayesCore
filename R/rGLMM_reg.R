@@ -1135,7 +1135,8 @@ NULL
         prior_list         = dispprior_list,
         pfamily_list       = pfamily_list,
         family             = family,
-        tv_tol             = tv_tol
+        tv_tol             = tv_tol,
+        dispersion         = dispprior_list$dispersion
       )
       if (pilot_ub$m_min_upper > m_convergence_used) {
         m_convergence_used <- pilot_ub$m_min_upper
@@ -1840,6 +1841,9 @@ NULL
       group        = design$group,
       b_mode       = b_mode,
       family       = family,
+      ## Fixed observation-level dispersion (Gamma); NULL for poisson /
+      ## binomial, where two_block_mode_weights() uses 1.
+      dispersion   = dispprior_list$dispersion,
       group_levels = group_levels,
       y            = design$y
     )
@@ -2329,6 +2333,7 @@ NULL
     group        = design$group,
     b_mode       = b_mode,
     family       = family,
+    dispersion   = dispprior_list$dispersion,
     group_levels = group_levels,
     y            = design$y
   )

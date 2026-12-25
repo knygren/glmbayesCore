@@ -14,7 +14,8 @@
   `verbose = TRUE` showed a bar for the main stage but none for the top-up.
 * Gamma generalized linear mixed models now run: the fixed observation-level
   dispersion (required for `Gamma()`) is passed to the posterior-mode (ICM)
-  step. Before, the dispersion check required it while
+  step and to the curvature weights behind the convergence certificate
+  (including the pilot-stage bound). Before, the dispersion check required it while
   `glmerb_posterior_mode()` rejected it, so no Gamma GLMM could be fitted.
 * `model_setup()` and `Prior_Setup_GLMM()`: a reference `lmer`/`glmer` fit
   that ends with a convergence warning is refitted once from its own
