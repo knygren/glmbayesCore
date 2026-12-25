@@ -57,3 +57,51 @@ test_that("Gamma without a dispersion is rejected with a clear error", {
     "group.dispersion"
   )
 })
+
+test_that("Gamma: priors and dispersion come from a glmmTMB reference fit", {
+  skip_if_not_installed("glmmTMB")
+  dat  <- gamma_glmm_data()
+  form <- y ~ 1 + (1 | g)
+  fam  <- Gamma(link = "log")
+
+  design <- model_setup(form, data = dat, family = fam)
+  expect_s3_class(design$glmmTMB_fit, "glmmTMB")
+
+  ps <- Prior_Setup_GLMM(form, data = dat, family = fam, pop.pwt = 0.01)
+  expect_identical(ps$calibration_source, "glmmTMB")
+
+  ref <- glmmTMB::glmmTMB(form, data = dat, family = fam)
+  expect_equal(as.numeric(ps$group.dispersion), stats::sigma(ref)^2,
+               tolerance = 1e-6)
+  expect_match(attr(ps$group.dispersion, "source"), "glmmTMB")
+
+  ## The returned dispersion is accepted by the sampler front end.
+  pt <- rglmerb(
+    design         = design,
+    pfamily_list   = pfamily_list(ps),
+    family         = fam,
+    dispprior_list = ps$group.dispersion,
+    simulate       = FALSE,
+    verbose        = FALSE
+  )
+  expect_true(all(is.finite(unlist(pt$popef.mode))))
+})
+
+test_that("Poisson keeps the lme4 reference fit", {
+  set.seed(1)
+  dat <- data.frame(g = factor(rep(1:8, each = 30)))
+  dat$y <- stats::rpois(nrow(dat), exp(1 + stats::rnorm(8, 0, 0.3)[as.integer(dat$g)]))
+  design <- model_setup(y ~ 1 + (1 | g), data = dat, family = poisson())
+  expect_null(design$glmmTMB_fit)
+  ps <- Prior_Setup_GLMM(y ~ 1 + (1 | g), data = dat, family = poisson(),
+                         pop.pwt = 0.01)
+  expect_identical(ps$calibration_source, "lme4")
+  expect_null(ps$group.dispersion)
+})
+
+test_that("glmmTMB reference formula: (a || g) becomes diag(a | g)", {
+  f  <- glmbayesCore:::.lmebayes_glmmtmb_formula(y ~ x + (1 + x || g))
+  expect_identical(deparse(f), "y ~ x + diag(1 + x | g)")
+  f2 <- glmbayesCore:::.lmebayes_glmmtmb_formula(y ~ x + (1 + x | g))
+  expect_identical(deparse(f2), "y ~ x + (1 + x | g)")
+})

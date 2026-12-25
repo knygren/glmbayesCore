@@ -118,8 +118,11 @@
 #' @param dispprior_list Block~1 observation-dispersion prior, in the same
 #'   shapes as the \code{rLMM*} / \code{rGLMM*} engines. Required for
 #'   \code{family = gaussian()} (\code{list(dispersion = )} or
-#'   \code{dGamma()} / \code{dGamma_list()}); must be \code{NULL} (default)
-#'   for \code{poisson()} and \code{binomial()}.
+#'   \code{dGamma()} / \code{dGamma_list()}); for \code{Gamma()}, the fixed
+#'   dispersion \eqn{\phi} as a single positive number, typically
+#'   \code{Prior_Setup_GLMM(...)$group.dispersion} (the \code{glmmTMB}
+#'   maximum-likelihood estimate; see \code{\link{Prior_Setup_GLMM}}); must be
+#'   \code{NULL} (default) for \code{poisson()} and \code{binomial()}.
 #' @param offset,weights Observation offset and prior weights, as in
 #'   \code{\link{rGLMM_reg}} / \code{\link{rLMMNormal_reg}}
 #'   (\code{offset = NULL}, \code{weights = 1}). When omitted, inherit

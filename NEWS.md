@@ -29,6 +29,15 @@
   too strong "weak" prior. The check is stored as `reference.vcov_check`.
 * `Prior_Setup_GLMM(start = )` no longer passes the starting values to the
   random-intercept-only null model, which has fewer parameters.
+* Gamma models: `model_setup()` now also fits a `glmmTMB` reference model,
+  and `Prior_Setup_GLMM()` calibrates the priors from it
+  (`calibration_source = "glmmTMB"`) and returns its maximum-likelihood
+  dispersion as `group.dispersion`, to pass to the samplers. `glmer()`
+  reports a moment-type dispersion for Gamma models that it does not use in
+  its own conditional modes (they are those of dispersion 1). Poisson,
+  binomial and Gaussian models are unchanged. In `glmmTMB` reference fits,
+  `(a || g)` terms are written as `diag(a | g)`, and non-Gaussian models
+  are fitted by maximum likelihood rather than REML.
 
 # glmbayesCore 0.6.0
 

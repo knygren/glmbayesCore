@@ -196,16 +196,21 @@
 #'       group-effect variances.}
 #'     \item{\code{dispersion}}{Residual (measurement) variance from the
 #'       reference fit.}
-#'     \item{\code{glmmTMB_fit}}{\code{NULL} when \code{dispformula = ~1} or
-#'       \code{fit_mer = FALSE}; otherwise a \code{\link[glmmTMB]{glmmTMB}}
-#'       fit on \code{formula} with the same \code{dispformula} (Gaussian
-#'       models only), fit via the same \code{data}/\code{REML}/
-#'       \code{control}-derived arguments as \code{lmer}. This is
-#'       \strong{additive}: \code{lmer}/\code{glmer} are never replaced by a
-#'       \code{glmmTMB} fit. \code{\link{Prior_Setup_GLMM}} and
-#'       \code{lmerb()} (in \pkg{lmebayes}) reuse \code{glmmTMB_fit} as their
-#'       per-group-dispersion calibration reference instead of fitting
-#'       \code{glmmTMB} a second time.}
+#'     \item{\code{glmmTMB_fit}}{A \code{\link[glmmTMB]{glmmTMB}} fit on
+#'       \code{formula} (with \code{(a || g)} terms written as
+#'       \code{diag(a | g)}) in two cases: \code{family = gaussian()} with a
+#'       per-group \code{dispformula} (fitted by REML when \code{REML = TRUE},
+#'       like \code{lmer}), and \code{family = Gamma()} (fitted by maximum
+#'       likelihood).  \code{NULL} otherwise, or when \code{fit_mer = FALSE}.
+#'       For Gamma models \code{glmer} reports a moment-type dispersion that
+#'       it does not use in its own conditional modes, while \code{glmmTMB}
+#'       estimates the dispersion by maximum likelihood and uses it
+#'       consistently, so \code{\link{Prior_Setup_GLMM}} calibrates Gamma
+#'       priors from this fit.  This is \strong{additive}:
+#'       \code{lmer}/\code{glmer} are never replaced by a \code{glmmTMB} fit.
+#'       \code{\link{Prior_Setup_GLMM}} and \code{lmerb()} (in
+#'       \pkg{lmebayes}) reuse \code{glmmTMB_fit} as their calibration
+#'       reference instead of fitting \code{glmmTMB} a second time.}
 #'     \item{\code{groupef.rank}}{Named logical (names \code{levels(group)}):
 #'       \code{TRUE} if that group's \eqn{D_j} is full column rank; see
 #'       \code{\link{check_identifiability}}.}
@@ -400,12 +405,14 @@ model_setup <- function(
     design$Psi <- vc$Psi
     design$dispersion <- vc$dispersion
 
-    ## Additive: fit and store the glmmTMB per-group-dispersion reference
-    ## alongside (never instead of) the lmer fit above, when 'dispformula'
-    ## requests it. Prior_Setup_GLMM() and lmerb() (lmebayes) reuse this
-    ## as their calibration reference instead of fitting glmmTMB a second
-    ## time; see inst/DGAMMA_LIST_MARGINAL_AND_BOUNDS.md.
-    if (is_gaussian && identical(dispformula_kind, "group")) {
+    ## Additive: fit and store a glmmTMB reference alongside (never instead
+    ## of) the lme4 fit above, when 'dispformula' requests per-group
+    ## dispersion (Gaussian) or for a Gamma model (see
+    ## .lmebayes_uses_glmmtmb_reference()). Prior_Setup_GLMM() and lmerb()
+    ## (lmebayes) reuse this as their calibration reference instead of
+    ## fitting glmmTMB a second time; see
+    ## inst/DGAMMA_LIST_MARGINAL_AND_BOUNDS.md.
+    if (.lmebayes_uses_glmmtmb_reference(family, dispformula_kind)) {
       design$glmmTMB_fit <- do.call(
         .lmebayes_fit_glmmtmb_reference,
         c(

@@ -1,8 +1,47 @@
 ## Internal glmmTMB reference-fit helpers for model_setup() /
-## Prior_Setup_GLMM() when dispformula requests per-group measurement
-## dispersion. These fit and read from a glmmTMB::glmmTMB() reference model
-## as an alternative to the lme4 merMod reference used for dispformula = ~1;
-## see inst/DGAMMA_LIST_MARGINAL_AND_BOUNDS.md for the calibration this feeds.
+## Prior_Setup_GLMM().  A glmmTMB::glmmTMB() reference model replaces the lme4
+## merMod reference (i) when dispformula requests per-group measurement
+## dispersion (see inst/DGAMMA_LIST_MARGINAL_AND_BOUNDS.md), and (ii) for
+## Gamma models, where glmer() reports a moment-type dispersion that it does
+## not use in its own conditional modes, while glmmTMB estimates the
+## dispersion by maximum likelihood and uses it consistently.
+
+## Families whose prior calibration uses a glmmTMB reference fit even with a
+## pooled dispformula (~1).
+#' @noRd
+.lmebayes_glmmtmb_reference_families <- function() "Gamma"
+
+## Does this family / dispformula combination calibrate from glmmTMB?
+#' @noRd
+.lmebayes_uses_glmmtmb_reference <- function(family, dispformula_kind) {
+  (identical(family$family, "gaussian") && identical(dispformula_kind, "group")) ||
+    family$family %in% .lmebayes_glmmtmb_reference_families()
+}
+
+## Rewrite lme4's uncorrelated '(a || g)' random-effects terms as glmmTMB's
+## 'diag(a | g)', so the glmmTMB reference fits the same covariance structure
+## (one diagonal block per grouping factor) whatever glmmTMB version is used.
+#' @noRd
+.lmebayes_glmmtmb_formula <- function(formula) {
+  rewrite <- function(e) {
+    if (!is.call(e)) return(e)
+    if (identical(e[[1L]], as.name("(")) && is.call(e[[2L]]) &&
+        identical(e[[2L]][[1L]], as.name("||"))) {
+      inner <- e[[2L]]
+      return(call("diag", call("|", inner[[2L]], inner[[3L]])))
+    }
+    if (identical(e[[1L]], as.name("||"))) {
+      return(call("diag", call("|", e[[2L]], e[[3L]])))
+    }
+    for (i in seq_along(e)[-1L]) {
+      if (!is.null(e[[i]])) e[[i]] <- rewrite(e[[i]])
+    }
+    e
+  }
+  out <- formula
+  out[[length(out)]] <- rewrite(formula[[length(formula)]])
+  out
+}
 
 ## Classify 'dispformula' as "pooled" (~1) or "group" (~<group_name>, matching
 ## the random-effects grouping factor exactly). Shared by model_setup()
@@ -65,11 +104,13 @@
 ) {
   tmb_args <- c(
     list(
-      formula     = formula,
+      formula     = .lmebayes_glmmtmb_formula(formula),
       data        = data,
       family      = family,
       dispformula = dispformula,
-      REML        = isTRUE(REML)
+      ## REML only for Gaussian models; maximum likelihood otherwise
+      ## (matching glmer, which has no REML criterion).
+      REML        = isTRUE(REML) && identical(family$family, "gaussian")
     ),
     if (!is.null(control)) list(control = control),
     list(...)
@@ -263,16 +304,22 @@ extract_glmmtmb_variance_components <- function(fit, groupef.names, group_name) 
   }
 
   vc    <- glmmTMB::VarCorr(fit)
-  block <- vc$cond[[group_name]]
-  if (is.null(block)) {
+  ## One block per grouping factor for diag(); an expanded '||' term can
+  ## instead give several blocks named group_name, group_name.1, ...
+  blk_names <- names(vc$cond)
+  hit <- blk_names == group_name |
+    startsWith(blk_names, paste0(group_name, "."))
+  if (!any(hit)) {
     stop(
       "Could not find grouping factor '", group_name,
       "' in glmmTMB VarCorr(fit)$cond.",
       call. = FALSE
     )
   }
-
-  sd_vec <- attr(block, "stddev")
+  sd_vec <- unlist(lapply(vc$cond[hit], function(b) attr(b, "stddev")),
+                   use.names = FALSE)
+  names(sd_vec) <- unlist(lapply(vc$cond[hit], function(b) names(attr(b, "stddev"))),
+                          use.names = FALSE)
   missing_coefs <- setdiff(groupef.names, names(sd_vec))
   if (length(missing_coefs) > 0L) {
     stop(

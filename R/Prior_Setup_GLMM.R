@@ -409,7 +409,12 @@
 #'       \code{attr(., "classical")}. When \code{dispformula} is per-group,
 #'       a named length-\eqn{J} vector of per-group
 #'       \code{group.ing_prior[[j]]$sigma2_hat}. \code{attr(., "source")}
-#'       records provenance.  \code{NULL} for non-Gaussian families.
+#'       records provenance.  For \code{Gamma()} models: the observation-level
+#'       dispersion \eqn{\phi} from the \code{glmmTMB} reference fit
+#'       (maximum likelihood), with \code{glmer}'s moment-type value in
+#'       \code{attr(., "classical")}; pass it as \code{dispersion_ranef}
+#'       (\code{glmerb()}) or \code{dispprior_list} (\code{rglmerb()}).
+#'       \code{NULL} for \code{poisson()} and \code{binomial()}.
 #'       Pass to \code{rlmerb()}/\code{rglmerb()} as
 #'       \code{group.dispersion} for fixed-\eqn{\sigma^2} routes.}
 #'     \item{\code{group.Sigma}}{Diagonal RE covariance matrix (Block~1),
@@ -513,9 +518,16 @@
 #' \code{vcov(fit_ref)} by \eqn{(1-\mathrm{pwt})/\mathrm{pwt}} and plugs in
 #' RE variances from the full reference fit, where \code{fit_ref} is the
 #' pooled \code{lmer}/\code{glmer} fit when \code{dispformula = ~1}, or an
-#' equivalent \code{glmmTMB} fit with the same \code{dispformula} when
-#' per-group dispersion is requested (see \code{calibration_source} and
-#' \code{mer_fit} above).  By default the global intercept
+#' equivalent \code{glmmTMB} fit (i) with the same \code{dispformula} when
+#' per-group dispersion is requested, and (ii) for \code{Gamma()} models,
+#' fitted by maximum likelihood (see \code{calibration_source} and
+#' \code{mer_fit} above).  For Gamma models \code{glmer} reports a
+#' moment-type dispersion that it does not use in its own conditional modes
+#' (they are those of dispersion 1), while \code{glmmTMB} estimates the
+#' dispersion by maximum likelihood and uses it consistently; its estimate is
+#' returned as \code{group.dispersion}.  The \code{glmer} fit is still
+#' computed and returned (\code{mer_fit}); for Gamma models a convergence
+#' problem in it is only a warning.  By default the global intercept
 #' prior mean comes from a random-intercept-only null fit; all other prior
 #' means are zero (\code{pop.effects_source = "null_effects"}).  This requires:
 #' \enumerate{
@@ -737,6 +749,18 @@ Prior_Setup_GLMM <- function(formula,
   mer_issues <- .lmebayes_mer_convergence_issues(
     mer_fit, sprintf("%s (full formula)", mer_label)
   )
+  ## For Gamma models the priors are calibrated from the glmmTMB reference
+  ## (checked below); a glmer convergence problem is then only a warning.
+  gamma_tmb_ref <- family$family %in% .lmebayes_glmmtmb_reference_families()
+  if (length(mer_issues) > 0L && gamma_tmb_ref) {
+    warning(
+      "The glmer reference fit did not converge cleanly (",
+      paste(mer_issues, collapse = "; "),
+      "); the priors are calibrated from the glmmTMB reference fit instead.",
+      call. = FALSE
+    )
+    mer_issues <- character(0)
+  }
   if (length(mer_issues) > 0L) {
     stop(
       "Prior_Setup_GLMM() requires converged ", mer_label,
@@ -772,22 +796,32 @@ Prior_Setup_GLMM <- function(formula,
   ## inst/DGAMMA_LIST_MARGINAL_AND_BOUNDS.md.
   calibration_source <- "lme4"
   group_dispersion_ref   <- NULL
-  if (is_gaussian && identical(dispformula_kind, "group")) {
+  if (.lmebayes_uses_glmmtmb_reference(family, dispformula_kind)) {
+    ## glmmTMB reference: per-group Gaussian dispersion, or a Gamma model
+    ## (see .lmebayes_uses_glmmtmb_reference()).
+    per_group <- identical(dispformula_kind, "group")
+    tmb_why <- if (per_group) {
+      paste0("for dispformula = ~", design$group_name)
+    } else {
+      paste0("for family = ", family$family, "()")
+    }
     fit_ref <- design$glmmTMB_fit
     if (is.null(fit_ref)) {
       stop(
         "model_setup() did not return a glmmTMB reference fit ",
-        "(design$glmmTMB_fit) for dispformula = ~", design$group_name, ".",
+        "(design$glmmTMB_fit) ", tmb_why, ".",
         call. = FALSE
       )
     }
     tmb_issues <- .lmebayes_glmmtmb_convergence_issues(
-      fit_ref, "glmmTMB (full formula, per-group dispersion)"
+      fit_ref,
+      if (per_group) "glmmTMB (full formula, per-group dispersion)"
+      else "glmmTMB (full formula)"
     )
     if (length(tmb_issues) > 0L) {
       stop(
         "Prior_Setup_GLMM() requires a converged glmmTMB reference fit ",
-        "for dispformula = ~", design$group_name, ":\n  - ",
+        tmb_why, ":\n  - ",
         paste(tmb_issues, collapse = "\n  - "),
         "\n\nRevise the model or supply hyperpriors manually without ",
         "Prior_Setup_GLMM().",
@@ -798,15 +832,26 @@ Prior_Setup_GLMM <- function(formula,
       fit_ref, design$groupef.names, design$group_name
     )
     tau2_vec <- vc_ref$Psi
-    group_dispersion_ref <- .lmebayes_glmmtmb_group_sigma2(
-      fit_ref, design$group_name, levels(design$group)
-    )
+    if (per_group) {
+      group_dispersion_ref <- .lmebayes_glmmtmb_group_sigma2(
+        fit_ref, design$group_name, levels(design$group)
+      )
+    }
     calibration_source <- "glmmTMB"
   } else {
     fit_ref  <- mer_fit
     tau2_vec <- design$Psi
   }
   ref_label <- if (identical(calibration_source, "glmmTMB")) "glmmTMB" else mer_label
+
+  ## Gamma: the fixed observation-level dispersion phi for the samplers
+  ## (pass as dispersion_ranef / dispprior_list), glmmTMB's maximum-likelihood
+  ## estimate.  glmer's moment-type value is kept as a diagnostic.
+  if (identical(family$family, "Gamma") && identical(calibration_source, "glmmTMB")) {
+    group_dispersion <- stats::sigma(fit_ref)^2
+    attr(group_dispersion, "source") <- "glmmTMB reference fit (maximum likelihood)"
+    attr(group_dispersion, "classical") <- stats::sigma(mer_fit)^2
+  }
 
   p_re        <- length(design$groupef.names)
   group.Sigma <- diag(unname(tau2_vec), nrow = p_re, ncol = p_re)
@@ -966,8 +1011,9 @@ Prior_Setup_GLMM <- function(formula,
     }
 
     if (identical(calibration_source, "glmmTMB")) {
-      ## Match the heteroscedastic reference so the global intercept prior
-      ## mean is calibrated consistently with fit_ref above.
+      ## Same reference software (and dispersion model) as fit_ref above, so
+      ## the global intercept prior mean is calibrated consistently.  REML
+      ## applies to Gaussian models only (handled in the helper).
       null_fit <- do.call(
         .lmebayes_fit_glmmtmb_reference,
         c(
@@ -982,7 +1028,12 @@ Prior_Setup_GLMM <- function(formula,
         )
       )
       null_issues <- .lmebayes_glmmtmb_convergence_issues(
-        null_fit, "glmmTMB (null intercept model, per-group dispersion)"
+        null_fit,
+        if (identical(dispformula_kind, "group")) {
+          "glmmTMB (null intercept model, per-group dispersion)"
+        } else {
+          "glmmTMB (null intercept model)"
+        }
       )
     } else {
       null_args <- c(
@@ -1929,6 +1980,19 @@ print.Prior_Setup_GLMM <- function(x, digits = 4L, ...) {
         ))
       }
     }
+  } else if (!is.null(x$group.dispersion)) {
+    ## Gamma family: a fixed dispersion from the reference fit, no prior.
+    cat(sprintf("  group.dispersion       : %.4g  [%s]\n",
+                as.numeric(x$group.dispersion),
+                if (is.null(attr(x$group.dispersion, "source"))) "unknown"
+                else attr(x$group.dispersion, "source")))
+    classical <- attr(x$group.dispersion, "classical")
+    if (!is.null(classical)) {
+      cat(sprintf("  glmer dispersion       : %.4g  (moment-type; diagnostic)\n",
+                  as.numeric(classical)))
+    }
+    cat("  Fixed during sampling: pass as dispersion_ranef (glmerb) or\n")
+    cat("  dispprior_list (rglmerb).\n")
   } else {
     cat("  No group-dispersion Gamma prior (non-Gaussian or not calibrated).\n")
   }

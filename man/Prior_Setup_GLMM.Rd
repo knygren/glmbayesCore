@@ -450,7 +450,12 @@ When \code{dispformula = ~1}, the pooled A12 §3.3.4 aggregate
 \code{attr(., "classical")}. When \code{dispformula} is per-group,
 a named length-\eqn{J} vector of per-group
 \code{group.ing_prior[[j]]$sigma2_hat}. \code{attr(., "source")}
-records provenance.  \code{NULL} for non-Gaussian families.
+records provenance.  For \code{Gamma()} models: the observation-level
+dispersion \eqn{\phi} from the \code{glmmTMB} reference fit
+(maximum likelihood), with \code{glmer}'s moment-type value in
+\code{attr(., "classical")}; pass it as \code{dispersion_ranef}
+(\code{glmerb()}) or \code{dispprior_list} (\code{rglmerb()}).
+\code{NULL} for \code{poisson()} and \code{binomial()}.
 Pass to \code{rlmerb()}/\code{rglmerb()} as
 \code{group.dispersion} for fixed-\eqn{\sigma^2} routes.}
 \item{\code{group.Sigma}}{Diagonal RE covariance matrix (Block~1),
@@ -588,9 +593,16 @@ is the plug-in RE variance \eqn{\tau^2_k}).
 \code{vcov(fit_ref)} by \eqn{(1-\mathrm{pwt})/\mathrm{pwt}} and plugs in
 RE variances from the full reference fit, where \code{fit_ref} is the
 pooled \code{lmer}/\code{glmer} fit when \code{dispformula = ~1}, or an
-equivalent \code{glmmTMB} fit with the same \code{dispformula} when
-per-group dispersion is requested (see \code{calibration_source} and
-\code{mer_fit} above).  By default the global intercept
+equivalent \code{glmmTMB} fit (i) with the same \code{dispformula} when
+per-group dispersion is requested, and (ii) for \code{Gamma()} models,
+fitted by maximum likelihood (see \code{calibration_source} and
+\code{mer_fit} above).  For Gamma models \code{glmer} reports a
+moment-type dispersion that it does not use in its own conditional modes
+(they are those of dispersion 1), while \code{glmmTMB} estimates the
+dispersion by maximum likelihood and uses it consistently; its estimate is
+returned as \code{group.dispersion}.  The \code{glmer} fit is still
+computed and returned (\code{mer_fit}); for Gamma models a convergence
+problem in it is only a warning.  By default the global intercept
 prior mean comes from a random-intercept-only null fit; all other prior
 means are zero (\code{pop.effects_source = "null_effects"}).  This requires:
 \enumerate{
