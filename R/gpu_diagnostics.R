@@ -62,6 +62,7 @@
 #' \insertAllCited{}
 #' @importFrom Rdpack reprompt
 #' @keywords diagnostics gpu opencl environment
+#' @example inst/examples/Ex_gpu_diagnostics.R
 #' @name gpu_diagnostics
 NULL
 

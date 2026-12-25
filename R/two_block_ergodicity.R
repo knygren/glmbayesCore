@@ -1143,6 +1143,7 @@ print.two_block_mode_weights <- function(x, ...) {
 #'   samplers use them.
 #' @name two_block_tv_bound
 #' @aliases two_block_l_for_tv
+#' @example inst/examples/Ex_two_block_tv_bound.R
 #' @export
 two_block_tv_bound <- function(rate,
                                l,

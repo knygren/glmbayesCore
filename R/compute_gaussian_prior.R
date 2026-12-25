@@ -124,6 +124,7 @@
 #' \insertAllCited{}
 #'
 #' @importFrom Rdpack reprompt
+#' @example inst/examples/Ex_compute_gaussian_prior.R
 #' @export
 compute_gaussian_prior <- function(
     X,

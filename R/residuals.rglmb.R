@@ -17,6 +17,7 @@
 #' @return A numeric matrix of deviance residuals with one row per draw.
 #' @seealso \code{\link{rglmb}}, \code{\link{summary.rglmb}},
 #'   \code{\link[stats]{residuals.glm}}.
+#' @example inst/examples/Ex_residuals.rglmb.R
 #' @export
 #' @method residuals rglmb
 residuals.rglmb <- function(object, ysim = NULL, ...) {

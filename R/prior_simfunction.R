@@ -93,6 +93,7 @@
 #'   \code{\link{dNormal_Gamma}}, \code{\link{dIndependent_Normal_Gamma}},
 #'   \code{\link{dBeta}}; \code{\link{simfuncs}} for the analogous
 #'   posterior-simulation functions.
+#' @example inst/examples/Ex_prior_simfuncs.R
 #' @name prior_simfuncs
 #' @aliases rNormal_prior rGamma_prior rGamma_Conjugate_prior
 #'   rNormal_Gamma_prior rIndependent_Normal_Gamma_prior rBeta_prior

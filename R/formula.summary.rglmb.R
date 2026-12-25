@@ -9,6 +9,7 @@
 #' @return A model formula.
 #' @seealso \code{\link{rglmb}}, \code{\link{summary.rglmb}}, \code{\link{rlmb}},
 #'   \code{\link[stats]{formula}}.
+#' @example inst/examples/Ex_residuals.rglmb.R
 #' @export
 #' @method formula summary.rglmb
 formula.summary.rglmb <- function(x, ...) {
