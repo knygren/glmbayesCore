@@ -414,7 +414,10 @@ lmerb_posterior_covariance <- function(design, measurement_prior_list) {
 #' Block 1 uses \code{rglmb} with \code{n = 1} and a \code{dNormal} prior
 #' per group; the mode is read from \code{coef.mode}.
 #' @param design,measurement_prior_list,tol,maxit As in
-#'   \code{lmerb_posterior_mean()}.
+#'   \code{lmerb_posterior_mean()}. \code{measurement_prior_list$group.dispersion}
+#'   is the fixed observation-level dispersion: required for \code{gaussian()}
+#'   and \code{Gamma()} (a scalar, or one value per group), and must be
+#'   \code{NULL} for \code{poisson()} and \code{binomial()}.
 #' @param family A family object. Defaults to \code{gaussian()}.
 #' @return List with \code{fixef}, \code{b_mean}, \code{converged},
 #'   \code{iterations}, and \code{delta}.
@@ -447,17 +450,20 @@ glmerb_posterior_mode <- function(design,
   sigma2   <- measurement_prior_list$group.dispersion
   Sigma_b  <- measurement_prior_list$group.Sigma
   is_gaussian <- identical(family$family, "gaussian")
-  if (is_gaussian && is.null(sigma2)) {
+  ## Families with an observation-level dispersion carry it into every
+  ## group's Block 1 fit; Poisson and binomial have none.
+  has_dispersion <- family$family %in% c("gaussian", "Gamma")
+  if (has_dispersion && is.null(sigma2)) {
     stop(
       "'measurement_prior_list' must contain 'group.dispersion' ",
-      "when family = gaussian().",
+      "when family = ", family$family, "().",
       call. = FALSE
     )
   }
-  if (!is_gaussian && !is.null(sigma2)) {
+  if (!has_dispersion && !is.null(sigma2)) {
     stop(
       "'measurement_prior_list$group.dispersion' must be NULL ",
-      "for non-Gaussian families.",
+      "for family = ", family$family, "() (no observation-level dispersion).",
       call. = FALSE
     )
   }

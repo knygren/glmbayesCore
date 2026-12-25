@@ -12,6 +12,22 @@
   main stage does (`progbar = TRUE` or `verbose = TRUE`). Previously it
   followed `progbar` alone, so a run with `progbar = FALSE` and the default
   `verbose = TRUE` showed a bar for the main stage but none for the top-up.
+* Gamma generalized linear mixed models now run: the fixed observation-level
+  dispersion (required for `Gamma()`) is passed to the posterior-mode (ICM)
+  step. Before, the dispersion check required it while
+  `glmerb_posterior_mode()` rejected it, so no Gamma GLMM could be fitted.
+* `model_setup()` and `Prior_Setup_GLMM()`: a reference `lmer`/`glmer` fit
+  that ends with a convergence warning is refitted once from its own
+  estimates, as `?lme4::convergence` recommends; the restart is used when it
+  converges cleanly (with a message), and the warning is shown only if it
+  does not.
+* `Prior_Setup_GLMM()` checks the reference fit's fixed-effect covariance
+  against the `RX`-based one. If they differ by more than a factor of 2, it
+  warns and builds the prior covariances from the one with the larger
+  standard errors. Before, an unreliable numerical Hessian could give a far
+  too strong "weak" prior. The check is stored as `reference.vcov_check`.
+* `Prior_Setup_GLMM(start = )` no longer passes the starting values to the
+  random-intercept-only null model, which has fewer parameters.
 
 # glmbayesCore 0.6.0
 

@@ -78,6 +78,14 @@
 #'   to the reference fit when \code{fit_mer = TRUE}. \code{NULL} (default)
 #'   resolves to \code{lmerControl()}'s defaults for Gaussian families, or
 #'   \code{glmer}'s own default control otherwise.
+#'
+#'   If the reference fit ends with an \code{lme4} convergence warning (for
+#'   example a large \code{max|grad|}), it is refitted once, starting from the
+#'   estimates it reported (\code{lme4}'s first recommendation in
+#'   \code{?lme4::convergence}). The restarted fit is kept if it converges
+#'   without a warning, and a message says so; otherwise the original fit is
+#'   kept. If both fail, try another optimizer through \code{control} and
+#'   compare optimizers with \code{lme4::allFit()}.
 #' @param fit_mer If \code{TRUE} (default), fit the reference
 #'   \code{lmer}/\code{glmer} model and extract variance components --
 #'   analogous to \code{glmmTMB}'s \code{doFit} argument. If \code{FALSE},
@@ -219,6 +227,11 @@
 #'   }
 #' @seealso \code{\link{check_identifiability}},
 #'   \code{\link{extract_re_hyper_matrices}}
+#' @references
+#' \insertRef{Bates2015}{glmbayesCore}
+#'
+#' \insertRef{Brooks2017}{glmbayesCore}
+#'
 #' @example inst/examples/Ex_model_setup.R
 #' @family mixedsetup
 #' @export
@@ -312,16 +325,43 @@ model_setup <- function(
       list(...)
     )
 
-    if (is_gaussian) {
-      fit_full <- do.call(
-        lme4::lmer,
-        c(list(formula = formula, REML = REML, devFunOnly = devFunOnly), mer_args)
+    fit_ref_once <- function(start_override = NULL) {
+      args_i <- mer_args
+      if (!is.null(start_override)) {
+        args_i$start <- start_override
+      }
+      if (is_gaussian) {
+        do.call(
+          lme4::lmer,
+          c(list(formula = formula, REML = REML, devFunOnly = devFunOnly), args_i)
+        )
+      } else {
+        do.call(
+          lme4::glmer,
+          c(list(formula = formula, family = family), args_i)
+        )
+      }
+    }
+    ## Hold back lme4's convergence warnings from the first fit: they are
+    ## re-issued below only if the restart does not converge either.
+    conv_warnings <- character()
+    fit_full <- withCallingHandlers(
+      fit_ref_once(),
+      warning = function(w) {
+        if (grepl("converge", conditionMessage(w), ignore.case = TRUE)) {
+          conv_warnings <<- c(conv_warnings, conditionMessage(w))
+          invokeRestart("muffleWarning")
+        }
+      }
+    )
+    if (!isTRUE(devFunOnly)) {
+      fit_full <- .lmebayes_mer_restart_if_unconverged(
+        fit_full, fit_ref_once,
+        label = sprintf("%s reference fit", if (is_gaussian) "lmer" else "glmer")
       )
-    } else {
-      fit_full <- do.call(
-        lme4::glmer,
-        c(list(formula = formula, family = family), mer_args)
-      )
+    }
+    if (is.null(attr(fit_full, "lmebayes_restart"))) {
+      for (msg in unique(conv_warnings)) warning(msg, call. = FALSE)
     }
 
     if (lme4::isSingular(fit_full)) {
@@ -444,6 +484,43 @@ model_setup <- function(
     }
   }
   issues
+}
+
+## If an lme4 reference fit ended with a convergence warning, refit once
+## from the estimates it reported (lme4's first recommendation in
+## ?lme4::convergence) and keep the restart when it converges cleanly.
+## 'refit' is a function(start) that repeats the original call with that
+## start.  Returns the fit to use; a kept restart carries attribute
+## "lmebayes_restart" (the original convergence messages).
+#' @noRd
+.lmebayes_mer_restart_if_unconverged <- function(fit, refit, label = "reference fit") {
+  if (!inherits(fit, "merMod")) {
+    return(fit)
+  }
+  issues <- .lmebayes_mer_convergence_issues(fit, label)
+  if (!length(issues)) {
+    return(fit)
+  }
+  start <- if (lme4::isGLMM(fit)) {
+    list(theta = lme4::getME(fit, "theta"), fixef = lme4::fixef(fit))
+  } else {
+    list(theta = lme4::getME(fit, "theta"))
+  }
+  fit2 <- tryCatch(
+    suppressWarnings(refit(start)),
+    error = function(e) NULL
+  )
+  if (is.null(fit2) || !inherits(fit2, "merMod") ||
+      length(.lmebayes_mer_convergence_issues(fit2, label))) {
+    return(fit)
+  }
+  message(
+    label, ": the first fit ended with a convergence warning (",
+    paste(sub("^[^:]*: ", "", issues), collapse = "; "),
+    "); a restart from its estimates converged without a warning and is used."
+  )
+  attr(fit2, "lmebayes_restart") <- issues
+  fit2
 }
 
 #' @noRd

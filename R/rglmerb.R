@@ -106,6 +106,7 @@
 #' \code{NULL}.
 #'
 #' @references
+#'   \insertNoCite{Bates2015}{glmbayesCore}
 #'   \insertAllCited{}
 #' @param n Integer. Number of independent chains in the main stage.
 #'   Required when \code{simulate = TRUE}; ignored when \code{simulate = FALSE}.

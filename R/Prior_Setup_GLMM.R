@@ -49,7 +49,9 @@
 #'   use \code{lmerControl(optimizer = "bobyqa", optCtrl = list(maxfun = 2e5))}
 #'   and non-Gaussian models leave \code{glmer}'s own control default.
 #' @param start Optional starting values passed to \code{\link{model_setup}}
-#'   for the reference \code{lmer}/\code{glmer} fit.  Default \code{NULL}.
+#'   for the reference \code{lmer}/\code{glmer} fit of the full formula.
+#'   Not used for the random-intercept-only null fit (it has fewer
+#'   parameters).  Default \code{NULL}.
 #' @param verbose Integer scalar passed to \code{\link{model_setup}} for the
 #'   reference \code{lmer}/\code{glmer} optimizer.  Default \code{0L}.
 #' @param subset,na.action Optional arguments passed through to
@@ -394,6 +396,10 @@
 #'       which reference fit produced \code{fit_ref} (and therefore
 #'       \code{pop.prior_list}, \code{pop.ing_prior}, \code{group.tau_sd}, and
 #'       \code{group.ing_prior}).}
+#'     \item{\code{reference.vcov_check}}{List with \code{source} (which
+#'       fixed-effect covariance of \code{fit_ref} set the prior covariances)
+#'       and \code{se_ratio} (default over \code{RX}-based standard errors;
+#'       \code{NULL} for \code{glmmTMB} reference fits).  See Details.}
 #'     \item{\code{group.dispersion}}{For Gaussian models: resolved Block~1
 #'       observation \eqn{\sigma^2} used to mean-match the Gamma prior.
 #'       When \code{dispformula = ~1}, the pooled A12 §3.3.4 aggregate
@@ -516,14 +522,31 @@
 #'   \item Converged reference \code{lmer}/\code{glmer} fit from
 #'     \code{\link{model_setup}} on the full formula (and a random-intercept-only
 #'     null fit when \code{pop.intercept_source = "null_model"}).
-#'     Fits with \code{lme4} \code{checkConv} failures (e.g.\ large
-#'     \code{max|grad|}) are rejected.
+#'     A fit that ends with an \code{lme4} convergence warning (e.g.\ a
+#'     large \code{max|grad|}) is first refitted once from its own
+#'     estimates (see \code{\link{model_setup}}); if the warning remains,
+#'     the fit is rejected.  Try another optimizer through \code{control}
+#'     and compare optimizers with \code{lme4::allFit()}.  Raising
+#'     \code{lme4}'s gradient tolerance is not a safe fix: it can let through
+#'     a fit whose standard errors are unreliable (see the next item).
+#'   \item The fixed-effect covariance of the reference fit sets the prior
+#'     covariances.  For \code{lmer}/\code{glmer} fits, the default
+#'     (Hessian-based) \code{vcov()} is compared with the \code{RX}-based one
+#'     (\code{vcov(fit, use.hessian = FALSE)}).  If any standard error differs
+#'     by more than a factor of 2, a warning is given and the covariance with
+#'     the larger standard errors (the weaker prior) is used.  The check is
+#'     stored in \code{reference.vcov_check}.
 #'   \item Every \code{X_hyper[[k]]} column maps to a \code{fixef(fit_ref)} term.
 #'   \item Each RE variance \eqn{\tau^2_k} from the reference fit is strictly positive.
 #' }
 #' @seealso \code{\link{model_setup}}, \code{\link{Prior_Setup}},
 #'   \code{build_mu_all()},
 #'   \code{\link{pfamily_list}}, \code{\link{dGamma_list}}
+#' @references
+#' \insertRef{Bates2015}{glmbayesCore}
+#'
+#' \insertRef{Brooks2017}{glmbayesCore}
+#'
 #' @example inst/examples/Ex_Prior_Setup_GLMM.R
 #' @family mixedsetup
 #' @export
@@ -719,8 +742,11 @@ Prior_Setup_GLMM <- function(formula,
       "Prior_Setup_GLMM() requires converged ", mer_label,
       " reference fits:\n  - ",
       paste(mer_issues, collapse = "\n  - "),
-      "\n\nRevise the model or supply hyperpriors manually without ",
-      "Prior_Setup_GLMM().",
+      "\n\nA restart from the fit's own estimates did not converge either. ",
+      "Try another optimizer, e.g. control = lme4::glmerControl(optimizer = ",
+      "\"bobyqa\") (lmerControl for gaussian), and compare optimizers with ",
+      "lme4::allFit(); or revise the model or supply hyperpriors manually ",
+      "without Prior_Setup_GLMM().",
       call. = FALSE
     )
   }
@@ -788,6 +814,9 @@ Prior_Setup_GLMM <- function(formula,
 
   fe   <- .lmebayes_reference_fixef(fit_ref)
   V_fe <- .lmebayes_reference_vcov(fit_ref)
+  vcov_check <- .lmebayes_reference_vcov_check(fit_ref, V_fe, ref_label)
+  V_fe <- vcov_check$V
+  vcov_check$V <- NULL
 
   fe_name_for <- function(k, col) {
     if (k == "(Intercept)") {
@@ -916,10 +945,9 @@ Prior_Setup_GLMM <- function(formula,
     )
     ## Same REML / control / optional mer args as the full-model reference
     ## so intercept calibration sees the same row set and fitting options.
+    ## 'start' is for the full-formula reference fit only: the null model
+    ## has fewer parameters, so full-model starting values do not fit it.
     null_opt <- list()
-    if (!is.null(start)) {
-      null_opt$start <- start
-    }
     if (!is.null(cl$subset)) {
       ## Same concrete index as the full-model reference / model_setup.
       null_opt$subset <- ms_args$subset
@@ -963,16 +991,33 @@ Prior_Setup_GLMM <- function(formula,
       )
       if (is_gaussian) {
         null_args$REML <- REML
-        if (!is.null(ctrl)) {
-          null_args$control <- ctrl
-        }
-        null_fit <- do.call(lme4::lmer, null_args)
       } else {
         null_args$family <- family
-        if (!is.null(ctrl)) {
-          null_args$control <- ctrl
+      }
+      if (!is.null(ctrl)) {
+        null_args$control <- ctrl
+      }
+      fit_null_once <- function(start_override = NULL) {
+        a <- null_args
+        if (!is.null(start_override)) a$start <- start_override
+        do.call(if (is_gaussian) lme4::lmer else lme4::glmer, a)
+      }
+      null_conv_warnings <- character()
+      null_fit <- withCallingHandlers(
+        fit_null_once(),
+        warning = function(w) {
+          if (grepl("converge", conditionMessage(w), ignore.case = TRUE)) {
+            null_conv_warnings <<- c(null_conv_warnings, conditionMessage(w))
+            invokeRestart("muffleWarning")
+          }
         }
-        null_fit <- do.call(lme4::glmer, null_args)
+      )
+      null_fit <- .lmebayes_mer_restart_if_unconverged(
+        null_fit, fit_null_once,
+        label = sprintf("%s null intercept model", mer_label)
+      )
+      if (is.null(attr(null_fit, "lmebayes_restart"))) {
+        for (msg in unique(null_conv_warnings)) warning(msg, call. = FALSE)
       }
       null_issues <- .lmebayes_mer_convergence_issues(
         null_fit, sprintf("%s (null intercept model)", mer_label)
@@ -1462,6 +1507,7 @@ Prior_Setup_GLMM <- function(formula,
       group.dispersion.ref     = group_dispersion_ref,
       pop.dispersion.ref       = pop_dispersion_ref,
       calibration_source       = calibration_source,
+      reference.vcov_check     = vcov_check,
       group.Sigma              = group.Sigma,
       pop.prior_list       = prior_list,
       pop.ing_prior        = ing_prior,
@@ -1849,6 +1895,12 @@ print.Prior_Setup_GLMM <- function(x, digits = 4L, ...) {
               if (!is.null(x$dispformula)) deparse(x$dispformula) else "~1"))
   cat(sprintf("  calibration_source    : %s  (fixef / tau^2_k / sd_tau)\n",
               if (!is.null(x$calibration_source)) x$calibration_source else "lme4"))
+  vc_chk <- x$reference.vcov_check
+  if (!is.null(vc_chk) && !is.null(vc_chk$se_ratio)) {
+    cat(sprintf("  reference vcov        : %s  (Hessian/RX SE ratio %.2f to %.2f)\n",
+                vc_chk$source,
+                min(vc_chk$se_ratio), max(vc_chk$se_ratio)))
+  }
 
   ## ---- Group dispersion ----------------------------------------------------
   cat("\n--- Group dispersion (sigma^2) ---\n")

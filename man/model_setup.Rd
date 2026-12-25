@@ -55,7 +55,15 @@ including the nonlinear optimizer and its settings (as in
 \code{lmer}/\code{glmer}'s own \code{control} argument); passed through
 to the reference fit when \code{fit_mer = TRUE}. \code{NULL} (default)
 resolves to \code{lmerControl()}'s defaults for Gaussian families, or
-\code{glmer}'s own default control otherwise.}
+\code{glmer}'s own default control otherwise.
+
+If the reference fit ends with an \code{lme4} convergence warning (for
+example a large \code{max|grad|}), it is refitted once, starting from the
+estimates it reported (\code{lme4}'s first recommendation in
+\code{?lme4::convergence}). The restarted fit is kept if it converges
+without a warning, and a message says so; otherwise the original fit is
+kept. If both fail, try another optimizer through \code{control} and
+compare optimizers with \code{lme4::allFit()}.}
 
 \item{start}{Optional starting values, passed to the reference
 \code{lmer}/\code{glmer} fit's own \code{start} argument (numeric vector
@@ -307,6 +315,11 @@ if (requireNamespace("bayesrules", quietly = TRUE)) {
   stopifnot(is.null(design_only$lmer))
   names(design_only$W)
 }
+}
+\references{
+\insertRef{Bates2015}{glmbayesCore}
+
+\insertRef{Brooks2017}{glmbayesCore}
 }
 \seealso{
 \code{\link{check_identifiability}},

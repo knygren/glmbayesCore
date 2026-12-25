@@ -63,7 +63,9 @@ use \code{lmerControl(optimizer = "bobyqa", optCtrl = list(maxfun = 2e5))}
 and non-Gaussian models leave \code{glmer}'s own control default.}
 
 \item{start}{Optional starting values passed to \code{\link{model_setup}}
-for the reference \code{lmer}/\code{glmer} fit.  Default \code{NULL}.}
+for the reference \code{lmer}/\code{glmer} fit of the full formula.
+Not used for the random-intercept-only null fit (it has fewer
+parameters).  Default \code{NULL}.}
 
 \item{verbose}{Integer scalar passed to \code{\link{model_setup}} for the
 reference \code{lmer}/\code{glmer} optimizer.  Default \code{0L}.}
@@ -435,6 +437,10 @@ against \code{group.ing_prior}'s \code{sigma2_hat}.}
 which reference fit produced \code{fit_ref} (and therefore
 \code{pop.prior_list}, \code{pop.ing_prior}, \code{group.tau_sd}, and
 \code{group.ing_prior}).}
+\item{\code{reference.vcov_check}}{List with \code{source} (which
+fixed-effect covariance of \code{fit_ref} set the prior covariances)
+and \code{se_ratio} (default over \code{RX}-based standard errors;
+\code{NULL} for \code{glmmTMB} reference fits).  See Details.}
 \item{\code{group.dispersion}}{For Gaussian models: resolved Block~1
 observation \eqn{\sigma^2} used to mean-match the Gamma prior.
 When \code{dispformula = ~1}, the pooled A12 §3.3.4 aggregate
@@ -591,8 +597,20 @@ means are zero (\code{pop.effects_source = "null_effects"}).  This requires:
 \item Converged reference \code{lmer}/\code{glmer} fit from
 \code{\link{model_setup}} on the full formula (and a random-intercept-only
 null fit when \code{pop.intercept_source = "null_model"}).
-Fits with \code{lme4} \code{checkConv} failures (e.g.\ large
-\code{max|grad|}) are rejected.
+A fit that ends with an \code{lme4} convergence warning (e.g.\ a
+large \code{max|grad|}) is first refitted once from its own
+estimates (see \code{\link{model_setup}}); if the warning remains,
+the fit is rejected.  Try another optimizer through \code{control}
+and compare optimizers with \code{lme4::allFit()}.  Raising
+\code{lme4}'s gradient tolerance is not a safe fix: it can let through
+a fit whose standard errors are unreliable (see the next item).
+\item The fixed-effect covariance of the reference fit sets the prior
+covariances.  For \code{lmer}/\code{glmer} fits, the default
+(Hessian-based) \code{vcov()} is compared with the \code{RX}-based one
+(\code{vcov(fit, use.hessian = FALSE)}).  If any standard error differs
+by more than a factor of 2, a warning is given and the covariance with
+the larger standard errors (the weaker prior) is used.  The check is
+stored in \code{reference.vcov_check}.
 \item Every \code{X_hyper[[k]]} column maps to a \code{fixef(fit_ref)} term.
 \item Each RE variance \eqn{\tau^2_k} from the reference fit is strictly positive.
 }
@@ -639,6 +657,11 @@ if (requireNamespace("bayesrules", quietly = TRUE)) {
   print(ps_pooled)
   names(ps_pooled$pop.prior_list)
 }
+}
+\references{
+\insertRef{Bates2015}{glmbayesCore}
+
+\insertRef{Brooks2017}{glmbayesCore}
 }
 \seealso{
 \code{\link{model_setup}}, \code{\link{Prior_Setup}},

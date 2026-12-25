@@ -35,11 +35,13 @@
     )
   }
 
-  group.dispersion <- if (is_gaussian) {
+  ## Fixed observation-level dispersion for families that have one
+  ## (gaussian, Gamma); NULL for poisson / binomial.
+  group.dispersion <- if (family$family %in% c("gaussian", "Gamma")) {
     d <- prior_list_block1$dispersion
     if (is.null(d)) {
       stop(
-        "prior_list must contain 'dispersion' for gaussian() ICM.",
+        "prior_list must contain 'dispersion' for ", family$family, "() ICM.",
         call. = FALSE
       )
     }
@@ -257,14 +259,21 @@
   group_levels <- rownames(b_mean)
   g_chr <- as.character(design$group)
   mu_all <- as.matrix(build_mu_all(design, fixef)$mu_all)
+  disp <- mpl$group.dispersion
   for (jj in seq_along(group_levels)) {
     rows <- which(g_chr == group_levels[jj])
+    pf_j <- if (is.null(disp)) {
+      dNormal(mu = mu_all[, jj], Sigma = mpl$group.Sigma)
+    } else {
+      dNormal(mu = mu_all[, jj], Sigma = mpl$group.Sigma,
+              dispersion = if (length(disp) > 1L) disp[[jj]] else disp)
+    }
     fit_j <- rglmb(
       n       = 1L,
       y       = design$y[rows],
       x       = design$D[rows, , drop = FALSE],
       family  = family,
-      pfamily = dNormal(mu = mu_all[, jj], Sigma = mpl$group.Sigma),
+      pfamily = pf_j,
       verbose = FALSE
     )
     b_mean[jj, ] <- fit_j$coef.mode

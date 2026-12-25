@@ -371,6 +371,7 @@ if (requireNamespace("bayesrules", quietly = TRUE)) {
 }
 }
 \references{
+\insertNoCite{Bates2015}{glmbayesCore}
 \insertAllCited{}
 }
 \seealso{

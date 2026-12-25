@@ -14,7 +14,10 @@ glmerb_posterior_mode(
 }
 \arguments{
 \item{design, measurement_prior_list, tol, maxit}{As in
-\code{lmerb_posterior_mean()}.}
+\code{lmerb_posterior_mean()}. \code{measurement_prior_list$group.dispersion}
+is the fixed observation-level dispersion: required for \code{gaussian()}
+and \code{Gamma()} (a scalar, or one value per group), and must be
+\code{NULL} for \code{poisson()} and \code{binomial()}.}
 
 \item{family}{A family object. Defaults to \code{gaussian()}.}
 }

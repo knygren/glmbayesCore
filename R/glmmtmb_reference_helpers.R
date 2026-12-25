@@ -146,6 +146,60 @@
   }
 }
 
+## Check the reference fit's fixed-effect covariance before it sets the prior
+## covariances.  For lme4 fits, vcov() is by default built from a numerical
+## Hessian at the point where the optimizer stopped; when that point is not
+## quite the optimum, the Hessian can be badly off (a probit glmer fit gave
+## standard errors 30-50 times too small, and so a far too strong "weak"
+## prior).  The RX-based covariance (vcov(fit, use.hessian = FALSE)) does not
+## use numerical derivatives.  If any standard error differs by more than a
+## factor 'tol', warn and use the covariance with the larger standard errors
+## (the weaker prior).  Returns list(V, source, se_ratio).
+#' @noRd
+.lmebayes_reference_vcov_check <- function(fit, V, label = "reference fit",
+                                           tol = 2) {
+  out <- list(V = V, source = "default vcov()", se_ratio = NULL)
+  if (!inherits(fit, "merMod")) {
+    return(out)
+  }
+  V_rx <- tryCatch(
+    as.matrix(suppressWarnings(stats::vcov(fit, use.hessian = FALSE))),
+    error = function(e) NULL
+  )
+  if (is.null(V_rx) || !identical(dim(V_rx), dim(V))) {
+    return(out)
+  }
+  se_def <- sqrt(diag(V))
+  se_rx  <- sqrt(diag(V_rx))
+  ratio  <- stats::setNames(se_def / se_rx, rownames(V))
+  out$se_ratio <- ratio
+  bad <- !is.finite(ratio) | ratio > tol | ratio < 1 / tol
+  if (!any(bad)) {
+    out$source <- "default vcov() (agrees with RX)"
+    return(out)
+  }
+  use_rx <- any(!is.finite(se_def)) ||
+    mean(log(se_rx)) > mean(log(se_def))
+  warning(
+    label, ": the default (Hessian-based) and RX-based fixed-effect standard ",
+    "errors differ by more than a factor of ", tol, " (ratio ",
+    paste(sprintf("%s = %.3g", names(ratio), ratio), collapse = ", "),
+    "). The numerical Hessian is probably unreliable; the ",
+    if (use_rx) "RX-based" else "Hessian-based",
+    " covariance (larger standard errors, weaker prior) is used for the ",
+    "prior covariances. Check the reference fit, e.g. with lme4::allFit().",
+    call. = FALSE
+  )
+  out$V <- if (use_rx) V_rx else V
+  dimnames(out$V) <- dimnames(V)
+  out$source <- if (use_rx) {
+    "RX-based vcov (Hessian-based disagreed)"
+  } else {
+    "default vcov() (RX-based disagreed)"
+  }
+  out
+}
+
 ## coef(merMod) and coef.glmmTMB(fit)$cond both return a named list, one
 ## data.frame per grouping factor, in the same layout (rows = levels, columns
 ## = RE coefficient names); this returns that list uniformly. coef.glmmTMB is

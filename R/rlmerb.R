@@ -144,6 +144,7 @@
 #' which is why it is always computed.
 #'
 #' @references
+#'   \insertNoCite{Bates2015}{glmbayesCore}
 #'   \insertAllCited{}
 #' @param n Integer. Number of stored draws. On the iterative routes each
 #'   draw is one full pass through \code{m_convergence} inner Gibbs sweeps.
