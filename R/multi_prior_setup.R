@@ -5,6 +5,7 @@
 #'   \code{\link{Prior_Setup}} result for one column of the response (names from
 #'   \code{colnames(y)} or \code{Y1}, \code{Y2}, \ldots).
 #' @family prior
+#' @example inst/examples/Ex_multi_rlmb.R
 #' @export
 multi_prior_setup <- function(
     formula,

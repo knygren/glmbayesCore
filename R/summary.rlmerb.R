@@ -111,6 +111,7 @@
 #'   \code{\link[glmbayesCore]{summary.rglmb}}
 #' @name summary.rlmerb
 #' @family mixedmodelfuns
+#' @example inst/examples/Ex_rlmerb.R
 #' @export
 #' @method summary rlmerb
 summary.rlmerb <- function(object, groups = NULL, ...) {

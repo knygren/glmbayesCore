@@ -239,6 +239,7 @@
 #'   Vignettes: \code{vignette("Core-30", package = "glmbayesCore")}
 #'   (implementation), \code{vignette("Core-29", package = "glmbayesCore")}
 #'   (theory).
+#' @example inst/examples/Ex_rGLMM_reg.R
 #' @name rGLMM_reg
 #' @order 1
 NULL

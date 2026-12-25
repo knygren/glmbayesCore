@@ -139,7 +139,7 @@
     pfamily_list,
     re_names,
     family = gaussian(),
-    tol   = 1e-10,
+    tol   = 1e-6,
     maxit = 200L
 ) {
   family <- .two_block_normalize_family(family)

@@ -272,6 +272,7 @@ NULL
 #' @rdname rglmerb
 #' @order 1
 #' @family mixedmodelfuns
+#' @example inst/examples/Ex_rglmerb.R
 #' @export
 rglmerb <- function(
     n,

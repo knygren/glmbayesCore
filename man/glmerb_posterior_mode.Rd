@@ -8,7 +8,7 @@ glmerb_posterior_mode(
   design,
   family = gaussian(),
   measurement_prior_list,
-  tol = 1e-10,
+  tol = 1e-06,
   maxit = 200L
 )
 }

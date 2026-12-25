@@ -46,6 +46,8 @@
 #'
 #' @seealso \pkg{glmbayes} for the end-user modelling package.
 #'
+#' @example inst/examples/Ex_glmbayesCore-package.R
+#'
 #' @references
 #' \insertAllCited{}
 #'

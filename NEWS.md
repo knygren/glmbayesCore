@@ -2,6 +2,12 @@
 
 * Version incremented after 0.6.0 was submitted to CRAN (December 2026),
   so further changes do not reuse a submitted version number.
+* The ICM posterior mode for non-Gaussian mixed models now uses the same
+  convergence tolerance (`1e-6`) on the point-estimate path
+  (`rglmerb(simulate = FALSE)`, used by `lmebayes::glmerb(simulate = FALSE)`)
+  as on the sampler path. It was `1e-10`, which the iteration can fall short
+  of after 200 iterations even when it has converged, giving a spurious
+  non-convergence warning.
 * `rglmerb()`: the automatic top-up now shows a progress bar whenever the
   main stage does (`progbar = TRUE` or `verbose = TRUE`). Previously it
   followed `progbar` alone, so a run with `progbar = FALSE` and the default

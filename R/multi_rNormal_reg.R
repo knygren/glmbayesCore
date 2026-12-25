@@ -15,6 +15,7 @@
 #'   \code{x}, a plain named list of \code{rNormal_reg} results.
 #' @family simfuncs
 #' @seealso \code{\link{rNormal_reg}}
+#' @example inst/examples/Ex_multi_rlmb.R
 #' @export
 multi_rNormal_reg <- function(n,
                               y,

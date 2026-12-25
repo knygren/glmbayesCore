@@ -33,6 +33,7 @@
 #'   \code{\link{dNormal}}, \code{\link{dNormal_Gamma}},
 #'   \code{\link{dIndependent_Normal_Gamma}}
 #' @family mixedsetup
+#' @example inst/examples/Ex_Prior_SetupGroup.R
 #' @export
 pfamily_list <- function(object, ptypes = NULL, ...) {
   UseMethod("pfamily_list")

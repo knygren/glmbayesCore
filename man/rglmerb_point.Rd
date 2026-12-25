@@ -13,7 +13,7 @@ rglmerb_point(
   weights = 1,
   verbose = TRUE,
   print_icm_table = TRUE,
-  tol = 1e-10,
+  tol = 1e-06,
   maxit = 200L,
   offset_missing = NULL,
   weights_missing = NULL,
@@ -45,6 +45,7 @@ sweeps.}
 \item{verbose}{Print stage headers and diagnostics.}
 
 \item{tol, maxit}{ICM controls passed to \code{\link{glmerb_posterior_mode}}
+(default \code{tol = 1e-6}, the same as the samplers' \code{icm_tol})
 (unused for the closed-form Gaussian mean).}
 
 \item{offset_missing, weights_missing}{See \code{\link{rlmerb_point}}.}

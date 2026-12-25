@@ -24,6 +24,7 @@
 #' @seealso \code{\link{multi_rlmb}}, \code{\link{multi_rNormalGamma_reg}},
 #'   \code{\link{multi_rNormal_reg}}, \code{\link{multi_rindepNormalGamma_reg}},
 #'   \code{\link{summary.rglmb}}
+#' @example inst/examples/Ex_multi_rlmb.R
 #' @export
 #' @method summary mrglmb
 summary.mrglmb <- function(object, ...) {

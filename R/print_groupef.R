@@ -133,6 +133,7 @@
 #'   \code{\link{rglmerb}}, \code{\link{rGLMM_reg_known_vcov}}
 #' @name print_groupef
 #' @family mixedmodelfuns
+#' @example inst/examples/Ex_rlmerb.R
 #' @export
 print_groupef <- function(
     x,

@@ -428,7 +428,7 @@ lmerb_posterior_covariance <- function(design, measurement_prior_list) {
 glmerb_posterior_mode <- function(design,
                                   family = gaussian(),
                                   measurement_prior_list,
-                                  tol   = 1e-10,
+                                  tol   = 1e-6,
                                   maxit = 200L) {
 
   .lmerb_validate_design(design)
