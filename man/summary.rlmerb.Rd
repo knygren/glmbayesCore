@@ -42,10 +42,12 @@ engine that produced the draws.}
 convergence rate \eqn{\lambda^*}{lambda*} (both \code{NULL} for the
 exact iid route).}
 \item{n_obs, n_groups, group_name, groupef.names}{Design dimensions.}
-\item{varcor}{The reference \code{lmer} variance-correlation object.}
+\item{reference_label}{Name of the reference fit: \code{"glmmTMB"},
+\code{"lmer"} or \code{"glmer"} (see Details).}
+\item{varcor}{The reference fit's variance-correlation object.}
 \item{popef}{Named list, one entry per random-effect component, each a
 list of matrices \code{coefficients0} (\code{Prior Mean},
-\code{Prior.sd}, \code{lmer}, \code{lmer.se}), \code{coefficients}
+\code{Prior.sd}, \emph{ref}, \emph{ref}\code{.se}), \code{coefficients}
 (\code{Post.Mode}, \code{Post.Mean}, \code{Post.Sd}, \code{MC Error},
 \code{Pr(Prior_tail)}) and \code{Percentiles}.}
 \item{popef_prior_overview, popef_overview, popef_percentiles_overview}{
@@ -55,8 +57,11 @@ The same three tables stacked across components, with rows named
 Block~2 variance components \eqn{\tau^2_k}{tau^2_k}. In this package
 every population component is \code{dNormal}, so these values are
 the known variances. The prior overview compares them with the
-\code{lmer} estimate. A \code{Residual} row for the observation
-variance \eqn{\sigma^2}{sigma^2} is appended when it is pooled.
+reference-fit estimate (columns \emph{ref} and \emph{ref}\code{ SD}).
+A \code{Residual} row for the observation variance or dispersion
+\eqn{\sigma^2}{sigma^2} is appended when it is pooled; for Gamma
+models its reference value is \code{glmmTMB}'s maximum-likelihood
+dispersion.
 Estimated between-group variances are not supported yet.}
 \item{sigma2_group_overview}{Per-group \eqn{\sigma^2}{sigma^2} table when
 the measurement dispersion is per-group, otherwise \code{NULL}.}
@@ -90,14 +95,23 @@ Like \code{\link[glmbayesCore]{summary.rglmb}}, which fits its own
 its reference comparison internally from the \code{\link{model_setup}}
 object carried on the fit --- nothing needs to be supplied by the caller.
 
-The reference is the \code{lmer} fit built by \code{model_setup()}, whose
-fixed effects are on a different footing from the Block~2 hyperparameters:
-\eqn{\gamma} is indexed by (random-effect component, level-2 parameter),
-whereas \code{lmer} reports one flat coefficient vector. The two are put on
-a common footing before being tabulated (see
-\sQuote{Reference correspondence} below), so the \code{lmer} column is the
-coefficient that estimates the same quantity, not merely one with a similar
-name.
+The reference is the classical fit stored on the \code{model_setup()}
+design (\code{object$design}), whatever the source of the priors
+(\code{\link{Prior_Setup_GLMM}} or supplied directly): the
+\code{glmmTMB} fit (\code{design$glmmTMB_fit}) for binomial, Poisson and
+Gamma models and for Gaussian models with per-group dispersion, and
+otherwise the \code{lmer} fit.  This is the fit
+\code{\link{Prior_Setup_GLMM}} calibrates its default priors from.  With
+\code{model_setup(fit_mer = FALSE)} there is no reference fit, and the
+reference columns are \code{NA}.  The reference columns are labelled with that fit's name
+(\code{"glmmTMB"}, \code{"lmer"} or \code{"glmer"}; below written
+\emph{ref}), and \code{reference_label} records it.  Its fixed effects
+are on a different footing from the Block~2 hyperparameters: \eqn{\gamma}
+is indexed by (random-effect component, level-2 parameter), whereas the
+reference fit reports one flat coefficient vector. The two are put on a
+common footing before being tabulated (see \sQuote{Reference
+correspondence} below), so the \emph{ref} column is the coefficient that
+estimates the same quantity, not merely one with a similar name.
 
 For an \code{rglmerb} fit, the stored draws come from the ridged target
 at \code{rwt}. By default the posterior means, SDs, Monte Carlo errors,
@@ -110,10 +124,10 @@ Fits without importance weights (\code{gaussian()}, or
 \section{Reference correspondence}{
 
 Writing \eqn{k} for the random-effect component and \eqn{p} for the level-2
-parameter within that component, \eqn{\gamma_{k,p}} maps to an \code{lmer}
+parameter within that component, \eqn{\gamma_{k,p}} maps to a reference-fit
 fixed effect as follows:
 \describe{
-\item{\eqn{k} and \eqn{p} both the intercept}{the \code{lmer} intercept.}
+\item{\eqn{k} and \eqn{p} both the intercept}{the reference intercept.}
 \item{\eqn{p} the intercept, \eqn{k} a slope}{the main effect \eqn{k}: the
 average of the random slope \eqn{k} across groups.}
 \item{\eqn{k} the intercept, \eqn{p} a covariate}{the main effect \eqn{p}:

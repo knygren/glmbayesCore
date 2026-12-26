@@ -13,14 +13,23 @@
 #' its reference comparison internally from the \code{\link{model_setup}}
 #' object carried on the fit --- nothing needs to be supplied by the caller.
 #'
-#' The reference is the \code{lmer} fit built by \code{model_setup()}, whose
-#' fixed effects are on a different footing from the Block~2 hyperparameters:
-#' \eqn{\gamma} is indexed by (random-effect component, level-2 parameter),
-#' whereas \code{lmer} reports one flat coefficient vector. The two are put on
-#' a common footing before being tabulated (see
-#' \sQuote{Reference correspondence} below), so the \code{lmer} column is the
-#' coefficient that estimates the same quantity, not merely one with a similar
-#' name.
+#' The reference is the classical fit stored on the \code{model_setup()}
+#' design (\code{object$design}), whatever the source of the priors
+#' (\code{\link{Prior_Setup_GLMM}} or supplied directly): the
+#' \code{glmmTMB} fit (\code{design$glmmTMB_fit}) for binomial, Poisson and
+#' Gamma models and for Gaussian models with per-group dispersion, and
+#' otherwise the \code{lmer} fit.  This is the fit
+#' \code{\link{Prior_Setup_GLMM}} calibrates its default priors from.  With
+#' \code{model_setup(fit_mer = FALSE)} there is no reference fit, and the
+#' reference columns are \code{NA}.  The reference columns are labelled with that fit's name
+#' (\code{"glmmTMB"}, \code{"lmer"} or \code{"glmer"}; below written
+#' \emph{ref}), and \code{reference_label} records it.  Its fixed effects
+#' are on a different footing from the Block~2 hyperparameters: \eqn{\gamma}
+#' is indexed by (random-effect component, level-2 parameter), whereas the
+#' reference fit reports one flat coefficient vector. The two are put on a
+#' common footing before being tabulated (see \sQuote{Reference
+#' correspondence} below), so the \emph{ref} column is the coefficient that
+#' estimates the same quantity, not merely one with a similar name.
 #'
 #' For an \code{rglmerb} fit, the stored draws come from the ridged target
 #' at \code{rwt}. By default the posterior means, SDs, Monte Carlo errors,
@@ -32,10 +41,10 @@
 #'
 #' @section Reference correspondence:
 #' Writing \eqn{k} for the random-effect component and \eqn{p} for the level-2
-#' parameter within that component, \eqn{\gamma_{k,p}} maps to an \code{lmer}
+#' parameter within that component, \eqn{\gamma_{k,p}} maps to a reference-fit
 #' fixed effect as follows:
 #' \describe{
-#'   \item{\eqn{k} and \eqn{p} both the intercept}{the \code{lmer} intercept.}
+#'   \item{\eqn{k} and \eqn{p} both the intercept}{the reference intercept.}
 #'   \item{\eqn{p} the intercept, \eqn{k} a slope}{the main effect \eqn{k}: the
 #'     average of the random slope \eqn{k} across groups.}
 #'   \item{\eqn{k} the intercept, \eqn{p} a covariate}{the main effect \eqn{p}:
@@ -72,10 +81,12 @@
 #'     convergence rate \eqn{\lambda^*}{lambda*} (both \code{NULL} for the
 #'     exact iid route).}
 #'   \item{n_obs, n_groups, group_name, groupef.names}{Design dimensions.}
-#'   \item{varcor}{The reference \code{lmer} variance-correlation object.}
+#'   \item{reference_label}{Name of the reference fit: \code{"glmmTMB"},
+#'     \code{"lmer"} or \code{"glmer"} (see Details).}
+#'   \item{varcor}{The reference fit's variance-correlation object.}
 #'   \item{popef}{Named list, one entry per random-effect component, each a
 #'     list of matrices \code{coefficients0} (\code{Prior Mean},
-#'     \code{Prior.sd}, \code{lmer}, \code{lmer.se}), \code{coefficients}
+#'     \code{Prior.sd}, \emph{ref}, \emph{ref}\code{.se}), \code{coefficients}
 #'     (\code{Post.Mode}, \code{Post.Mean}, \code{Post.Sd}, \code{MC Error},
 #'     \code{Pr(Prior_tail)}) and \code{Percentiles}.}
 #'   \item{popef_prior_overview, popef_overview, popef_percentiles_overview}{
@@ -85,8 +96,11 @@
 #'     Block~2 variance components \eqn{\tau^2_k}{tau^2_k}. In this package
 #'     every population component is \code{dNormal}, so these values are
 #'     the known variances. The prior overview compares them with the
-#'     \code{lmer} estimate. A \code{Residual} row for the observation
-#'     variance \eqn{\sigma^2}{sigma^2} is appended when it is pooled.
+#'     reference-fit estimate (columns \emph{ref} and \emph{ref}\code{ SD}).
+#'     A \code{Residual} row for the observation variance or dispersion
+#'     \eqn{\sigma^2}{sigma^2} is appended when it is pooled; for Gamma
+#'     models its reference value is \code{glmmTMB}'s maximum-likelihood
+#'     dispersion.
 #'     Estimated between-group variances are not supported yet.}
 #'   \item{sigma2_group_overview}{Per-group \eqn{\sigma^2}{sigma^2} table when
 #'     the measurement dispersion is per-group, otherwise \code{NULL}.}
@@ -142,6 +156,7 @@ summary.rlmerb <- function(object, groups = NULL, ...) {
   re_names <- design$groupef.names
   n_draws  <- nrow(object$popef[[re_names[1L]]])
   ci       <- object$convergence_info
+  ref      <- .lmebayes_design_reference(design)
 
   popef_parts <- stats::setNames(
     lapply(re_names, function(k) {
@@ -166,7 +181,8 @@ summary.rlmerb <- function(object, groups = NULL, ...) {
     n_groups        = nlevels(design$group),
     group_name      = design$group_name,
     groupef.names   = re_names,
-    varcor          = design$varcorr,
+    reference_label = ref$label,
+    varcor          = ref$varcor,
     dispersion_mode = prior$dispersion_mode,
     any_non_normal  = isTRUE(object$any_non_normal) ||
       isTRUE(prior$any_non_normal),
@@ -195,8 +211,95 @@ summary.rlmerb <- function(object, groups = NULL, ...) {
                                                           w = w)
   }
 
+  ## The tables are built with placeholder "lmer" reference columns; name
+  ## them after the reference fit actually used.
+  for (nm in c("popef_prior_overview", "tau2_prior_overview",
+               "sigma2_group_overview")) {
+    res[[nm]] <- .lmebayes_relabel_reference(res[[nm]], ref$label)
+  }
+  res$popef <- lapply(res$popef, function(p) {
+    p$coefficients0 <- .lmebayes_relabel_reference(p$coefficients0, ref$label)
+    p
+  })
+
   class(res) <- "summary.rlmerb"
   res
+}
+
+## Reference fit for summaries of rlmerb/rglmerb fits: the classical fit
+## stored on the model_setup() design, whatever the source of the priors.
+## model_setup() stores a glmmTMB fit for binomial, poisson, Gamma, and
+## Gaussian with per-group dispersion (the fit Prior_Setup_GLMM() calibrates
+## from), and otherwise uses the lme4 fit.  With fit_mer = FALSE there is no
+## fit: 'fit' is NULL and the reference columns come out NA, labelled after
+## the fit model_setup() would have used.
+## Returns list(fit, label, Psi, varcor, dispersion); 'dispersion' is a
+## scalar, or per-group (named by level) for per-group dispersion.
+#' @noRd
+.lmebayes_design_reference <- function(design) {
+  tmb <- design$glmmTMB_fit
+  if (inherits(tmb, "glmmTMB")) {
+    vc <- tryCatch(
+      extract_glmmtmb_variance_components(
+        tmb, design$groupef.names, design$group_name
+      ),
+      error = function(e) NULL
+    )
+    per_group <- identical(
+      tryCatch(.lmebayes_dispformula_kind(design$dispformula, design$group_name),
+               error = function(e) "pooled"),
+      "group"
+    )
+    disp <- if (per_group) {
+      tryCatch(
+        .lmebayes_glmmtmb_group_sigma2(tmb, design$group_name,
+                                       levels(design$group)),
+        error = function(e) design$dispersion
+      )
+    } else if (identical(design$family$family, "Gamma")) {
+      stats::sigma(tmb)^2
+    } else {
+      design$dispersion
+    }
+    return(list(
+      fit        = tmb,
+      label      = "glmmTMB",
+      Psi        = if (!is.null(vc)) vc$Psi else design$Psi,
+      varcor     = if (!is.null(vc)) vc$varcorr else design$varcorr,
+      dispersion = disp
+    ))
+  }
+  is_gaussian <- is.null(design$family) ||
+    identical(design$family$family, "gaussian")
+  mer <- if (is_gaussian) design$lmer else design$glmer
+  label <- if (is_gaussian) {
+    "lmer"
+  } else if (!is.null(mer)) {
+    "glmer"   # glmmTMB fit unavailable; lme4 fit present
+  } else {
+    "glmmTMB" # fit_mer = FALSE: nothing fitted (columns NA)
+  }
+  list(
+    fit        = mer,
+    label      = label,
+    Psi        = design$Psi,
+    varcor     = design$varcorr,
+    dispersion = design$dispersion
+  )
+}
+
+## Rename the placeholder reference columns ("lmer", "lmer SD", "lmer.se").
+#' @noRd
+.lmebayes_relabel_reference <- function(tab, label) {
+  if (is.null(tab) || identical(label, "lmer")) {
+    return(tab)
+  }
+  cn <- colnames(tab)
+  cn[cn == "lmer"]    <- label
+  cn[cn == "lmer SD"] <- paste(label, "SD")
+  cn[cn == "lmer.se"] <- paste0(label, ".se")
+  colnames(tab) <- cn
+  tab
 }
 
 #' @rdname summary.rlmerb
@@ -225,13 +328,15 @@ print.summary.rlmerb <- function(x, digits = max(3, getOption("digits") - 3),
   ))
 
   if (!is.null(x$varcor)) {
-    cat("\nRandom effects (lmer reference):\n")
+    ref_lab <- if (is.null(x$reference_label)) "lmer" else x$reference_label
+    cat(sprintf("\nRandom effects (%s reference):\n", ref_lab))
     print(x$varcor, comp = "Std.Dev.", digits = digits)
   }
 
   if (!is.null(x$tau2_prior_overview)) {
     cat("\n=== Block 2 variance components (tau^2_k) ===\n")
-    cat("\nPrior and lmer reference\n\n")
+    cat(sprintf("\nPrior and %s reference\n\n",
+                if (is.null(x$reference_label)) "lmer" else x$reference_label))
     .lmebayes_print_table(x$tau2_prior_overview, digits = digits)
 
     ## With every component dNormal and a fixed sigma^2 nothing here is
@@ -387,7 +492,8 @@ print.summary.rlmerb <- function(x, digits = max(3, getOption("digits") - 3),
 
   ref <- lapply(par, function(nm) {
     .lmebayes_reference_fixef_lookup(
-      design$lmer, k, nm, moderation = design$popef.moderation
+      .lmebayes_design_reference(design)$fit, k, nm,
+      moderation = design$popef.moderation
     )
   })
 
@@ -457,7 +563,7 @@ print.summary.rlmerb <- function(x, digits = max(3, getOption("digits") - 3),
     return(NULL)
   }
   re_names <- object$design$groupef.names
-  Psi      <- object$design$Psi
+  Psi      <- .lmebayes_design_reference(object$design)$Psi
 
   tab <- do.call(rbind, lapply(re_names, function(k) {
     pf <- object$prior$pfamily_list[[k]]
@@ -574,7 +680,8 @@ print.summary.rlmerb <- function(x, digits = max(3, getOption("digits") - 3),
   }
   wd <- if (is.null(draws)) NULL else .lmebayes_w_if_aligned(length(draws), w)
   fixed_val <- as.numeric(object$prior$group.dispersion)[1L]
-  mer_sigma2 <- object$design$dispersion
+  ref_disp   <- .lmebayes_design_reference(object$design)$dispersion
+  mer_sigma2 <- if (length(ref_disp) == 1L) as.numeric(ref_disp) else NA_real_
 
   if (identical(kind, "prior")) {
     df <- data.frame(
@@ -636,7 +743,16 @@ print.summary.rlmerb <- function(x, digits = max(3, getOption("digits") - 3),
     return(NULL)
   }
 
-  mer_sigma2 <- object$design$dispersion
+  ref_disp <- .lmebayes_design_reference(object$design)$dispersion
+  ## Reference sigma^2 per group (by level name) when the reference fit has
+  ## per-group dispersion, otherwise the pooled value for every group.
+  ref_by_group <- function(grp) {
+    if (length(ref_disp) > 1L && !is.null(names(ref_disp))) {
+      unname(as.numeric(ref_disp[grp]))
+    } else {
+      as.numeric(ref_disp)[1L]
+    }
+  }
   sigma2 <- object$group.dispersion
 
   if (identical(mode, "fixed_vector") || !is.matrix(sigma2)) {
@@ -645,7 +761,7 @@ print.summary.rlmerb <- function(x, digits = max(3, getOption("digits") - 3),
     if (is.null(grp)) grp <- levels(object$design$group)
     out <- data.frame(
       `Fixed sigma2` = vals,
-      lmer           = mer_sigma2,
+      lmer           = ref_by_group(grp),
       check.names      = FALSE,
       stringsAsFactors = FALSE
     )
@@ -666,7 +782,7 @@ print.summary.rlmerb <- function(x, digits = max(3, getOption("digits") - 3),
       apply(sigma2, 2L, .lmebayes_wquantile, probs = 0.5, w = wt)
     },
     `97.5%`   = apply(sigma2, 2L, .lmebayes_wquantile, probs = 0.975, w = wt),
-    lmer      = mer_sigma2,
+    lmer      = ref_by_group(grp),
     check.names      = FALSE,
     stringsAsFactors = FALSE
   )

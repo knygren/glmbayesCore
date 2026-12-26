@@ -60,6 +60,15 @@ glmbayesCore. It covers all changes since the CRAN release 0.5.4.
 
 ## Bayesian mixed models (new)
 
+* `summary()` for `rlmerb()`/`rglmerb()` fits now compares against the
+  classical fit stored on the `model_setup()` design, whatever the source of
+  the priors (`glmmTMB` for binomial, Poisson and Gamma models, `lmer` for
+  Gaussian ones; the fit `Prior_Setup_GLMM()` calibrates from), labels its
+  columns with that fit's name,
+  and records it as `reference_label`. For `rglmerb()` fits the reference
+  fixed-effect columns were `NA` before, because the summary looked only for
+  an `lmer` fit. The Gamma `Residual` row now shows `glmmTMB`'s
+  maximum-likelihood dispersion.
 * `rlmerb()` and `rglmerb()` simulate from the posterior of linear and
   generalized linear mixed models with a single grouping factor and known
   between-group variances (`dNormal()` population priors). They come with
