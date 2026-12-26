@@ -303,6 +303,16 @@ rglmerb <- function(
     topup               = TRUE
 ) {
   cl <- match.call()
+
+  ## The samplers do not use prior weights or an offset yet: stop rather
+  ## than ignore them (see .lmebayes_stop_if_nondefault_weights_offset()).
+  .lmebayes_gate_weights_offset(
+    design, offset, weights,
+    offset_missing  = missing(offset),
+    weights_missing = missing(weights),
+    where           = "rglmerb()"
+  )
+
   rwt <- .lmebayes_validate_rwt(rwt)
   mc_args <- .lmebayes_validate_mc_args(gradient, newton, mc_alpha,
                                         mc_target_pct)

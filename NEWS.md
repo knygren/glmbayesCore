@@ -1,5 +1,10 @@
 # glmbayesCore 0.7.0 (development version)
 
+* `rlmerb()` and `rglmerb()` (including `simulate = FALSE`) now stop when
+  given non-unit prior `weights` or a non-zero `offset`, from the design or
+  as arguments. The mixed-model samplers do not use them yet, so before
+  this they were silently ignored in sampling while the reference fits and
+  `Prior_Setup_GLMM()` used them.
 * Version incremented after 0.6.0 was submitted to CRAN (December 2026),
   so further changes do not reuse a submitted version number.
 * The ICM posterior mode for non-Gaussian mixed models now uses the same

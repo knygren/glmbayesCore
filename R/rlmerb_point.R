@@ -158,6 +158,12 @@ rlmerb_point <- function(
   cl <- match.call()
   if (is.null(offset_missing)) offset_missing <- missing(offset)
   if (is.null(weights_missing)) weights_missing <- missing(weights)
+  .lmebayes_gate_weights_offset(
+    design, offset, weights,
+    offset_missing  = offset_missing,
+    weights_missing = weights_missing,
+    where           = "rlmerb_point()"
+  )
 
   prep <- .rlmerb_prepare_prior(
     design          = design,

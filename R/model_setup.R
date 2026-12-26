@@ -577,9 +577,12 @@ model_setup <- function(
   args
 }
 
-#' Phase~1 gate: mixed-model engines that still hard-code unit weights / zero
-#' offset should call this before ignoring \code{design$weights}/
-#' \code{design$offset}.
+#' Gate for mixed-model sampling paths that do not yet use prior weights or
+#' an offset: stop on non-unit \code{weights} or a non-zero \code{offset}
+#' instead of ignoring them.  \code{model_setup()}, the reference fits and
+#' \code{Prior_Setup_GLMM()} do use them, so ignoring them in the sampler
+#' would give a posterior for a different model than the one the priors were
+#' calibrated on.  Remove the call from a path once that path uses them.
 #' @noRd
 .lmebayes_stop_if_nondefault_weights_offset <- function(
     weights,
@@ -592,21 +595,59 @@ model_setup <- function(
   }
   if (!isTRUE(all.equal(as.numeric(weights), rep(1, n), tolerance = 0))) {
     stop(
-      where, ": non-unit 'weights' are stored on the design but not yet ",
-      "consumed by this mixed-model sampling path (Phase 1 storage only). ",
-      "Use unit weights, or wait until sampler engines are wired.",
+      where, ": non-unit 'weights' are not supported yet by the mixed-model ",
+      "samplers. They would be ignored in sampling, while the reference fit ",
+      "and Prior_Setup_GLMM() use them. Refit without weights.",
       call. = FALSE
     )
   }
   if (!isTRUE(all.equal(as.numeric(offset), rep(0, n), tolerance = 0))) {
     stop(
-      where, ": non-zero 'offset' is stored on the design but not yet ",
-      "consumed by this mixed-model sampling path (Phase 1 storage only). ",
-      "Use a zero offset (or fold it into the formula once engines are wired).",
+      where, ": a non-zero 'offset' is not supported yet by the mixed-model ",
+      "samplers. It would be ignored in sampling, while the reference fit ",
+      "and Prior_Setup_GLMM() use it. Refit without an offset.",
       call. = FALSE
     )
   }
   invisible(NULL)
+}
+
+#' Apply the weights/offset gate to the values a sampler would actually use:
+#' explicit \code{offset}/\code{weights} arguments when supplied, otherwise
+#' \code{design$offset}/\code{design$weights} (as resolved by
+#' \code{.lmebayes_resolve_offset_weights()}).  Scalars are recycled to the
+#' number of observations.
+#' @noRd
+.lmebayes_gate_weights_offset <- function(design, offset, weights,
+                                          offset_missing, weights_missing,
+                                          where) {
+  eff <- .lmebayes_resolve_offset_weights(
+    offset          = offset,
+    weights         = weights,
+    design          = design,
+    offset_missing  = offset_missing,
+    weights_missing = weights_missing
+  )
+  n_obs <- length(design$y)
+  as_full <- function(v, default, what) {
+    if (is.null(v)) {
+      return(rep(default, n_obs))
+    }
+    v <- as.numeric(v)
+    if (length(v) == 1L) {
+      return(rep(v, n_obs))
+    }
+    if (length(v) != n_obs) {
+      stop(where, ": '", what, "' must have length 1 or ", n_obs,
+           " (the number of observations).", call. = FALSE)
+    }
+    v
+  }
+  .lmebayes_stop_if_nondefault_weights_offset(
+    weights = as_full(eff$weights, 1, "weights"),
+    offset  = as_full(eff$offset, 0, "offset"),
+    where   = where
+  )
 }
 
 #' @rdname model_setup

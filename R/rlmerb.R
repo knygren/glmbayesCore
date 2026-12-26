@@ -304,6 +304,15 @@ rlmerb <- function(
 ) {
   cl <- match.call()
 
+  ## The samplers do not use prior weights or an offset yet: stop rather
+  ## than ignore them (see .lmebayes_stop_if_nondefault_weights_offset()).
+  .lmebayes_gate_weights_offset(
+    design, offset, weights,
+    offset_missing  = missing(offset),
+    weights_missing = missing(weights),
+    where           = "rlmerb()"
+  )
+
   if (!isTRUE(simulate)) {
     out <- rlmerb_point(
       design            = design,

@@ -38,6 +38,12 @@ rglmerb_point <- function(
   cl <- match.call()
   if (is.null(offset_missing)) offset_missing <- missing(offset)
   if (is.null(weights_missing)) weights_missing <- missing(weights)
+  .lmebayes_gate_weights_offset(
+    design, offset, weights,
+    offset_missing  = offset_missing,
+    weights_missing = weights_missing,
+    where           = "rglmerb_point()"
+  )
 
   if (!inherits(family, "family") || is.null(family$family)) {
     stop("'family' must be a family object.", call. = FALSE)
