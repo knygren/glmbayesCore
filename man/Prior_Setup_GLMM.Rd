@@ -104,7 +104,9 @@ dispersion structure: \code{~1} (default, pooled) or \code{~<group_name>}
 (matching the random-effects grouping factor exactly, requesting
 per-group dispersion).  Passed through to \code{\link{model_setup}},
 which fits and stores the \code{glmmTMB} reference
-(\code{design$glmmTMB_fit}) reused below as \code{fit_ref}.  Gaussian
+(\code{design$glmmTMB_fit}) reused below as \code{fit_ref}.  (For
+binomial, Poisson and Gamma models \code{glmmTMB} is the reference with
+either \code{dispformula}; see \code{\link{model_setup}}.)  Gaussian
 models only compute the per-group \code{group.ing_prior}
 calibration (a within-group regression fit for every group level, used
 only by \code{\link{dGamma_list}()}) when \code{dispformula} is the
@@ -625,6 +627,18 @@ the larger standard errors (the weaker prior) is used.  The check is
 stored in \code{reference.vcov_check}.
 \item Every \code{X_hyper[[k]]} column maps to a \code{fixef(fit_ref)} term.
 \item Each RE variance \eqn{\tau^2_k} from the reference fit is strictly positive.
+\item The population (level-2) design restricted to the estimable groups
+is full column rank (\code{design$popef.rank_ok}; see
+\code{\link{check_identifiability}}).  Groups whose own data cannot
+identify their coefficients (e.g.\ separation in a binomial model) are
+not estimable; if the remaining groups do not identify the population
+coefficients, the reference-fit estimates behind the default priors
+are likely invalid, and \code{Prior_Setup_GLMM()} stops.  When the
+estimable groups do identify them, adding the non-estimable groups
+keeps them identified (and rules out separation at the population
+level).  Informative priors set directly, with \code{dNormal()}
+components in a named pfamily list, make the model estimable even when
+the data alone cannot identify it.
 }
 }
 \examples{

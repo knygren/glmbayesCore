@@ -84,6 +84,10 @@ test_that("model_setup: contrasts align design W with reference fixef coding", {
   )
   ## f must be group-constant (level-2) for glmbayesCore::model_setup().
   dat$f <- factor(ifelse(as.integer(dat$g) %% 2L == 0L, "A", "B"))
+  ## A real group effect, so the lmer reference fit is not singular (with
+  ## pure-noise y it estimates a zero group variance and prints boundary
+  ## (singular) fit messages that have nothing to do with this test).
+  dat$y <- dat$y + rep(stats::rnorm(10, sd = 1.5), each = 4L)
 
   ms_tr <- glmbayesCore::model_setup(y ~ f + (1 | g), data = dat)
   ms_sum <- glmbayesCore::model_setup(
@@ -482,9 +486,13 @@ test_that("Prior_Setup_GLMM: pop.mu/pop.sd/pop.nprior outputs are always populat
 })
 
 ## Minimal fixture: (Intercept) Block~2 model has p_k = 14 group-level
-## predictors (intercept + n_cov covariates); optional random slope on
-## 'x1' adds a second RE component with p_k = 1 (low-d by default).
-high_d_prior_setup_fixture <- function(n_groups = 60L, n_cov = 13L, slope = "x1") {
+## predictors (intercept + n_cov covariates, each constant within a group);
+## optional random slope on the within-group covariate 'z' adds a second RE
+## component with p_k = 1 (low-d by default).  The slope must vary within
+## groups: a random slope on a group-level covariate makes every D_j
+## rank-deficient, so no group is estimable and Prior_Setup_GLMM() stops
+## (design$popef.rank_ok is FALSE).
+high_d_prior_setup_fixture <- function(n_groups = 60L, n_cov = 13L, slope = "z") {
   g <- factor(rep(seq_len(n_groups), each = 5L))
   n <- length(g)
   dat <- data.frame(g = g)
@@ -492,12 +500,16 @@ high_d_prior_setup_fixture <- function(n_groups = 60L, n_cov = 13L, slope = "x1"
     nm <- paste0("x", j)
     dat[[nm]] <- rep(stats::rnorm(n_groups), each = 5L)
   }
+  dat$z <- stats::rnorm(n)
   b0 <- stats::rnorm(1)
   b <- stats::rnorm(n_cov)
   X <- as.matrix(dat[, paste0("x", seq_len(n_cov)), drop = FALSE])
   dat$y <- as.numeric(X %*% b) + b0 +
-    stats::rnorm(n_groups)[as.integer(g)] + stats::rnorm(n, sd = 0.5)
+    stats::rnorm(n_groups)[as.integer(g)] +
+    (0.5 + stats::rnorm(n_groups, sd = 0.3)[as.integer(g)]) * dat$z +
+    stats::rnorm(n, sd = 0.5)
   covars <- paste(paste0("x", seq_len(n_cov)), collapse = " + ")
+  if (!is.null(slope)) covars <- paste(covars, "+", slope)
   re_part <- if (is.null(slope)) {
     "(1 | g)"
   } else {
@@ -523,7 +535,7 @@ test_that("Prior_Setup_GLMM: dimension-adaptive pop.pwt defaults per RE componen
     glmbayesCore::Prior_Setup_GLMM(fix$formula, data = fix$data)
   )
   expect_equal(unique(unname(ps_high$pop.pwt[["(Intercept)"]])), 0.05)
-  expect_equal(unique(unname(ps_high$pop.pwt[["x1"]])), 0.01)
+  expect_equal(unique(unname(ps_high$pop.pwt[["z"]])), 0.01)
 
   ps_explicit <- glmbayesCore::Prior_Setup_GLMM(
     fix$formula,
@@ -541,7 +553,7 @@ test_that("Prior_Setup_GLMM: dimension-adaptive pop.pwt defaults per RE componen
     )
   )
   expect_equal(unique(unname(ps_custom$pop.pwt[["(Intercept)"]])), 0.08)
-  expect_equal(unique(unname(ps_custom$pop.pwt[["x1"]])), 0.02)
+  expect_equal(unique(unname(ps_custom$pop.pwt[["z"]])), 0.02)
 
   for (k in names(ps_high$pop.pwt)) {
     expect_equal(

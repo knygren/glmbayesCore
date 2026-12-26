@@ -19,7 +19,8 @@
   `glmerb_posterior_mode()` rejected it, so no Gamma GLMM could be fitted.
 * `model_setup()` and `Prior_Setup_GLMM()`: a reference `lmer`/`glmer` fit
   that ends with a convergence warning is refitted once from its own
-  estimates, as `?lme4::convergence` recommends; the restart is used when it
+  estimates, as `?lme4::convergence` recommends (for `glmer`, with the
+  `bobyqa` optimizer unless `control` was given); the restart is used when it
   converges cleanly (with a message), and the warning is shown only if it
   does not.
 * `Prior_Setup_GLMM()` checks the reference fit's fixed-effect covariance
@@ -29,13 +30,26 @@
   too strong "weak" prior. The check is stored as `reference.vcov_check`.
 * `Prior_Setup_GLMM(start = )` no longer passes the starting values to the
   random-intercept-only null model, which has fewer parameters.
+* `Prior_Setup_GLMM()` now stops when the population (level-2) design,
+  restricted to the estimable groups, is not full column rank
+  (`design$popef.rank_ok`, from `check_identifiability()`). This was
+  documented as required but not enforced. The data then do not identify
+  those population coefficients, so the reference-fit estimates behind the
+  default priors are likely invalid; informative priors can still be set
+  directly.
 * Gamma models: `model_setup()` now also fits a `glmmTMB` reference model,
   and `Prior_Setup_GLMM()` calibrates the priors from it
   (`calibration_source = "glmmTMB"`) and returns its maximum-likelihood
   dispersion as `group.dispersion`, to pass to the samplers. `glmer()`
   reports a moment-type dispersion for Gamma models that it does not use in
-  its own conditional modes (they are those of dispersion 1). Poisson,
-  binomial and Gaussian models are unchanged. In `glmmTMB` reference fits,
+  its own conditional modes (they are those of dispersion 1).
+* Binomial (all links) and Poisson models now also calibrate their priors
+  from the `glmmTMB` reference fit. For canonical links (logit, Poisson log)
+  `glmer()` and `glmmTMB` give the same fit; for probit and cloglog
+  `glmmTMB` reaches a higher Laplace log-likelihood and converges without
+  warnings where `glmer()`'s default optimizer can stop short. A `glmer()`
+  convergence problem is then only a warning. Gaussian models keep `lmer()`
+  (with `dispformula = ~1`). In `glmmTMB` reference fits,
   `(a || g)` terms are written as `diag(a | g)`, and non-Gaussian models
   are fitted by maximum likelihood rather than REML.
 

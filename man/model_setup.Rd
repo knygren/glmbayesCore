@@ -60,7 +60,10 @@ resolves to \code{lmerControl()}'s defaults for Gaussian families, or
 If the reference fit ends with an \code{lme4} convergence warning (for
 example a large \code{max|grad|}), it is refitted once, starting from the
 estimates it reported (\code{lme4}'s first recommendation in
-\code{?lme4::convergence}). The restarted fit is kept if it converges
+\code{?lme4::convergence}); for \code{glmer} the restart uses the
+\code{bobyqa} optimizer (\code{maxfun = 2e5}) unless \code{control} was
+given, since \code{glmer}'s default ends with Nelder-Mead, which tends
+to stop short again. The restarted fit is kept if it converges
 without a warning, and a message says so; otherwise the original fit is
 kept. If both fail, try another optimizer through \code{control} and
 compare optimizers with \code{lme4::allFit()}.}
@@ -190,13 +193,19 @@ reference fit.}
 \code{formula} (with \code{(a || g)} terms written as
 \code{diag(a | g)}) in two cases: \code{family = gaussian()} with a
 per-group \code{dispformula} (fitted by REML when \code{REML = TRUE},
-like \code{lmer}), and \code{family = Gamma()} (fitted by maximum
-likelihood).  \code{NULL} otherwise, or when \code{fit_mer = FALSE}.
-For Gamma models \code{glmer} reports a moment-type dispersion that
-it does not use in its own conditional modes, while \code{glmmTMB}
-estimates the dispersion by maximum likelihood and uses it
-consistently, so \code{\link{Prior_Setup_GLMM}} calibrates Gamma
-priors from this fit.  This is \strong{additive}:
+like \code{lmer}), and every non-Gaussian family:
+\code{binomial()} (all links), \code{poisson()} and \code{Gamma()}
+(fitted by maximum likelihood).  \code{NULL} otherwise (Gaussian
+with \code{dispformula = ~1}), or when \code{fit_mer = FALSE}.
+\code{\link{Prior_Setup_GLMM}} calibrates the priors of these models
+from this fit.  For canonical links (logit, Poisson log) it agrees
+with \code{glmer}.  For non-canonical links (probit, cloglog) it
+reaches a higher Laplace log-likelihood and converges more reliably,
+where \code{glmer}'s default optimizer can stop short.  For Gamma
+models \code{glmer} reports a moment-type dispersion that it does not
+use in its own conditional modes, while \code{glmmTMB} estimates the
+dispersion by maximum likelihood and uses it consistently.  This is
+\strong{additive}:
 \code{lmer}/\code{glmer} are never replaced by a \code{glmmTMB} fit.
 \code{\link{Prior_Setup_GLMM}} and \code{lmerb()} (in
 \pkg{lmebayes}) reuse \code{glmmTMB_fit} as their calibration

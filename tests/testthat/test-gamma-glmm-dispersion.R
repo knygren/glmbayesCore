@@ -19,7 +19,10 @@ test_that("rglmerb(simulate = FALSE) runs for Gamma with a fixed dispersion", {
   form <- y ~ 1 + (1 | g)
   fam  <- Gamma(link = "log")
 
-  ref <- lme4::glmer(form, data = dat, family = fam)
+  ## glmmTMB reference: maximum-likelihood phi, used consistently (glmer's
+  ## Gamma phi is moment-type and its RX covariance is scaled by it, which
+  ## makes lme4 warn when the two covariances are compared).
+  ref <- glmmTMB::glmmTMB(form, data = dat, family = fam)
   phi <- stats::sigma(ref)^2
 
   design <- model_setup(form, data = dat, family = fam)
@@ -34,9 +37,9 @@ test_that("rglmerb(simulate = FALSE) runs for Gamma with a fixed dispersion", {
     verbose        = FALSE
   )
   mode_int <- unname(unlist(pt$popef.mode))[1L]
-  se_int   <- sqrt(diag(as.matrix(stats::vcov(ref, use.hessian = FALSE))))[1L]
+  se_int   <- sqrt(diag(as.matrix(stats::vcov(ref)$cond)))[1L]
   expect_true(is.finite(mode_int))
-  expect_lt(abs(mode_int - unname(lme4::fixef(ref))[1L]), 3 * se_int)
+  expect_lt(abs(mode_int - unname(glmmTMB::fixef(ref)$cond)[1L]), 3 * se_int)
 })
 
 test_that("Gamma without a dispersion is rejected with a clear error", {
@@ -87,16 +90,31 @@ test_that("Gamma: priors and dispersion come from a glmmTMB reference fit", {
   expect_true(all(is.finite(unlist(pt$popef.mode))))
 })
 
-test_that("Poisson keeps the lme4 reference fit", {
+test_that("Poisson and binomial calibrate from a glmmTMB reference fit", {
   set.seed(1)
   dat <- data.frame(g = factor(rep(1:8, each = 30)))
-  dat$y <- stats::rpois(nrow(dat), exp(1 + stats::rnorm(8, 0, 0.3)[as.integer(dat$g)]))
+  eta <- 1 + stats::rnorm(8, 0, 0.3)[as.integer(dat$g)]
+  dat$y <- stats::rpois(nrow(dat), exp(eta))
   design <- model_setup(y ~ 1 + (1 | g), data = dat, family = poisson())
-  expect_null(design$glmmTMB_fit)
+  expect_s3_class(design$glmmTMB_fit, "glmmTMB")
   ps <- Prior_Setup_GLMM(y ~ 1 + (1 | g), data = dat, family = poisson(),
                          pop.pwt = 0.01)
-  expect_identical(ps$calibration_source, "lme4")
+  expect_identical(ps$calibration_source, "glmmTMB")
   expect_null(ps$group.dispersion)
+
+  dat$yb <- stats::rbinom(nrow(dat), 1, stats::plogis(eta - 1))
+  for (lnk in c("logit", "probit")) {
+    ps_b <- Prior_Setup_GLMM(yb ~ 1 + (1 | g), data = dat,
+                             family = binomial(link = lnk), pop.pwt = 0.01)
+    expect_identical(ps_b$calibration_source, "glmmTMB")
+    expect_null(ps_b$group.dispersion)
+  }
+})
+
+test_that("Gaussian with dispformula = ~1 keeps the lmer reference fit", {
+  design <- model_setup(Reaction ~ Days + (Days || Subject),
+                        data = lme4::sleepstudy)
+  expect_null(design$glmmTMB_fit)
 })
 
 test_that("glmmTMB reference formula: (a || g) becomes diag(a | g)", {

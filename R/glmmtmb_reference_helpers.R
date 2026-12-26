@@ -1,15 +1,24 @@
 ## Internal glmmTMB reference-fit helpers for model_setup() /
 ## Prior_Setup_GLMM().  A glmmTMB::glmmTMB() reference model replaces the lme4
 ## merMod reference (i) when dispformula requests per-group measurement
-## dispersion (see inst/DGAMMA_LIST_MARGINAL_AND_BOUNDS.md), and (ii) for
-## Gamma models, where glmer() reports a moment-type dispersion that it does
-## not use in its own conditional modes, while glmmTMB estimates the
-## dispersion by maximum likelihood and uses it consistently.
+## dispersion (see inst/DGAMMA_LIST_MARGINAL_AND_BOUNDS.md), and (ii) for all
+## non-Gaussian families (binomial, poisson, Gamma).  For those, comparisons
+## of lme4::glmer() and glmmTMB on the package demos
+## (data-raw/compare_lme4_glmmTMB_reference.R) showed:
+##   - canonical links (binomial logit, poisson log): identical fits;
+##   - non-canonical links (probit, cloglog): glmmTMB reaches a higher
+##     Laplace log-likelihood and converges without warnings, where glmer's
+##     default optimizer can stop short (probit), leaving too-small
+##     Hessian-based standard errors;
+##   - Gamma: glmer reports a moment-type dispersion that it does not use in
+##     its own conditional modes, while glmmTMB estimates it by maximum
+##     likelihood and uses it consistently.
+## Gaussian models keep lme4::lmer() (REML), which is exact there.
 
 ## Families whose prior calibration uses a glmmTMB reference fit even with a
 ## pooled dispformula (~1).
 #' @noRd
-.lmebayes_glmmtmb_reference_families <- function() "Gamma"
+.lmebayes_glmmtmb_reference_families <- function() c("binomial", "poisson", "Gamma")
 
 ## Does this family / dispformula combination calibrate from glmmTMB?
 #' @noRd

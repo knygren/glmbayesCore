@@ -85,7 +85,9 @@
 #'   (matching the random-effects grouping factor exactly, requesting
 #'   per-group dispersion).  Passed through to \code{\link{model_setup}},
 #'   which fits and stores the \code{glmmTMB} reference
-#'   (\code{design$glmmTMB_fit}) reused below as \code{fit_ref}.  Gaussian
+#'   (\code{design$glmmTMB_fit}) reused below as \code{fit_ref}.  (For
+#'   binomial, Poisson and Gamma models \code{glmmTMB} is the reference with
+#'   either \code{dispformula}; see \code{\link{model_setup}}.)  Gaussian
 #'   models only compute the per-group \code{group.ing_prior}
 #'   calibration (a within-group regression fit for every group level, used
 #'   only by \code{\link{dGamma_list}()}) when \code{dispformula} is the
@@ -550,6 +552,18 @@
 #'     stored in \code{reference.vcov_check}.
 #'   \item Every \code{X_hyper[[k]]} column maps to a \code{fixef(fit_ref)} term.
 #'   \item Each RE variance \eqn{\tau^2_k} from the reference fit is strictly positive.
+#'   \item The population (level-2) design restricted to the estimable groups
+#'     is full column rank (\code{design$popef.rank_ok}; see
+#'     \code{\link{check_identifiability}}).  Groups whose own data cannot
+#'     identify their coefficients (e.g.\ separation in a binomial model) are
+#'     not estimable; if the remaining groups do not identify the population
+#'     coefficients, the reference-fit estimates behind the default priors
+#'     are likely invalid, and \code{Prior_Setup_GLMM()} stops.  When the
+#'     estimable groups do identify them, adding the non-estimable groups
+#'     keeps them identified (and rules out separation at the population
+#'     level).  Informative priors set directly, with \code{dNormal()}
+#'     components in a named pfamily list, make the model estimable even when
+#'     the data alone cannot identify it.
 #' }
 #' @seealso \code{\link{model_setup}}, \code{\link{Prior_Setup}},
 #'   \code{build_mu_all()},
@@ -707,6 +721,33 @@ Prior_Setup_GLMM <- function(formula,
   }
   design <- do.call(model_setup, ms_args)
 
+  ## Level-2 identifiability (check_identifiability(), via model_setup()):
+  ## the population (hyper) design restricted to the estimable groups must be
+  ## full column rank.  Then the estimable groups identify the population
+  ## coefficients (and rule out separation at the population level), and
+  ## adding the non-estimable groups cannot undo that.  Otherwise the
+  ## reference-fit estimates that calibrate the default priors are likely
+  ## invalid, so stop; informative priors supplied directly (pfamily_list of
+  ## dNormal() components) remain possible.
+  if (isFALSE(design$popef.rank_ok)) {
+    deficient <- names(design$popef.rank)[design$popef.deficient]
+    n_est     <- sum(design$groupef.estimable)
+    stop(
+      "Prior_Setup_GLMM() requires the population (level-2) design to be ",
+      "full column rank when restricted to the estimable groups; with ",
+      n_est, " estimable ", design$group_name, " group(s) it is rank-deficient ",
+      "for: ", paste(deficient, collapse = ", "), ".\n",
+      "The data then do not identify these population coefficients (groups ",
+      "with separation or too few observations are not estimable), so the ",
+      "reference-fit estimates that calibrate the default priors are likely ",
+      "invalid. See print(model_setup(...)) for the per-group checks. ",
+      "Revise the model (remove or merge predictors), or set informative ",
+      "priors directly with dNormal() components in a named pfamily list ",
+      "instead of using Prior_Setup_GLMM().",
+      call. = FALSE
+    )
+  }
+
   ## model_setup() already validated 'dispformula' (including the
   ## per-group-requires-gaussian check) and, when it requests per-group
   ## dispersion for a Gaussian model, fit and stored the glmmTMB reference
@@ -749,10 +790,11 @@ Prior_Setup_GLMM <- function(formula,
   mer_issues <- .lmebayes_mer_convergence_issues(
     mer_fit, sprintf("%s (full formula)", mer_label)
   )
-  ## For Gamma models the priors are calibrated from the glmmTMB reference
-  ## (checked below); a glmer convergence problem is then only a warning.
-  gamma_tmb_ref <- family$family %in% .lmebayes_glmmtmb_reference_families()
-  if (length(mer_issues) > 0L && gamma_tmb_ref) {
+  ## For non-Gaussian models the priors are calibrated from the glmmTMB
+  ## reference (checked below); a glmer convergence problem is then only a
+  ## warning.
+  tmb_ref <- family$family %in% .lmebayes_glmmtmb_reference_families()
+  if (length(mer_issues) > 0L && tmb_ref) {
     warning(
       "The glmer reference fit did not converge cleanly (",
       paste(mer_issues, collapse = "; "),
@@ -797,8 +839,8 @@ Prior_Setup_GLMM <- function(formula,
   calibration_source <- "lme4"
   group_dispersion_ref   <- NULL
   if (.lmebayes_uses_glmmtmb_reference(family, dispformula_kind)) {
-    ## glmmTMB reference: per-group Gaussian dispersion, or a Gamma model
-    ## (see .lmebayes_uses_glmmtmb_reference()).
+    ## glmmTMB reference: per-group Gaussian dispersion, or a non-Gaussian
+    ## model (see .lmebayes_uses_glmmtmb_reference()).
     per_group <- identical(dispformula_kind, "group")
     tmb_why <- if (per_group) {
       paste0("for dispformula = ~", design$group_name)
@@ -1050,7 +1092,14 @@ Prior_Setup_GLMM <- function(formula,
       }
       fit_null_once <- function(start_override = NULL) {
         a <- null_args
-        if (!is.null(start_override)) a$start <- start_override
+        if (!is.null(start_override)) {
+          a$start <- start_override
+          ## As in model_setup(): restart glmer with bobyqa unless the user
+          ## chose the control.
+          if (!is_gaussian && is.null(ctrl)) {
+            a$control <- lme4::glmerControl(optimizer = "bobyqa", optCtrl = list(maxfun = 2e5))
+          }
+        }
         do.call(if (is_gaussian) lme4::lmer else lme4::glmer, a)
       }
       null_conv_warnings <- character()
