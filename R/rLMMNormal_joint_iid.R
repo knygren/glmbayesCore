@@ -50,6 +50,10 @@
 #' @param progbar Show a text progress bar while drawing.
 #' @param verbose Currently unused; accepted so callers can pass the same
 #'   flag they pass to \code{\link{rLMMNormal_reg_known_vcov}}.
+#' @param offset,weights Optional offset and prior weights, one per
+#'   observation, as in \code{lmer()}: observation \eqn{i} has variance
+#'   \eqn{\sigma^2 / w_i}, and the offset is subtracted from the response.
+#'   \code{NULL} (default) means no offset and unit weights.
 #' @return Object of class \code{"rLMMNormal_joint_iid"}, a list with
 #'   components \code{fixef_draws}, \code{coefficients}, \code{fixef_last},
 #'   \code{b_last}, \code{mu_all_last}, \code{dispersion_fixef_draws},
@@ -80,7 +84,9 @@ rLMMNormal_joint_iid <- function(
     prior_list_block1,
     pfamily_list,
     progbar       = TRUE,
-    verbose       = FALSE
+    verbose       = FALSE,
+    offset        = NULL,
+    weights       = NULL
 ) {
   cl <- match.call()
 
@@ -169,13 +175,32 @@ rLMMNormal_joint_iid <- function(
 
   .two_block_validate_block1_prior(prior_list_block1, family = gaussian())
 
+  if (!is.null(weights)) {
+    weights <- as.numeric(weights)
+    if (length(weights) == 1L) weights <- rep(weights, l2)
+    if (length(weights) != l2 || anyNA(weights) || any(weights < 0)) {
+      stop("'weights' must be NULL, a scalar, or a non-negative vector of ",
+           "length nrow(x).", call. = FALSE)
+    }
+  }
+  if (!is.null(offset)) {
+    offset <- as.numeric(offset)
+    if (length(offset) == 1L) offset <- rep(offset, l2)
+    if (length(offset) != l2 || anyNA(offset)) {
+      stop("'offset' must be NULL, a scalar, or a vector of length nrow(x).",
+           call. = FALSE)
+    }
+  }
+
   design <- list(
     y             = y,
     D             = x,
     group         = factor(group, levels = group_levels),
     W             = x_hyper,
     groupef.names = re_names,
-    group_name    = group_name
+    group_name    = group_name,
+    weights       = weights,
+    offset        = offset
   )
 
   measurement_prior_list <- .two_block_measurement_prior_list(

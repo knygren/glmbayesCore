@@ -164,12 +164,16 @@
 #'   dispersion). A named list of \code{dGamma()} pfamilies (per-group ING,
 #'   from \code{\link{dGamma_list}()}) is rejected with an error: no
 #'   convergence bound is available for its sampler yet.
-#' @param offset,weights Observation offset and prior weights, as in
-#'   \code{\link{rLMMNormal_reg}} (\code{offset = NULL}, \code{weights = 1}).
-#'   When omitted, inherit \code{design$offset} / \code{design$weights} from
-#'   \code{\link{model_setup}} if present. Explicit values always override
-#'   the design. Echoed on the fit as \code{prior.weights} / \code{offset} /
-#'   \code{offset2}; not yet used in Gibbs sweeps.
+#' @param offset,weights Observation offset and prior weights. They are taken
+#'   from the design: set them in \code{\link{model_setup}} (or
+#'   \code{lmerb()}), so the reference fit, the priors and the
+#'   identifiability checks use them too. Explicit values here must match
+#'   the design's. As in \code{lmer()}, observation \eqn{i} has variance
+#'   \eqn{\sigma^2 / w_i}, and the offset is subtracted from the response.
+#'   They are used with a fixed dispersion on the exact route
+#'   (\code{sim_method = "DEFAULT"}, or \code{simulate = FALSE}); the
+#'   two-block route and a \code{dGamma()} dispersion prior do not use them
+#'   yet, and stop if they are present.
 #' @param tv_tol Single numeric in \code{(0, 1)}. Total variation tolerance
 #'   used for convergence calibration. Default \code{0.01}.
 #'   Inner Gibbs sweeps per stored draw are derived from Theorem~3.
@@ -304,9 +308,10 @@ rlmerb <- function(
 ) {
   cl <- match.call()
 
-  ## The samplers do not use prior weights or an offset yet: stop rather
-  ## than ignore them (see .lmebayes_stop_if_nondefault_weights_offset()).
-  .lmebayes_gate_weights_offset(
+  ## Weights and offset come from the design; explicit arguments must agree.
+  ## Which routes use them is checked once the dispersion mode is known
+  ## (here below, and in rlmerb_point() for simulate = FALSE).
+  .lmebayes_check_explicit_weights_offset(
     design, offset, weights,
     offset_missing  = missing(offset),
     weights_missing = missing(weights),
@@ -370,6 +375,14 @@ rlmerb <- function(
   if (identical(disp_info$mode, "gamma_list")) {
     .rLMM_stop_per_group_random_dispersion("rlmerb")
   }
+
+  ## Weights and offset: exact iid route only (fixed sigma^2, DEFAULT).
+  .lmebayes_gate_weights_offset_gaussian(
+    design,
+    route_ok = identical(sim_method, "DEFAULT") &&
+      disp_info$mode %in% c("fixed", "fixed_vector"),
+    where    = "rlmerb()"
+  )
 
   if (isTRUE(prior$any_non_normal)) {
     stop(

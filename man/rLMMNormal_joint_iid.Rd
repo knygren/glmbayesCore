@@ -13,7 +13,9 @@ rLMMNormal_joint_iid(
   prior_list_block1,
   pfamily_list,
   progbar = TRUE,
-  verbose = FALSE
+  verbose = FALSE,
+  offset = NULL,
+  weights = NULL
 )
 }
 \arguments{
@@ -41,6 +43,11 @@ contain \code{P} or \code{Sigma}.}
 
 \item{verbose}{Currently unused; accepted so callers can pass the same
 flag they pass to \code{\link{rLMMNormal_reg_known_vcov}}.}
+
+\item{offset, weights}{Optional offset and prior weights, one per
+observation, as in \code{lmer()}: observation \eqn{i} has variance
+\eqn{\sigma^2 / w_i}, and the offset is subtracted from the response.
+\code{NULL} (default) means no offset and unit weights.}
 }
 \value{
 Object of class \code{"rLMMNormal_joint_iid"}, a list with

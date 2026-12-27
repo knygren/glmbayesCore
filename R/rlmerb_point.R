@@ -158,7 +158,7 @@ rlmerb_point <- function(
   cl <- match.call()
   if (is.null(offset_missing)) offset_missing <- missing(offset)
   if (is.null(weights_missing)) weights_missing <- missing(weights)
-  .lmebayes_gate_weights_offset(
+  .lmebayes_check_explicit_weights_offset(
     design, offset, weights,
     offset_missing  = offset_missing,
     weights_missing = weights_missing,
@@ -179,6 +179,13 @@ rlmerb_point <- function(
   prior <- prep$prior
   disp_info <- prep$disp_info
   re_names <- prep$re_names
+
+  ## The exact solve uses weights and offset when sigma^2 is fixed.
+  .lmebayes_gate_weights_offset_gaussian(
+    design,
+    route_ok = disp_info$mode %in% c("fixed", "fixed_vector"),
+    where    = "rlmerb_point()"
+  )
   if (isTRUE(prior$any_non_normal)) {
     stop(
       "rlmerb(): all population components must be dNormal(); ",

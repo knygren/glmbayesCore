@@ -274,6 +274,8 @@
       x       = design$D[rows, , drop = FALSE],
       family  = family,
       pfamily = pf_j,
+      offset  = if (is.null(design$offset)) NULL else design$offset[rows],
+      weights = if (is.null(design$weights)) 1 else design$weights[rows],
       verbose = FALSE
     )
     b_mean[jj, ] <- fit_j$coef.mode

@@ -34,12 +34,16 @@ dispersion). A named list of \code{dGamma()} pfamilies (per-group ING,
 from \code{\link{dGamma_list}()}) is rejected with an error: no
 convergence bound is available for its sampler yet.}
 
-\item{offset, weights}{Observation offset and prior weights, as in
-\code{\link{rLMMNormal_reg}} (\code{offset = NULL}, \code{weights = 1}).
-When omitted, inherit \code{design$offset} / \code{design$weights} from
-\code{\link{model_setup}} if present. Explicit values always override
-the design. Echoed on the fit as \code{prior.weights} / \code{offset} /
-\code{offset2}; not yet used in Gibbs sweeps.}
+\item{offset, weights}{Observation offset and prior weights. They are taken
+from the design: set them in \code{\link{model_setup}} (or
+\code{lmerb()}), so the reference fit, the priors and the
+identifiability checks use them too. Explicit values here must match
+the design's. As in \code{lmer()}, observation \eqn{i} has variance
+\eqn{\sigma^2 / w_i}, and the offset is subtracted from the response.
+They are used with a fixed dispersion on the exact route
+(\code{sim_method = "DEFAULT"}, or \code{simulate = FALSE}); the
+two-block route and a \code{dGamma()} dispersion prior do not use them
+yet, and stop if they are present.}
 
 \item{verbose}{Logical. Print the reference-vs-ICM table and the convergence
 calibration line. Default \code{TRUE}.}

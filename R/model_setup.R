@@ -457,7 +457,9 @@ model_setup <- function(
     group      = design$group,
     W          = design$W,
     family     = family,
-    group_name = design$group_name
+    group_name = design$group_name,
+    weights    = design$weights,
+    offset     = design$offset
   )
   design$groupef.rank      <- ident$groupef.rank
   design$groupef.estimable <- ident$groupef.estimable
@@ -606,6 +608,62 @@ model_setup <- function(
       where, ": a non-zero 'offset' is not supported yet by the mixed-model ",
       "samplers. It would be ignored in sampling, while the reference fit ",
       "and Prior_Setup_GLMM() use it. Refit without an offset.",
+      call. = FALSE
+    )
+  }
+  invisible(NULL)
+}
+
+#' Does the design carry non-unit prior weights or a non-zero offset?
+#' @noRd
+.lmebayes_design_has_weights_offset <- function(design) {
+  n <- length(design$y)
+  w <- if (is.null(design$weights)) rep(1, n) else rep_len(as.numeric(design$weights), n)
+  o <- if (is.null(design$offset)) rep(0, n) else rep_len(as.numeric(design$offset), n)
+  !isTRUE(all.equal(w, rep(1, n), tolerance = 0)) ||
+    !isTRUE(all.equal(o, rep(0, n), tolerance = 0))
+}
+
+#' Explicit \code{weights}/\code{offset} arguments to a sampler must agree
+#' with the design's: the reference fit, the priors and the identifiability
+#' checks were all built from the design's values.
+#' @noRd
+.lmebayes_check_explicit_weights_offset <- function(design, offset, weights,
+                                                    offset_missing,
+                                                    weights_missing, where) {
+  n <- length(design$y)
+  full <- function(v, default) {
+    if (is.null(v)) return(rep(default, n))
+    v <- as.numeric(v)
+    if (length(v) == 1L) rep(v, n) else v
+  }
+  check <- function(arg, dv, default, what) {
+    a <- full(arg, default)
+    d <- full(dv, default)
+    if (length(a) != n || !isTRUE(all.equal(a, d, check.attributes = FALSE))) {
+      stop(
+        where, ": '", what, "' must match the design's. Set ", what,
+        " in model_setup() (or lmerb() / glmerb()), so the reference fit, ",
+        "the priors and the identifiability checks use the same values.",
+        call. = FALSE
+      )
+    }
+  }
+  if (!isTRUE(weights_missing)) check(weights, design$weights, 1, "weights")
+  if (!isTRUE(offset_missing))  check(offset,  design$offset,  0, "offset")
+  invisible(NULL)
+}
+
+#' Gaussian samplers: weights and an offset are supported on the exact route
+#' only (fixed sigma^2, sim_method = "DEFAULT", or simulate = FALSE).
+#' @noRd
+.lmebayes_gate_weights_offset_gaussian <- function(design, route_ok, where) {
+  if (.lmebayes_design_has_weights_offset(design) && !isTRUE(route_ok)) {
+    stop(
+      where, ": prior 'weights' and an 'offset' are supported for Gaussian ",
+      "models only with a fixed dispersion (a scalar or a fixed per-group ",
+      "vector) and sim_method = \"DEFAULT\" (the exact iid route). The ",
+      "two-block route and a dGamma() dispersion prior do not use them yet.",
       call. = FALSE
     )
   }

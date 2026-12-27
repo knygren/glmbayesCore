@@ -5,7 +5,10 @@
 .lmebayes_glm_estimable_precheck <- function(fam_name, y_j, n_j, p_j) {
   switch(
     fam_name,
-    binomial = if (length(unique(y_j)) < 2L) "single outcome level",
+    ## all-zero or all-one responses (Bernoulli, or proportions with the
+    ## trials as weights): the MLE diverges.  Equal proportions strictly
+    ## inside (0, 1) are fine.
+    binomial = if (all(y_j == 0) || all(y_j == 1)) "single outcome level",
     poisson  = if (all(y_j == 0)) {
       "all-zero response (MLE diverges under log link)"
     },
@@ -51,7 +54,8 @@
 #'     freedom for the variance).
 #' }
 #' @noRd
-.lmebayes_block_glm_estimable <- function(y, groups, Z, groupef.rank, family) {
+.lmebayes_block_glm_estimable <- function(y, groups, Z, groupef.rank, family,
+                                         weights = NULL, offset = NULL) {
   g_levs <- names(groupef.rank)
   if (is.null(g_levs)) {
     g_levs <- levels(groups)
@@ -73,6 +77,8 @@
   }
 
   y <- as.numeric(y)
+  w <- if (is.null(weights)) rep(1, length(y)) else as.numeric(weights)
+  o <- if (is.null(offset)) rep(0, length(y)) else as.numeric(offset)
   g_chr <- as.character(groups)
   fr_levs <- g_levs[groupef.rank]
 
@@ -80,9 +86,12 @@
 
   for (ii in seq_along(fr_levs)) {
     lev <- fr_levs[ii]
-    rows <- which(g_chr == lev)
+    ## Observations with zero prior weight carry no information.
+    rows <- which(g_chr == lev & w > 0)
     y_j  <- y[rows]
     X_j  <- Z[rows, , drop = FALSE]
+    w_j  <- w[rows]
+    o_j  <- o[rows]
     n_j  <- length(y_j)
     p_j  <- ncol(X_j)
 
@@ -103,12 +112,13 @@
     } else {
       note <- .lmebayes_glm_estimable_precheck(fam_name, y_j, n_j, p_j)
       if (length(note) == 0L) {
-        df_j <- data.frame(y = y_j, X_j, check.names = FALSE)
         fit <- tryCatch(
           suppressWarnings(
-            stats::glm(
-              y ~ . - 1,
-              data    = df_j,
+            stats::glm.fit(
+              x       = X_j,
+              y       = y_j,
+              weights = w_j,
+              offset  = o_j,
               family  = family,
               control = stats::glm.control(maxit = 50L)
             )
@@ -118,7 +128,7 @@
         if (inherits(fit, "error")) {
           note <- conditionMessage(fit)
         } else {
-          cf <- stats::coef(fit)
+          cf <- fit$coefficients
           if (length(cf) != p_j) {
             note <- sprintf(
               "glm returned %d coefficient(s), expected %d",
@@ -132,8 +142,10 @@
           } else if (any(!is.finite(cf))) {
             note <- "non-finite coefficient(s) (possible separation)"
           } else {
+            ## Unscaled covariance from the weighted fit's QR (what
+            ## vcov.glm() uses, up to the dispersion scale factor).
             V_ok <- tryCatch({
-              V <- stats::vcov(fit)
+              V <- chol2inv(fit$qr$qr[seq_len(p_j), seq_len(p_j), drop = FALSE])
               is.matrix(V) && all(is.finite(V))
             }, error = function(e) FALSE)
             if (!isTRUE(V_ok)) {
@@ -280,6 +292,15 @@
 #' @param verbose If \code{TRUE}, emit \code{message()}s summarizing the
 #'   Level 1 and Level 2 outcomes. Default \code{FALSE} (silent), so calling
 #'   this from \code{\link{model_setup}} introduces no new console output.
+#' @param weights Optional non-negative prior weights, one per observation, as
+#'   in \code{\link[stats]{glm}} (for binomial models, the number of trials
+#'   behind each proportion). Observations with zero weight are left out of
+#'   the per-group rank and estimability checks, and the per-group
+#'   \code{glm} fits use the weights. \code{NULL} (default) means unit
+#'   weights.
+#' @param offset Optional offset, one per observation, used in the per-group
+#'   \code{glm} fits. It does not change whether a maximum-likelihood
+#'   estimate exists. \code{NULL} (default) means no offset.
 #' @return A list with:
 #'   \describe{
 #'     \item{\code{groupef.rank}}{Named logical, one entry per group (names
@@ -330,7 +351,9 @@ check_identifiability <- function(
     W,
     family = gaussian(),
     group_name = attr(group, "group_name"),
-    verbose = FALSE
+    verbose = FALSE,
+    weights = NULL,
+    offset = NULL
 ) {
   family <- .lmebayes_normalize_family(family)
 
@@ -362,6 +385,16 @@ check_identifiability <- function(
       call. = FALSE
     )
   }
+
+  if (!is.null(weights) &&
+      (length(weights) != n_obs || anyNA(weights) || any(weights < 0))) {
+    stop("'weights' must be NULL or a non-negative vector of length nrow(D).",
+         call. = FALSE)
+  }
+  if (!is.null(offset) && (length(offset) != n_obs || anyNA(offset))) {
+    stop("'offset' must be NULL or a vector of length nrow(D).", call. = FALSE)
+  }
+  w_pos <- if (is.null(weights)) rep(TRUE, n_obs) else weights > 0
 
   re_names <- colnames(D)
   if (is.null(re_names) || length(re_names) != ncol(D) || anyNA(re_names) ||
@@ -411,7 +444,8 @@ check_identifiability <- function(
   groupef.rank <- vapply(
     g_levs,
     function(lev) {
-      rows <- which(g_chr == lev)
+      ## Zero-weight observations carry no information.
+      rows <- which(g_chr == lev & w_pos)
       D_j  <- D[rows, , drop = FALSE]
       nrow(D_j) >= p_re &&
         Matrix::rankMatrix(D_j, method = "qr")[1L] == p_re
@@ -430,7 +464,8 @@ check_identifiability <- function(
   ## must run before the Level 2 check below, since Level 2 restricts to
   ## *estimable* groups, not merely algebraically full-rank ones.
   glm_est <- .lmebayes_block_glm_estimable(
-    y = y, groups = group, Z = D, groupef.rank = groupef.rank, family = family
+    y = y, groups = group, Z = D, groupef.rank = groupef.rank, family = family,
+    weights = weights, offset = offset
   )
   groupef.estimable <- glm_est$groupef.estimable
   groupef.glm_check <- glm_est$groupef.glm_check

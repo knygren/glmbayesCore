@@ -210,17 +210,28 @@ lmerb_posterior_covariance <- function(design, measurement_prior_list) {
   Zty_scaled <- vector("list", J)
   names(ZtZ_scaled) <- names(Zty_scaled) <- group_levels
 
+  ## Prior weights and offset, as in lmer(): observation i has variance
+  ## sigma^2 / w_i, and the offset is subtracted from the response. These
+  ## are the only places the data enter; everything below is algebra on
+  ## ZtZ_scaled and Zty_scaled.
+  n_obs <- length(design$y)
+  w_obs <- if (is.null(design$weights)) rep(1, n_obs) else
+    rep_len(as.numeric(design$weights), n_obs)
+  o_obs <- if (is.null(design$offset)) rep(0, n_obs) else
+    rep_len(as.numeric(design$offset), n_obs)
+
   for (jj in seq_len(J)) {
     lev  <- group_levels[jj]
     rows <- which(g_chr == lev)
     Z_j  <- design$D[rows, , drop = FALSE]
-    y_j  <- design$y[rows]
+    w_j  <- w_obs[rows]
+    y_j  <- design$y[rows] - o_obs[rows]
     ## Per-group fixed dispersion vector (mode = "fixed_vector") is already
     ## ordered to match group_levels by the resolver in mixed_rmerb_helpers.R;
     ## the scalar "fixed" mode broadcasts the same value to every group.
     sigma2_j <- if (length(sigma2) > 1L) sigma2[[jj]] else sigma2
-    ZtZ_scaled[[lev]] <- crossprod(Z_j) / sigma2_j
-    Zty_scaled[[lev]] <- crossprod(Z_j, y_j) / sigma2_j
+    ZtZ_scaled[[lev]] <- crossprod(Z_j, Z_j * w_j) / sigma2_j
+    Zty_scaled[[lev]] <- crossprod(Z_j, y_j * w_j) / sigma2_j
   }
 
   ## --- Exact joint posterior via block (Schur-complement) elimination.
@@ -541,6 +552,8 @@ glmerb_posterior_mode <- function(design,
         x       = Z_j,
         family  = family,
         pfamily = pf_j,
+        offset  = if (is.null(design$offset)) NULL else design$offset[rows],
+        weights = if (is.null(design$weights)) 1 else design$weights[rows],
         verbose = FALSE
       )
       b_mean[jj, ] <- fit_j$coef.mode

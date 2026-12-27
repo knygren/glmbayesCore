@@ -198,9 +198,11 @@
 #' @param offset,weights Observation offset and prior weights (glmbayes-style
 #'   formals: \code{offset = NULL}, \code{weights = 1}). Normalized to length
 #'   \code{length(y)} and echoed on the return as \code{offset}/
-#'   \code{offset2}/\code{prior.weights}. \strong{Not yet used} by the
-#'   mixed-model sampling path (ICM / sweeps still assume unit weights and
-#'   zero offset).
+#'   \code{offset2}/\code{prior.weights}. Used by the exact iid route
+#'   (\code{rLMMNormal_reg_known_vcov_iid()}; observation \eqn{i} has
+#'   variance \eqn{\sigma^2 / w_i} and the offset is subtracted from the
+#'   response, as in \code{lmer()}). \strong{Not yet used} by the two-block
+#'   and \code{dGamma()} routes, which \code{rlmerb()} therefore gates.
 #' @param icm_tol,icm_maxit ICM convergence controls for the internal population start.
 #' @param tv_tol Total-variation tolerance in \code{(0, 1)} for calibration.
 #'   Inner Gibbs sweeps per stored draw (\code{m_convergence}) are derived from
@@ -2504,7 +2506,10 @@ NULL
     prior_list_block1 = prior_list_block1,
     pfamily_list      = pfamily_list,
     progbar           = progbar,
-    verbose           = verbose
+    verbose           = verbose,
+    offset            = inp$offset,
+    weights           = if (length(inp$weights) <= 1L &&
+                            isTRUE(all(inp$weights == 1))) NULL else inp$weights
   )
 
   staged <- .rLMM_format_v2_out(

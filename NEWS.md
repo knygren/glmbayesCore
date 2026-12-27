@@ -4,11 +4,25 @@
   reference fit twice, so any model with a `glmmTMB` reference (binomial,
   Poisson and Gamma models, and Gaussian models with per-group dispersion)
   failed to set up when given weights or an offset.
-* `rlmerb()` and `rglmerb()` (including `simulate = FALSE`) now stop when
-  given non-unit prior `weights` or a non-zero `offset`, from the design or
-  as arguments. The mixed-model samplers do not use them yet, so before
-  this they were silently ignored in sampling while the reference fits and
-  `Prior_Setup_GLMM()` used them.
+* Prior `weights` and an `offset` in the mixed-model samplers. Before this
+  release they were silently ignored in sampling, while the reference fits
+  and `Prior_Setup_GLMM()` used them.
+  - Gaussian models with a fixed dispersion now use them on the exact route:
+    `rlmerb()` with `sim_method = "DEFAULT"` or `simulate = FALSE`,
+    `lmerb_posterior_mean()` and `lmerb_posterior_covariance()`, with lme4's
+    convention (observation variance sigma^2 / w_i; the offset is
+    subtracted from the response).
+  - The Gaussian two-block route, a `dGamma()` dispersion prior and every
+    non-Gaussian model (`rglmerb()`) now stop when weights or an offset are
+    present, instead of ignoring them.
+  - Explicit `weights` / `offset` arguments to `rlmerb()` must match the
+    design's.
+  - `check_identifiability()` gains `weights` and `offset`: zero-weight
+    observations are left out of the per-group checks, and the per-group
+    `glm` fits use them. Its binomial check now flags only all-zero or
+    all-one responses, so equal proportions with trials as weights count as
+    estimable.
+  - The ICM steps pass each group's weights and offset to `rglmb()`.
 * Version incremented after 0.6.0 was submitted to CRAN (December 2026),
   so further changes do not reuse a submitted version number.
 * The ICM posterior mode for non-Gaussian mixed models now uses the same

@@ -11,7 +11,9 @@ check_identifiability(
   W,
   family = gaussian(),
   group_name = attr(group, "group_name"),
-  verbose = FALSE
+  verbose = FALSE,
+  weights = NULL,
+  offset = NULL
 )
 }
 \arguments{
@@ -47,6 +49,17 @@ are not bare variables.}
 \item{verbose}{If \code{TRUE}, emit \code{message()}s summarizing the
 Level 1 and Level 2 outcomes. Default \code{FALSE} (silent), so calling
 this from \code{\link{model_setup}} introduces no new console output.}
+
+\item{weights}{Optional non-negative prior weights, one per observation, as
+in \code{\link[stats]{glm}} (for binomial models, the number of trials
+behind each proportion). Observations with zero weight are left out of
+the per-group rank and estimability checks, and the per-group
+\code{glm} fits use the weights. \code{NULL} (default) means unit
+weights.}
+
+\item{offset}{Optional offset, one per observation, used in the per-group
+\code{glm} fits. It does not change whether a maximum-likelihood
+estimate exists. \code{NULL} (default) means no offset.}
 }
 \value{
 A list with:
