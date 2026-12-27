@@ -2990,6 +2990,12 @@ rGLMM_reg_known_vcov <- function(
   }
   inp$offset <- offset
   inp$weights <- weights
+  ## The non-Gaussian sampler does not use prior weights or an offset yet.
+  .lmebayes_stop_if_nondefault_weights_offset(
+    weights = rep_len(as.numeric(if (is.null(weights)) 1 else weights), length(inp$y)),
+    offset  = rep_len(as.numeric(if (is.null(offset)) 0 else offset), length(inp$y)),
+    where   = "rGLMM_reg_known_vcov()"
+  )
 
   .rGLMM_reg_run(
     inp                = inp,

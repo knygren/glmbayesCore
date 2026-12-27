@@ -28,6 +28,20 @@
   as.numeric(crossprod(x, P %*% x))
 }
 
+#' Prior weights and offset of a design as full-length vectors (unit weights
+#' and a zero offset when absent).  As in lmer(), observation i has variance
+#' sigma^2 / w_i and the offset is subtracted from the response;
+#' zero-weight observations carry no information.
+#' @noRd
+.lmm_pooled_weights_offset <- function(design) {
+  n <- length(design$y)
+  w <- if (is.null(design$weights)) rep(1, n) else
+    rep_len(as.numeric(design$weights), n)
+  o <- if (is.null(design$offset)) rep(0, n) else
+    rep_len(as.numeric(design$offset), n)
+  list(w = w, o = o)
+}
+
 #' Unnormalized pieces of the pooled sigma^2 marginal
 #'
 #' @return List with \code{log_lik} = log p(y | sigma^2) and the Gaussian
@@ -75,7 +89,8 @@
     return(list(log_lik = -Inf, system = NULL, fixef = NULL, b = NULL))
   }
 
-  y <- pre$design$y
+  wo <- .lmm_pooled_weights_offset(pre$design)
+  y <- pre$design$y - wo$o
   D <- pre$design$D
   g_chr <- as.character(pre$design$group)
   rss <- 0
@@ -89,7 +104,7 @@
     lev <- pre$group_levels[jj]
     rows <- which(g_chr == lev)
     fitted <- as.vector(D[rows, , drop = FALSE] %*% binfo$b[jj, ])
-    rss <- rss + sum((y[rows] - fitted)^2)
+    rss <- rss + sum(wo$w[rows] * (y[rows] - fitted)^2)
     dev <- binfo$b[jj, ] - binfo$mu_all[, jj]
     log_prior_b <- log_prior_b -
       0.5 * p_re * log(2 * pi) -
@@ -111,6 +126,9 @@
       0.5 * .lmm_pooled_quad(dev, P_k)
   }
 
+  ## n counts positive-weight observations; the constant 0.5 * sum(log(w))
+  ## from the weighted Gaussian density does not depend on sigma^2 and is
+  ## left out here and in the upper bound .lmm_pooled_sigma2_upper().
   n <- pre$n_obs
   log_lik_y <- -0.5 * n * log(2 * pi) - 0.5 * n * log(sigma2) - 0.5 * rss / sigma2
 
@@ -160,7 +178,7 @@
 #' Uses p(y | sigma^2) <= (2 pi sigma^2)^(-n/2) exp(-RSS_min / (2 sigma^2)),
 #' which holds because the marginal likelihood cannot exceed the maximised
 #' Gaussian likelihood. RSS_min is the residual sum of squares from the
-#' unconstrained within-group least-squares fit.
+#' unconstrained within-group (weighted) least-squares fit of y - offset.
 #' @noRd
 .lmm_pooled_sigma2_upper <- function(pre, psi) {
   psi <- as.numeric(psi)
@@ -171,14 +189,16 @@
 }
 
 .lmm_pooled_sigma2_rss_min <- function(design) {
+  wo <- .lmm_pooled_weights_offset(design)
   g_chr <- as.character(design$group)
   rss <- 0
   for (lev in levels(design$group)) {
-    rows <- which(g_chr == lev)
+    rows <- which(g_chr == lev & wo$w > 0)
+    if (!length(rows)) next
     Z <- design$D[rows, , drop = FALSE]
-    yy <- design$y[rows]
-    fit <- stats::lm.fit(Z, yy)
-    rss <- rss + sum(fit$residuals^2)
+    yy <- design$y[rows] - wo$o[rows]
+    fit <- stats::lm.wfit(Z, yy, w = wo$w[rows])
+    rss <- rss + sum(wo$w[rows] * fit$residuals^2)
   }
   rss
 }
@@ -207,7 +227,7 @@
     group_levels = group_levels,
     J = length(group_levels),
     p_re = length(re_names),
-    n_obs = length(design$y),
+    n_obs = sum(.lmm_pooled_weights_offset(design)$w > 0),
     shape = as.numeric(shape)[1L],
     rate = as.numeric(rate)[1L]
   )
@@ -678,7 +698,10 @@
     group = factor(group, levels = group_levels),
     W = inp$W,
     groupef.names = re_names,
-    group_name = group_name
+    group_name = group_name,
+    ## resolved prior weights and offset (see .lmebayes_resolve_offset_weights)
+    weights = inp$weights,
+    offset = inp$offset
   )
   pre <- .lmm_pooled_sigma2_prepare(
     design, pfamily_list, ing_prior_list$shape, ing_prior_list$rate

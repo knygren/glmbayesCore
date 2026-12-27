@@ -32,7 +32,8 @@ design, \code{l2 x p_re}), and \code{group} (block partition of length
 
 \item{family}{A \code{\link[stats]{family}} object. When \code{gaussian()},
 uses \code{\link{rNormal_reg_group}}; otherwise
-\code{\link{rNormalGLM_reg_group}} with default offset zero and unit weights.}
+\code{\link{rNormalGLM_reg_group}}. Both use \code{design$offset} and
+\code{design$weights} when present.}
 
 \item{progbar}{Logical. When \code{TRUE} and \code{n > 1}, show a text
 progress bar over chains. Default \code{FALSE}.}

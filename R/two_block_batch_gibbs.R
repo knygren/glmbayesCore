@@ -461,13 +461,19 @@
     family,
     is_gaussian
 ) {
+  ## Prior weights and offset from the design (lme4 convention): without
+  ## them the group draws ignored both.
+  off <- design$offset
+  wts <- if (is.null(design$weights)) 1 else design$weights
   if (is_gaussian) {
     return(rNormal_reg_group(
       n          = 1L,
       y          = design$y,
       x          = design$D,
       group      = design$group,
-      prior_list = prior_list
+      prior_list = prior_list,
+      offset     = off,
+      weights    = wts
     ))
   }
   rNormalGLM_reg_group(
@@ -476,6 +482,8 @@
     x            = design$D,
     group        = design$group,
     prior_list   = prior_list,
+    offset       = off,
+    weights      = wts,
     family       = family,
     use_parallel = FALSE,
     verbose      = FALSE,
@@ -530,7 +538,8 @@
 #'   \code{\link{rGLMM_sweep}}.
 #' @param family A \code{\link[stats]{family}} object. When \code{gaussian()},
 #'   uses \code{\link{rNormal_reg_group}}; otherwise
-#'   \code{\link{rNormalGLM_reg_group}} with default offset zero and unit weights.
+#'   \code{\link{rNormalGLM_reg_group}}. Both use \code{design$offset} and
+#'   \code{design$weights} when present.
 #' @param progbar Logical. When \code{TRUE} and \code{n > 1}, show a text
 #'   progress bar over chains. Default \code{FALSE}.
 #' @param progbar_prefix Character prefix for progress-bar lines. Default

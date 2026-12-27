@@ -198,11 +198,13 @@
 #' @param offset,weights Observation offset and prior weights (glmbayes-style
 #'   formals: \code{offset = NULL}, \code{weights = 1}). Normalized to length
 #'   \code{length(y)} and echoed on the return as \code{offset}/
-#'   \code{offset2}/\code{prior.weights}. Used by the exact iid route
-#'   (\code{rLMMNormal_reg_known_vcov_iid()}; observation \eqn{i} has
-#'   variance \eqn{\sigma^2 / w_i} and the offset is subtracted from the
-#'   response, as in \code{lmer()}). \strong{Not yet used} by the two-block
-#'   and \code{dGamma()} routes, which \code{rlmerb()} therefore gates.
+#'   \code{offset2}/\code{prior.weights}. Used by the exact and two-block
+#'   routes for a fixed dispersion and by the pooled \code{dGamma()} route
+#'   (observation \eqn{i} has variance \eqn{\sigma^2 / w_i} and the offset
+#'   is subtracted from the response, as in \code{lmer()}). The per-group
+#'   ING route of \code{rLMMindepNormalGamma_reg_known_vcov()} and
+#'   \code{\link{rGLMM_reg_known_vcov}} do not use them yet and stop if
+#'   they are not the defaults.
 #' @param icm_tol,icm_maxit ICM convergence controls for the internal population start.
 #' @param tv_tol Total-variation tolerance in \code{(0, 1)} for calibration.
 #'   Inner Gibbs sweeps per stored draw (\code{m_convergence}) are derived from
@@ -537,15 +539,21 @@ NULL
     icm_tol,
     icm_maxit,
     verbose,
-    engine_label
+    engine_label,
+    offset  = NULL,
+    weights = NULL
 ) {
+  ## The start must be the mode of the weighted, offset model: the
+  ## two-block run length is certified from it.
   design_icm <- list(
     y             = y,
     D             = D,
     group         = factor(group, levels = group_levels),
     W             = W,
     groupef.names = re_names,
-    group_name    = group_name
+    group_name    = group_name,
+    offset        = offset,
+    weights       = weights
   )
   icm <- .two_block_icm_at_start(
     design       = design_icm,
@@ -613,14 +621,28 @@ NULL
     any_non_normal,
     random_measurement = FALSE,
     engine_label,
-    verbose
+    verbose,
+    weights = NULL
 ) {
+  ## Prior weights: the Gaussian working weight of observation i is
+  ## w_i / sigma^2 (sigma^2 scalar, or that observation's group value);
+  ## without prior weights the rate function's default 1 / sigma^2 applies.
+  work_w <- NULL
+  if (!is.null(weights) && !isTRUE(all(as.numeric(weights) == 1))) {
+    n_obs <- nrow(as.matrix(D))
+    w_obs <- rep_len(as.numeric(weights), n_obs)
+    disp  <- as.numeric(prior_list_block1$dispersion)
+    sig2_obs <- if (length(disp) == 1L) rep(disp, n_obs) else
+      disp[match(as.character(group), group_levels)]
+    work_w <- w_obs / sig2_obs
+  }
   rate <- two_block_rate_from_pfamily_list(
     x                 = D,
     group             = group,
     x_hyper           = W,
     prior_list_block1 = prior_list_block1,
     pfamily_list      = pfamily_list,
+    weights           = work_w,
     family            = gaussian(),
     group_levels      = group_levels
   )
@@ -2355,7 +2377,9 @@ NULL
       icm_tol           = icm_tol,
       icm_maxit         = icm_maxit,
       verbose           = verbose,
-      engine_label      = engine_label
+      engine_label      = engine_label,
+      offset            = inp$offset,
+      weights           = inp$weights
     )
     fixef_mode <- icm$start
     ranef_mode <- icm$b_start
@@ -2380,7 +2404,8 @@ NULL
     tv_tol            = inp$tv_tol,
     any_non_normal    = any_non_normal,
     engine_label      = engine_label,
-    verbose           = verbose
+    verbose           = verbose,
+    weights           = inp$weights
   )
   m_convergence    <- calib$m_convergence
   convergence_info <- calib$convergence_info
@@ -2405,7 +2430,10 @@ NULL
     group         = factor(group, levels = inp$group_levels),
     W             = inp$W,
     groupef.names = inp$re_names,
-    group_name    = inp$group_name
+    group_name    = inp$group_name,
+    ## the sweep spec reads these per observation (offset1 / wt1)
+    offset        = inp$offset,
+    weights       = inp$weights
   )
 
   ## Consistent with .rGLMM_sweep_ing_block1(): 'verbose' alone also enables
@@ -2925,6 +2953,14 @@ rLMMindepNormalGamma_reg_known_vcov <- function(
       cl             = cl
     ))
   }
+
+  ## The per-group (ING) branch does not use prior weights or an offset yet;
+  ## the pooled dGamma() branch above does.
+  .lmebayes_stop_if_nondefault_weights_offset(
+    weights = rep_len(as.numeric(if (is.null(weights)) 1 else weights), length(inp$y)),
+    offset  = rep_len(as.numeric(if (is.null(offset)) 0 else offset), length(inp$y)),
+    where   = fn_name
+  )
 
   ing_prior_list <- .rLMM_validate_ing_measurement_prior_list(
     dispprior_list, length(inp$re_names), fn_name = fn_name,

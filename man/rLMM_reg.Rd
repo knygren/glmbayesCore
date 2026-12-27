@@ -177,11 +177,13 @@ always derived internally as \code{solve(P)} from \code{pfamily_list}.}
 \item{offset, weights}{Observation offset and prior weights (glmbayes-style
 formals: \code{offset = NULL}, \code{weights = 1}). Normalized to length
 \code{length(y)} and echoed on the return as \code{offset}/
-\code{offset2}/\code{prior.weights}. Used by the exact iid route
-(\code{rLMMNormal_reg_known_vcov_iid()}; observation \eqn{i} has
-variance \eqn{\sigma^2 / w_i} and the offset is subtracted from the
-response, as in \code{lmer()}). \strong{Not yet used} by the two-block
-and \code{dGamma()} routes, which \code{rlmerb()} therefore gates.}
+\code{offset2}/\code{prior.weights}. Used by the exact and two-block
+routes for a fixed dispersion and by the pooled \code{dGamma()} route
+(observation \eqn{i} has variance \eqn{\sigma^2 / w_i} and the offset
+is subtracted from the response, as in \code{lmer()}). The per-group
+ING route of \code{rLMMindepNormalGamma_reg_known_vcov()} and
+\code{\link{rGLMM_reg_known_vcov}} do not use them yet and stop if
+they are not the defaults.}
 
 \item{icm_tol, icm_maxit}{ICM convergence controls for the internal population start.}
 

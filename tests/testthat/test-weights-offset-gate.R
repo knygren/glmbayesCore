@@ -1,8 +1,7 @@
 ## Prior weights and an offset in the mixed-model samplers.
-## Supported: Gaussian models with a fixed dispersion on the exact route
-## (sim_method = "DEFAULT", or simulate = FALSE). Gated (stop rather than be
-## ignored): the Gaussian two-block route, a dGamma() dispersion prior, and
-## every non-Gaussian model. Explicit weights/offset arguments must match the
+## Supported: Gaussian models with a fixed dispersion (exact and two-block
+## routes) or a pooled dGamma() dispersion (exact route). Gated (stop rather
+## than be ignored): every non-Gaussian model. Explicit weights/offset arguments must match the
 ## design's. Priors come from Prior_Setup_GLMM() at its defaults.
 
 gate_setup <- function() {
@@ -58,18 +57,10 @@ test_that("exact route: weights equal replicated rows, offset equals a shifted r
   expect_equal(unlist(f_o$popef.mode), unlist(f_sh$popef.mode), tolerance = 1e-8)
 })
 
-test_that("still gated: the two-block route, a dGamma() dispersion, and rglmerb()", {
-  s  <- gate_setup()
-  dw <- gate_design(s, weights = rep(2, s$n))
-  expect_error(
-    run_quiet(rlmerb(n = 20, design = dw, pfamily_list = s$pf,
-                     dispprior_list = s$disp, sim_method = "TWO_BLOCK_GIBBS",
-                     progbar = FALSE)),
-    "exact iid route"
-  )
+pooled_disp_prior <- function(ps) {
   ## Pooled dGamma() prior on sigma^2, built as in demo Ex_23 (lmebayes).
-  m_disp <- s$ps$group.ing_prior
-  disp_pf <- dGamma(
+  m_disp <- ps$group.ing_prior
+  dGamma(
     shape          = m_disp$shape,
     rate           = m_disp$rate,
     beta           = matrix(0, 1, 1, dimnames = list("(Intercept)", NULL)),
@@ -77,11 +68,126 @@ test_that("still gated: the two-block route, a dGamma() dispersion, and rglmerb(
     disp_lower     = m_disp$disp_lower,
     disp_upper     = m_disp$disp_upper
   )
-  expect_error(
-    run_quiet(rlmerb(n = 20, design = dw, pfamily_list = s$pf,
-                     dispprior_list = disp_pf, progbar = FALSE)),
-    "exact iid route"
-  )
+}
+
+test_that("two-block route: weights equal replicated rows, offset equals a shifted response", {
+  s <- gate_setup()
+  set.seed(13)
+  w <- sample(1:3, s$n, replace = TRUE)
+  d_w   <- gate_design(s, weights = w)
+  d_rep <- suppressMessages(model_setup(s$form, data = s$dat[rep(seq_len(s$n), w), ]))
+  tb <- function(d, n = 20) {
+    run_quiet(rlmerb(n = n, design = d, pfamily_list = s$pf,
+                     dispprior_list = s$disp, sim_method = "TWO_BLOCK_GIBBS",
+                     progbar = FALSE, verbose = FALSE))
+  }
+  f_w <- tb(d_w); f_rep <- tb(d_rep)
+  ## The certified start (the exact mode) and the rate are deterministic.
+  expect_equal(unlist(f_w$popef.mode), unlist(f_rep$popef.mode), tolerance = 1e-8)
+  expect_equal(f_w$convergence_info$lambda_star,
+               f_rep$convergence_info$lambda_star, tolerance = 1e-10)
+  expect_identical(f_w$m_convergence, f_rep$m_convergence)
+
+  o <- 10 + 3 * s$dat$Days
+  d_o <- gate_design(s, offset = o)
+  dat2 <- s$dat
+  dat2$Reaction <- dat2$Reaction - o
+  d_sh <- suppressMessages(model_setup(s$form, data = dat2))
+  f_o <- tb(d_o); f_sh <- tb(d_sh)
+  expect_equal(unlist(f_o$popef.mode), unlist(f_sh$popef.mode), tolerance = 1e-8)
+  expect_identical(f_o$m_convergence, f_sh$m_convergence)
+
+})
+
+test_that("two-block draws match exact iid draws with weights and an offset", {
+  ## Prior from the same weighted, offset model (the real workflow); the
+  ## sampler uses ps$design, so prior and sampler share one model.
+  dat  <- lme4::sleepstudy
+  form <- Reaction ~ Days + (Days || Subject)
+  set.seed(15)
+  w <- sample(1:3, nrow(dat), replace = TRUE)
+  o <- 10 + 3 * dat$Days
+  ps <- suppressMessages(Prior_Setup_GLMM(form, data = dat, weights = w, offset = o))
+  n  <- 2000
+  run <- function(sm) run_quiet(rlmerb(
+    n = n, design = ps$design, pfamily_list = pfamily_list(ps),
+    dispprior_list = list(dispersion = ps$group.dispersion),
+    sim_method = sm, progbar = FALSE, verbose = FALSE))
+  set.seed(16); ex <- run("DEFAULT")
+  set.seed(17); tb <- run("TWO_BLOCK_GIBBS")
+  for (k in names(ex$popef)) {
+    a <- ex$popef[[k]]; b <- tb$popef[[k]]
+    z <- (colMeans(b) - colMeans(a)) /
+      sqrt(apply(a, 2, stats::var) / n + apply(b, 2, stats::var) / n)
+    expect_true(all(abs(z) < 4))
+    ## SD ratio: sampling sd of log(ratio) is about sqrt(1/n) = 0.022 here.
+    expect_true(all(abs(log(apply(b, 2, stats::sd) / apply(a, 2, stats::sd))) < 0.1))
+  }
+})
+
+test_that("pooled dGamma() sigma^2: offset equals a shifted response", {
+  s <- gate_setup()
+  dp <- pooled_disp_prior(s$ps)
+  o <- 10 + 3 * s$dat$Days
+  d_o <- gate_design(s, offset = o)
+  dat2 <- s$dat
+  dat2$Reaction <- dat2$Reaction - o
+  d_sh <- suppressMessages(model_setup(s$form, data = dat2))
+  pr_o  <- .lmm_pooled_sigma2_prepare(d_o,  s$pf, s$ps$group.ing_prior$shape,
+                                      s$ps$group.ing_prior$rate)
+  pr_sh <- .lmm_pooled_sigma2_prepare(d_sh, s$pf, s$ps$group.ing_prior$shape,
+                                      s$ps$group.ing_prior$rate)
+  for (s2 in c(400, 700, 1200)) {
+    expect_equal(.lmm_pooled_sigma2_log_lik(pr_o, s2)$log_lik,
+                 .lmm_pooled_sigma2_log_lik(pr_sh, s2)$log_lik, tolerance = 1e-8)
+  }
+  expect_equal(pr_o$rss_min, pr_sh$rss_min, tolerance = 1e-8)
+})
+
+test_that("pooled dGamma() sigma^2: weighted log p(y | sigma^2) matches the full Gaussian marginal", {
+  s <- gate_setup()
+  set.seed(14)
+  w <- sample(1:3, s$n, replace = TRUE)
+  o <- 5 * s$dat$Days
+  d <- gate_design(s, weights = w, offset = o)
+  pre <- .lmm_pooled_sigma2_prepare(d, s$pf, s$ps$group.ing_prior$shape,
+                                    s$ps$group.ing_prior$rate)
+  mpl <- pre$mpl
+  re  <- names(mpl$pop.prior_list)
+  g   <- as.integer(d$group)
+
+  ## Brute force: y - o ~ N(Xg mu_gamma, sigma^2 diag(1/w) + Z Psi Z' + Xg Sigma_gamma Xg')
+  ## with Xg[i, gamma_k] = D[i, k] * W_k[group(i), ] and Z the block-diagonal
+  ## group design.
+  Xg <- do.call(cbind, lapply(re, function(k) d$D[, k] * as.matrix(d$W[[k]])[g, , drop = FALSE]))
+  mu_g  <- unlist(lapply(re, function(k) as.numeric(mpl$pop.prior_list[[k]]$mu)))
+  Sig_g <- as.matrix(Matrix::bdiag(lapply(re, function(k) as.matrix(mpl$pop.prior_list[[k]]$Sigma))))
+  Psi   <- as.matrix(mpl$group.Sigma)
+  same  <- outer(g, g, "==")
+  ZPZ   <- (d$D %*% Psi %*% t(d$D)) * same
+  r     <- (d$y - o) - as.numeric(Xg %*% mu_g)
+  brute <- function(s2) {
+    C <- diag(s2 / w) + ZPZ + Xg %*% Sig_g %*% t(Xg)
+    R <- chol(C)
+    -sum(log(diag(R))) - 0.5 * sum(backsolve(R, r, transpose = TRUE)^2)
+  }
+  ll <- function(s2) .lmm_pooled_sigma2_log_lik(pre, s2)$log_lik
+  ## Differences across sigma^2 (the omitted constants cancel).
+  for (pair in list(c(400, 900), c(600, 1500))) {
+    expect_equal(ll(pair[1]) - ll(pair[2]), brute(pair[1]) - brute(pair[2]),
+                 tolerance = 1e-6)
+  }
+
+  ## and the full route runs with weights and an offset
+  f <- run_quiet(rlmerb(n = 50, design = d, pfamily_list = s$pf,
+                        dispprior_list = pooled_disp_prior(s$ps),
+                        progbar = FALSE, verbose = FALSE))
+  expect_true(all(is.finite(unlist(f$popef.mode))))
+})
+
+test_that("still gated: rglmerb() (non-Gaussian models)", {
+  s  <- gate_setup()
+  dw <- gate_design(s, weights = rep(2, s$n))
   expect_error(rglmerb(n = 10, design = dw), "non-unit 'weights'")
   do <- gate_design(s, offset = rep(1, s$n))
   expect_error(rglmerb(n = 10, design = do, simulate = FALSE), "non-zero 'offset'")

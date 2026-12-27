@@ -654,16 +654,24 @@ model_setup <- function(
   invisible(NULL)
 }
 
-#' Gaussian samplers: weights and an offset are supported on the exact route
-#' only (fixed sigma^2, sim_method = "DEFAULT", or simulate = FALSE).
+#' Gaussian samplers: dispersion modes whose routes use prior weights and an
+#' offset (a fixed scalar or per-group sigma^2, on the exact or the two-block
+#' route; a pooled dGamma() sigma^2 on its exact route).
+#' @noRd
+.lmebayes_weights_offset_gaussian_modes <- function() {
+  c("fixed", "fixed_vector", "gamma")
+}
+
+#' Stop when the design has weights or an offset and the route does not use
+#' them.
 #' @noRd
 .lmebayes_gate_weights_offset_gaussian <- function(design, route_ok, where) {
   if (.lmebayes_design_has_weights_offset(design) && !isTRUE(route_ok)) {
     stop(
       where, ": prior 'weights' and an 'offset' are supported for Gaussian ",
-      "models only with a fixed dispersion (a scalar or a fixed per-group ",
-      "vector) and sim_method = \"DEFAULT\" (the exact iid route). The ",
-      "two-block route and a dGamma() dispersion prior do not use them yet.",
+      "models with a fixed dispersion (a scalar or a fixed per-group vector) ",
+      "or a pooled dGamma() dispersion prior; this dispersion setting does ",
+      "not use them yet.",
       call. = FALSE
     )
   }

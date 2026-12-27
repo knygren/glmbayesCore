@@ -170,10 +170,11 @@
 #'   identifiability checks use them too. Explicit values here must match
 #'   the design's. As in \code{lmer()}, observation \eqn{i} has variance
 #'   \eqn{\sigma^2 / w_i}, and the offset is subtracted from the response.
-#'   They are used with a fixed dispersion on the exact route
-#'   (\code{sim_method = "DEFAULT"}, or \code{simulate = FALSE}); the
-#'   two-block route and a \code{dGamma()} dispersion prior do not use them
-#'   yet, and stop if they are present.
+#'   All routes use them: the exact and two-block routes for a fixed
+#'   dispersion, and the exact route for a pooled \code{dGamma()}
+#'   dispersion prior (where \eqn{\sigma^2} is drawn from its marginal
+#'   posterior, in which observation \eqn{i} counts once, with variance
+#'   \eqn{\sigma^2 / w_i}). Zero-weight observations carry no information.
 #' @param tv_tol Single numeric in \code{(0, 1)}. Total variation tolerance
 #'   used for convergence calibration. Default \code{0.01}.
 #'   Inner Gibbs sweeps per stored draw are derived from Theorem~3.
@@ -376,11 +377,11 @@ rlmerb <- function(
     .rLMM_stop_per_group_random_dispersion("rlmerb")
   }
 
-  ## Weights and offset: exact iid route only (fixed sigma^2, DEFAULT).
+  ## Weights and offset: used by every route of the supported dispersion
+  ## modes (exact and two-block for a fixed sigma^2; pooled dGamma()).
   .lmebayes_gate_weights_offset_gaussian(
     design,
-    route_ok = identical(sim_method, "DEFAULT") &&
-      disp_info$mode %in% c("fixed", "fixed_vector"),
+    route_ok = disp_info$mode %in% .lmebayes_weights_offset_gaussian_modes(),
     where    = "rlmerb()"
   )
 

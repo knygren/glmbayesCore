@@ -180,10 +180,11 @@ rlmerb_point <- function(
   disp_info <- prep$disp_info
   re_names <- prep$re_names
 
-  ## The exact solve uses weights and offset when sigma^2 is fixed.
+  ## The exact solve uses weights and offset (at the sigma^2 plug-in for a
+  ## dGamma() prior).
   .lmebayes_gate_weights_offset_gaussian(
     design,
-    route_ok = disp_info$mode %in% c("fixed", "fixed_vector"),
+    route_ok = disp_info$mode %in% .lmebayes_weights_offset_gaussian_modes(),
     where    = "rlmerb_point()"
   )
   if (isTRUE(prior$any_non_normal)) {

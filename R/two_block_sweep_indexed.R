@@ -135,8 +135,12 @@
   list(
     y           = as.numeric(design$y),
     D           = D,
-    offset1     = numeric(l2),
-    wt1         = rep(1, l2),
+    ## Prior weights and offset from the design (unit / zero when absent);
+    ## the C++ group step reads them per observation.
+    offset1     = if (is.null(design$offset)) numeric(l2) else
+      rep_len(as.numeric(design$offset), l2),
+    wt1         = if (is.null(design$weights)) rep(1, l2) else
+      rep_len(as.numeric(design$weights), l2),
     obs_rows    = unname(lapply(index_map$obs_rows, as.integer)),
     d_col       = d_col,
     P_D         = P_D,

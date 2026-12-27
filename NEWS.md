@@ -7,14 +7,16 @@
 * Prior `weights` and an `offset` in the mixed-model samplers. Before this
   release they were silently ignored in sampling, while the reference fits
   and `Prior_Setup_GLMM()` used them.
-  - Gaussian models with a fixed dispersion now use them on the exact route:
-    `rlmerb()` with `sim_method = "DEFAULT"` or `simulate = FALSE`,
-    `lmerb_posterior_mean()` and `lmerb_posterior_covariance()`, with lme4's
-    convention (observation variance sigma^2 / w_i; the offset is
-    subtracted from the response).
-  - The Gaussian two-block route, a `dGamma()` dispersion prior and every
-    non-Gaussian model (`rglmerb()`) now stop when weights or an offset are
-    present, instead of ignoring them.
+  - Gaussian models now use them on every route, with lme4's convention
+    (observation variance sigma^2 / w_i; the offset is subtracted from the
+    response): the exact and two-block routes for a fixed dispersion (the
+    two-block route's certified start, Theorem 3 rate and group steps all
+    include them), the pooled `dGamma()` route (the marginal posterior of
+    sigma^2 and its sampling bound use the weighted residuals), and
+    `lmerb_posterior_mean()` / `lmerb_posterior_covariance()`.
+  - Every non-Gaussian model (`rglmerb()`, `rGLMM_reg_known_vcov()`) and the
+    per-group ING route of `rLMMindepNormalGamma_reg_known_vcov()` now stop
+    when weights or an offset are present, instead of ignoring them.
   - Explicit `weights` / `offset` arguments to `rlmerb()` must match the
     design's.
   - `check_identifiability()` gains `weights` and `offset`: zero-weight
