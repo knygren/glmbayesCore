@@ -1,5 +1,9 @@
 # glmbayesCore 0.7.0 (development version)
 
+* `model_setup()` passed prior `weights` and `offset` to its `glmmTMB`
+  reference fit twice, so any model with a `glmmTMB` reference (binomial,
+  Poisson and Gamma models, and Gaussian models with per-group dispersion)
+  failed to set up when given weights or an offset.
 * `rlmerb()` and `rglmerb()` (including `simulate = FALSE`) now stop when
   given non-unit prior `weights` or a non-zero `offset`, from the design or
   as arguments. The mixed-model samplers do not use them yet, so before

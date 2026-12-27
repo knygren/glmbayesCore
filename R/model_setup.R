@@ -439,9 +439,9 @@ model_setup <- function(
             dispformula = dispformula,
             REML        = REML
           ),
-          frame_args,
-          if (!missing(weights)) list(weights = weights),
-          if (!missing(offset)) list(offset = offset)
+          ## frame_args already carries weights/offset (and subset,
+          ## na.action, contrasts); adding them again passed them twice.
+          frame_args
         )
       )
     }
