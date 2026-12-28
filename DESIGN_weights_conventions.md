@@ -239,6 +239,8 @@ frequency, n_+ for precision):
    - Frequency, mixed: glmmTMB. There is no simple rescaling, because tau^2
      changes as well.
    - Gamma phi: glm Pearson for precision, glmmTMB for frequency.
+   - Mixed models now use glmmTMB for both conventions (precision through a
+     dispersion offset); see section 11.3.
 5. Reported likelihood metrics, simulation and df: see section 9.
 6. Gamma with phi sampled (roadmap item 4): reject precision until a sampler
    with the lgamma(w_i/phi) terms has its own certificate.
@@ -254,8 +256,10 @@ frequency, n_+ for precision):
 - The argument goes on every function that takes `weights`: glmb, lmb,
   rglmb, rlmb, lmerb, glmerb, rlmerb, rglmerb, model_setup, Prior_Setup,
   Prior_Setup_GLMM.
-- The type is stored on the design and on the prior object, and fitting
-  functions stop if the prior's type differs from the fit's.
+- The type is stored on the design (mixed) or passed with `weights`
+  (single-level); the prior only records how it was calibrated, and a
+  mismatch gives a message, not an error. See section 11.1 (this replaces
+  the earlier plan to store the type on the prior and stop on a mismatch).
 - Default: frequency, so existing results don't change.
 
 **Tests:**
@@ -347,3 +351,148 @@ sampled.
    (`glmbayes/R/glmb.R`, about l.361-376); without an offset that line is
    commented out (about l.415). For Gaussian with fixed sigma^2 != 1, or
    Gamma with fixed phi, plus an offset, DIC is scaled by sigma^2 or phi.
+
+## 11. Decisions and findings (28 Dec)
+
+### 11.1 Where `weight_type` lives (supersedes the plumbing in section 8)
+
+- The weight type describes the **likelihood** (how much information each
+  weighted observation carries), so it belongs with `weights` and `family`,
+  not with the prior.
+  - Mixed models: on the design. `model_setup(weight_type = ...)` stores it
+    next to `design$weights`; `Prior_Setup_GLMM()` builds its design through
+    `model_setup()` and so calibrates under the same type; `rlmerb()` /
+    `rglmerb()` read it from the design; `lmerb()` / `glmerb()` pass it to
+    `model_setup()`.
+  - Single-level models: an argument next to `weights` in glmb / lmb / rglmb
+    / rlmb and in `Prior_Setup()` (whose calibration uses n_effective).
+- A prior on sigma^2 means the same thing under both conventions (sigma^2 is
+  the variance of a unit-weight observation in both). Only the calibration
+  (centre, n_effective) depends on the type. Users may supply priors that do
+  not come from the setup functions, so a prior must never be rejected for
+  its type.
+  - The setup functions record the type they calibrated under as provenance
+    (an attribute of the returned prior).
+  - On a mismatch with the fit, fitting functions print a message (the
+    prior's centre was tuned for the other convention); they do not stop.
+
+### 11.2 Weights must be positive
+
+- Restriction: weights must be finite, non-missing and strictly positive.
+  Observations to leave out are dropped with `subset`. The error message
+  says so ("weights must be positive; to leave observations out, use
+  subset"). This differs from lm / glm / lmer, which accept zero weights.
+- Consequences:
+  - log(w) is always finite, as the glmmTMB precision reference (11.3)
+    needs.
+  - Under precision weights n_eff = n (no separate count of positive
+    weights).
+  - The zero-weight special cases (row dropping in `check_identifiability()`,
+    the sigma^2 calibration in `mer_prior_helpers.R`, the pooled route's
+    count) become unreachable; simplify them in step 1.
+- Enforced by one validation helper at the entry points: `model_setup()`
+  (covers `Prior_Setup_GLMM()`, `lmerb()`, `glmerb()`), `rlmerb()` /
+  `rglmerb()` (hand-built designs), `Prior_Setup()` and the glmb / lmb /
+  rglmb / rlmb paths (their current checks reject only negative weights).
+- Test to update: "check_identifiability(): zero weights and binomial
+  proportions" (zero-weight part becomes a "stops on zero weights" check).
+
+### 11.3 glmmTMB as the reference under both conventions
+
+`glmer()` is excluded as a reference (unstable for many models; that is why
+the references moved to glmmTMB). glmmTMB's `weights` argument gives
+frequency weights. Precision weights are obtained **without** `weights`, by
+putting the weights into the dispersion model as an offset:
+
+| Family | Precision reference | glmmTMB dispersion scale |
+|---|---|---|
+| gaussian | `dispformula = ~ offset(-log(w))` | log variance (sigma^2) |
+| Gamma | `dispformula = ~ offset(log(w))` (opposite sign) | log shape (= 1/phi) |
+| poisson, binomial | `weights = w`, unchanged (kernel x w; binomial trials) | no dispersion |
+
+Frequency references keep `weights = w`.
+
+Verified in the workspace (glmmTMB 1.1.8, lme4 1.1.35):
+
+- Gaussian, sleepstudy, `Reaction ~ Days + (Days || Subject)`, weights =
+  sample(1:3) with seed 14, offset = 5 * Days:
+
+  | Fit | sigma^2 | logLik | fixed effects |
+  |---|---|---|---|
+  | `lmer(weights = w, offset = o, REML = FALSE)` | 1531.93 | -897.8477 | 251.6324, 5.1686 |
+  | glmmTMB, mean offset o, `dispformula = ~ offset(-log(w))` | 1531.93 | -897.8477 | 251.6325, 5.1686 |
+
+- Gamma (log link), simulated n = 400, y ~ Gamma(shape = w_i / phi,
+  mean = exp(1 + 0.5 x)), phi = 0.4, w = sample(1:3), seed 3, no random
+  effects; compared with direct ML of the precision likelihood:
+
+  | Fit | beta | phi | logLik |
+  |---|---|---|---|
+  | Direct ML (shape w_i / phi) | 0.96701, 0.48491 | 0.40568 | -619.5935 |
+  | glmmTMB, `~ offset(log(w))` | 0.96701, 0.48491 | 1/2.46503 = 0.40568 | -619.5935 |
+  | glmmTMB, `~ offset(-log(w))` (wrong sign) | 0.925, 0.496 | 0.195 | -713.97 |
+
+**The two offsets are separate.** The user's offset belongs to the mean
+model (main formula / `offset =`); the weight term belongs to the dispersion
+model. Nothing is added together; the Gaussian check above used both at
+once. The weight term is appended to the user's `dispformula`, which only
+takes `~1` or `~group`:
+
+- `~1` becomes `~ offset(-log(w))` (Gaussian) or `~ offset(log(w))` (Gamma);
+- `~group` becomes `~ 0 + group + offset(...)` (or intercept + contrasts).
+
+Implementation: add the log-weight column to the data under an internal
+name (so it cannot clash with user columns) and build the formula by
+appending to the user's `dispformula`.
+
+To confirm before relying on it:
+
+- The user's glmmTMB version: dispersion scales (variance for Gaussian,
+  shape for Gamma) and offsets in `dispformula`. Keep a package test, so a
+  change in glmmTMB is caught.
+- The per-group form (`~group` + offset): not yet run. Test it against the
+  within-group rescaling equivalence (Gaussian: w*_i = w_i / mean_j(w),
+  sigma^2_j = mean_j(w) * sigma*^2_j, identical beta and tau^2).
+- For Gaussian models with weights and `dispformula = ~group`, the current
+  glmmTMB reference uses frequency weights while the samplers use precision;
+  check whether this combination can reach `lmerb()` today (the
+  `fixed_vector` mode is allowed with weights) and fix or gate it.
+
+This removes the open question for Gamma in step 4 (non-Gaussian weights):
+glmmTMB alone is the reference under both conventions.
+
+### 11.4 State after 27-28 Dec changes
+
+| Component | Convention now |
+|---|---|
+| Single-level Gaussian sigma^2 samplers (`rNormalGammaReg`, `phi1d`) and `Prior_Setup()` calibration | frequency (sum w) |
+| Single-level metrics (logLik, DIC, `simulate()`, residual df) | precision |
+| Pooled mixed sigma^2 route (now `phi1d` in stacked form, count = positive-weight observations) | precision |
+| `Prior_Setup_GLMM()` sigma^2 calibration (now uses weights and offset) | precision |
+| `lmer` references | precision |
+| glmmTMB references (non-Gaussian; Gaussian per-group dispersion) | frequency |
+| Poisson / binomial posteriors; Gamma with phi known | same under both |
+
+Also done: `weights` / `offset` (and `subset` in `lmerb()` / `glmerb()` /
+`Prior_SetupGroup()`) are looked up in `data` first, then in the calling
+environment, as in lm / glm / lmer / glmer; `lFormula()` errors are no
+longer masked as "requires exactly one grouping factor".
+
+### 11.5 Updated plan
+
+0. Fix the two glmbayes bugs in section 10.
+1. Two paths in glmbayesCore: internal `weight_type`, one `n_eff` helper
+   (precision n, frequency sum w) used by `phi1d`'s wrapper, `rNormalGammaReg`
+   (`a_post`), the prior guard, `compute_gaussian_prior()` / `Prior_Setup()`,
+   the pooled route and the `Prior_Setup_GLMM()` calibration; the old
+   envelope code stops on precision. Positive-weights check (11.2). glmmTMB
+   precision references via the dispersion offset (11.3).
+2. Route everything to its current type and gate the other (no results
+   change; compare against saved reference outputs).
+3. Make precision the default for single-level models (breaking change for
+   weighted Gaussian sigma^2 in glmbayes; NEWS).
+4. Frequency path for mixed models (glmmTMB `weights = w` reference);
+   non-Gaussian weights.
+5. User-facing `weight_type` argument in glmbayes and lmebayes (11.1).
+6. Frequency versions of the metrics (Gaussian and Gamma `f1`, `simulate()`,
+   df).

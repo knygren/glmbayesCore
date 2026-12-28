@@ -4,13 +4,28 @@
 \alias{residuals.rglmb}
 \alias{residuals.summary.rglmb}
 \alias{residuals.rlmb}
-\title{Deviance Residuals for \code{rglmb} and \code{summary.rglmb} Objects}
+\title{Residuals for \code{rglmb} and \code{summary.rglmb} Objects}
 \usage{
-\method{residuals}{rglmb}(object, ysim = NULL, ...)
+\method{residuals}{rglmb}(
+  object,
+  ysim = NULL,
+  type = c("deviance", "pearson", "response"),
+  ...
+)
 
-\method{residuals}{summary.rglmb}(object, ysim = NULL, ...)
+\method{residuals}{summary.rglmb}(
+  object,
+  ysim = NULL,
+  type = c("deviance", "pearson", "response"),
+  ...
+)
 
-\method{residuals}{rlmb}(object, ysim = NULL, ...)
+\method{residuals}{rlmb}(
+  object,
+  ysim = NULL,
+  type = c("deviance", "pearson", "response"),
+  ...
+)
 }
 \arguments{
 \item{object}{an object of class \code{rglmb}, \code{rlmb}, or
@@ -24,15 +39,22 @@ each draw is held fixed at that draw's own fit; this builds a reference
 for posterior-predictive residual checks, comparable to the residuals
 obtained from the actual data (\code{ysim = NULL}).}
 
+\item{type}{the type of residuals: \code{"deviance"} (default),
+\code{"pearson"} or \code{"response"}, as in
+\code{\link[stats]{residuals.glm}}.}
+
 \item{...}{further arguments (currently unused).}
 }
 \value{
-A numeric matrix of deviance residuals with one row per draw.
+A numeric matrix of residuals with one row per draw.
 }
 \description{
-Returns a matrix of deviance residuals across posterior draws, using the
-fitted object's \code{family$dev.resids} function as in
-\code{\link[stats]{residuals.glm}}.
+Returns a matrix of residuals across posterior draws (one row per draw).
+The types follow \code{\link[stats]{residuals.glm}}: deviance residuals
+(the default) use the fitted object's \code{family$dev.resids},
+\eqn{\mathrm{sign}(y_i - \mu_i)\sqrt{w_i d_i}}; Pearson residuals are
+\eqn{(y_i - \mu_i)\sqrt{w_i / V(\mu_i)}}; response residuals are
+\eqn{y_i - \mu_i}.  Fitted values include the offset.
 }
 \examples{
 ## residuals() and formula(summary()) for an rglmb() fit

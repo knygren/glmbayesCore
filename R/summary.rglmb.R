@@ -37,16 +37,29 @@ summary.rglmb <- function(object, ...) {
   x <- object$x
   wtin <- object$prior.weights
 
+  ## DIC_Info() only uses a dispersion when it is a vector of draws. With a
+  ## single fixed dispersion, Gaussian and Gamma deviances need it folded into
+  ## the weights (wt / dispersion, dispersion = 1), as glmb() and lmb() do;
+  ## otherwise DIC is computed as if the dispersion were 1.
+  fam_name <- object$family$family
+  wt_dic <- wtin
+  disp_dic <- dispersion2
+  if (length(dispersion2) == 1L && !is.null(fam_name) &&
+      fam_name %in% c("gaussian", "Gamma")) {
+    wt_dic <- wtin / as.numeric(dispersion2)
+    disp_dic <- 1
+  }
+
   if (!is.null(offset)) {
     DICinfo <- DIC_Info(
       object$coefficients, y = y, x = x, alpha = offset,
-      f1 = famfunc$f1, f4 = famfunc$f4, wt = wtin, dispersion = dispersion2
+      f1 = famfunc$f1, f4 = famfunc$f4, wt = wt_dic, dispersion = disp_dic
     )
     linear.predictors <- t(offset + x %*% t(object$coefficients))
   } else {
     DICinfo <- DIC_Info(
       object$coefficients, y = y, x = x, alpha = 0,
-      f1 = famfunc$f1, f4 = famfunc$f4, wt = wtin, dispersion = dispersion2
+      f1 = famfunc$f1, f4 = famfunc$f4, wt = wt_dic, dispersion = disp_dic
     )
     linear.predictors <- t(x %*% t(object$coefficients))
   }

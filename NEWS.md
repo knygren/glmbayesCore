@@ -1,5 +1,14 @@
 # glmbayesCore 0.7.0 (development version)
 
+* `residuals()` for `rglmb`, `rlmb` and `summary.rglmb` objects:
+  - plain `rglmb()` / `rlmb()` fits store no fitted values, and the residuals
+    rebuilt them without the offset; the offset is now included
+    (`summary()` objects and `glmb()` fits were already correct);
+  - new `type = c("deviance", "pearson", "response")`, as in
+    `residuals.glm()`; the default stays `"deviance"`.
+* `summary.rglmb()` / `summary.rlmb()`: with a fixed Gaussian or Gamma
+  dispersion, DIC and pD were computed as if the dispersion were 1. The
+  dispersion is now folded into the weights, as `glmb()` and `lmb()` do.
 * `model_setup()`, `Prior_Setup_GLMM()` and `Prior_SetupGroup()` look up
   `weights` and `offset` (and, for `Prior_SetupGroup()`, `subset`) the way
   `lm()`, `glm()`, `lmer()` and `glmer()` do: in `data` first, then in the
