@@ -111,6 +111,9 @@
   if (!is.null(staged[["group.dispersion.iters"]])) {
     out[["group.dispersion.iters"]] <- staged[["group.dispersion.iters"]]
   }
+  if (!is.null(staged[["group.dispersion.mode"]])) {
+    out[["group.dispersion.mode"]] <- staged[["group.dispersion.mode"]]
+  }
   out$pfamily_list <- pfamily_list
   out$dispprior_list <- dispprior_list
   out$prior.weights <- prior.weights

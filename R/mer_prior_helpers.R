@@ -274,7 +274,9 @@
     block_formula,
     dat_j,
     intercept_source = c("null_model", "full_model"),
-    effects_source = c("null_effects", "full_model")
+    effects_source = c("null_effects", "full_model"),
+    weights = NULL,
+    offset = NULL
 ) {
   intercept_source <- match.arg(intercept_source)
   effects_source   <- match.arg(effects_source)
@@ -283,6 +285,32 @@
   var_names <- colnames(X)
   mu        <- rep(0, length(var_names))
   names(mu) <- var_names
+
+  ## Prior weights / offset (as in lmer(): variance sigma^2 / w_i, offset
+  ## subtracted from the response). Unit weights and a zero offset keep the
+  ## lm() path below unchanged.
+  n_j <- nrow(X)
+  w <- if (is.null(weights)) rep(1, n_j) else rep_len(as.numeric(weights), n_j)
+  o <- if (is.null(offset)) rep(0, n_j) else rep_len(as.numeric(offset), n_j)
+  if (any(w != 1) || any(o != 0)) {
+    Y <- stats::model.response(stats::model.frame(block_formula, data = dat_j))
+    keep <- w > 0
+    yo <- (as.numeric(Y) - o)[keep]
+    wk <- w[keep]
+    Xk <- X[keep, , drop = FALSE]
+    if ("(Intercept)" %in% var_names) {
+      mu["(Intercept)"] <- if (intercept_source == "null_model") {
+        sum(wk * yo) / sum(wk)
+      } else {
+        unname(stats::lm.wfit(Xk, yo, wk)$coefficients["(Intercept)"])
+      }
+    }
+    if (effects_source == "full_model") {
+      cf <- stats::lm.wfit(Xk, yo, wk)$coefficients
+      for (nm in setdiff(var_names, "(Intercept)")) mu[nm] <- unname(cf[nm])
+    }
+    return(matrix(mu, ncol = 1L, dimnames = list(var_names, "mu")))
+  }
 
   if ("(Intercept)" %in% var_names) {
     if (intercept_source == "null_model") {
@@ -319,7 +347,9 @@
     sd_tau,
     family = gaussian(),
     intercept_source = c("null_model", "full_model"),
-    effects_source = c("null_effects", "full_model")
+    effects_source = c("null_effects", "full_model"),
+    weights = NULL,
+    offset = NULL
 ) {
   intercept_source <- match.arg(intercept_source)
   effects_source   <- match.arg(effects_source)
@@ -329,14 +359,28 @@
   Y  <- stats::model.response(mf)
   var_names <- colnames(X)
   nvar <- ncol(X)
+  n_all <- nrow(X)
+  ## The group's prior weights and offset (lmer convention: variance
+  ## sigma^2 / w_i, offset subtracted). Zero-weight rows are left out, so
+  ## n_j counts the observations that carry information.
+  weights <- if (is.null(weights)) rep(1, n_all) else rep_len(as.numeric(weights), n_all)
+  offset  <- if (is.null(offset))  rep(0, n_all) else rep_len(as.numeric(offset), n_all)
+  w_all <- weights
+  o_all <- offset
+  keep <- weights > 0
+  if (!all(keep)) {
+    X <- X[keep, , drop = FALSE]
+    Y <- Y[keep]
+    weights <- weights[keep]
+    offset  <- offset[keep]
+  }
   n_j  <- nrow(X)
-  weights <- rep(1, n_j)
-  offset  <- rep(0, n_j)
 
   glm_full <- stats::glm.fit(
     x = X,
     y = Y,
     weights = weights,
+    offset = offset,
     family = family
   )
   glm_full$weights <- weights
@@ -398,7 +442,9 @@
     block_formula    = block_formula,
     dat_j            = dat_j,
     intercept_source = intercept_source,
-    effects_source   = effects_source
+    effects_source   = effects_source,
+    weights          = w_all,
+    offset           = o_all
   )
 
   list(
@@ -454,6 +500,17 @@
   )
 }
 
+#' A group's prior weights and offset from a design (unit weights and a
+#' zero offset when absent), in the row order of \code{design$group == lev}.
+#' @noRd
+.lmebayes_design_group_weights_offset <- function(design, lev) {
+  idx <- design$group == lev
+  n <- length(design$y)
+  w <- if (is.null(design$weights)) rep(1, n) else rep_len(as.numeric(design$weights), n)
+  o <- if (is.null(design$offset)) rep(0, n) else rep_len(as.numeric(design$offset), n)
+  list(w = w[idx], o = o[idx])
+}
+
 #' \code{compute_gaussian_prior()} on within-group glm inputs and \code{Sigma}.
 #' @noRd
 .lmebayes_compute_ing_prior_cal_from_sigma <- function(inp, Sigma, n_prior_j) {
@@ -490,6 +547,7 @@
     effects_source = "null_effects"
 ) {
   re_names <- design$groupef.names
+  wo_j <- .lmebayes_design_group_weights_offset(design, lev)
   inp <- .lmebayes_ing_prior_measurement_group_glm_inputs(
     lev              = lev,
     dat_j            = dat_j,
@@ -497,7 +555,9 @@
     sd_tau           = sd_tau,
     family           = family,
     intercept_source = intercept_source,
-    effects_source   = effects_source
+    effects_source   = effects_source,
+    weights          = wo_j$w,
+    offset           = wo_j$o
   )
 
   pwt_j <- diag(inp$V0)
@@ -586,16 +646,19 @@
     if (is.null(piece)) {
       ## Within-group RE design singular (e.g. slope constant in group):
       ## fall back to intercept-only residual SS for that group's contribution.
-      Y <- as.numeric(design$y[idx])
-      if (n_j < 2L) {
+      wo_j <- .lmebayes_design_group_weights_offset(design, lev)
+      keep <- wo_j$w > 0
+      Y <- (as.numeric(design$y[idx]) - wo_j$o)[keep]
+      wk <- wo_j$w[keep]
+      if (length(Y) < 2L) {
         stop(
           "Pooled measurement S_marg aggregation: group '", lev,
           "' has n_j < 2 and a singular within-group design.",
           call. = FALSE
         )
       }
-      S_marg[[lev]] <- sum((Y - mean(Y))^2)
-      df_j[[lev]] <- n_j - 1
+      S_marg[[lev]] <- sum(wk * (Y - sum(wk * Y) / sum(wk))^2)
+      df_j[[lev]] <- length(Y) - 1
       sigma2_j[[lev]] <- S_marg[[lev]] / df_j[[lev]]
     } else {
       df_j[[lev]] <- piece$inp$n_j - p_re

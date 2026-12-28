@@ -341,11 +341,26 @@
     n, pp, env, progbar = isTRUE(progbar) && n > 1L, draw_coef = FALSE,
     label = "pooled sigma^2"
   )
+  ## Mode of the marginal posterior density of sigma^2 itself. On
+  ## psi = log(1/sigma^2), log p(sigma^2 | y) = ell(psi) + psi + const, so the
+  ## mode solves ell'(psi) = -1; ell is concave and ell'(psihat) = 0, so the
+  ## root lies above psihat.
+  fp <- function(t) pp$eval(t)$ellp + 1
+  hi <- env$psihat + 1
+  for (it in seq_len(60L)) {
+    if (fp(hi) < 0) break
+    hi <- hi + 1
+  }
+  psi_m <- stats::uniroot(fp, c(env$psihat, hi), tol = 1e-10)$root
   list(
     dispersion = out$dispersion,
     iters = out$iters,
-    ## sigma^2 at the mode of the log-precision marginal
+    ## sigma^2 at the mode of the log-precision (= log sigma^2) marginal;
+    ## used as the plug-in for the coefficient modes
     sigma2_mode = exp(-env$psihat),
+    ## mode of the marginal posterior density of sigma^2 (reported as
+    ## Post.Mode in summaries)
+    sigma2_post_mode = exp(-psi_m),
     envelope = env,
     proposals = out$proposals
   )
@@ -514,6 +529,7 @@
   staged[["group.dispersion"]] <- sigma_draw$dispersion
   staged[["group.dispersion.mean"]] <- mean(sigma_draw$dispersion)
   staged[["group.dispersion.iters"]] <- sigma_draw$iters
+  staged[["group.dispersion.mode"]] <- sigma_draw$sigma2_post_mode
 
   .lmebayes_assemble_reg_result(
     staged = staged,

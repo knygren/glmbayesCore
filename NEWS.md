@@ -1,5 +1,16 @@
 # glmbayesCore 0.7.0 (development version)
 
+* `Prior_Setup_GLMM()`: the Gaussian sigma^2 calibration (pooled
+  `group.dispersion` / `group.ing_prior`, and the per-group calibration)
+  now uses the prior weights and offset. The within-group fits used to
+  hard-code unit weights and a zero offset, so a weighted model got the
+  unweighted sigma^2 center. As in `lmer()`, observation i has variance
+  sigma^2 / w_i, the offset is subtracted, and zero-weight observations are
+  left out. Unweighted models are unchanged.
+* The pooled `dGamma()` sigma^2 route reports the mode of the marginal
+  posterior density of sigma^2 (`group.dispersion.mode`).
+  `summary.rlmerb()`'s Residual prior row now shows the prior E[sigma^2]
+  (rate / (shape - 1)) instead of the posterior mean of the draws.
 * The pooled `dGamma()` residual-variance route for Gaussian mixed models
   (`rlmerb()`, and `lmerb()` in lmebayes) now draws sigma^2 with the proven
   `phi1d` precision envelope (Core-05). With the population coefficients

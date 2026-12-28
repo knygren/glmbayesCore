@@ -684,10 +684,21 @@ print.summary.rlmerb <- function(x, digits = max(3, getOption("digits") - 3),
   mer_sigma2 <- if (length(ref_disp) == 1L) as.numeric(ref_disp) else NA_real_
 
   if (identical(kind, "prior")) {
+    ## Prior expectation of sigma^2. For a dGamma() prior on 1/sigma^2 this
+    ## is rate / (shape - 1) (NA when shape <= 1); it used to show the
+    ## posterior mean of the draws.
+    prior_E <- if (identical(mode, "gamma")) {
+      pl <- object$prior$dispersion_prior_list
+      sh <- if (is.null(pl$shape)) NA_real_ else as.numeric(pl$shape)[1L]
+      rt <- if (is.null(pl$rate)) NA_real_ else as.numeric(pl$rate)[1L]
+      if (is.finite(sh) && sh > 1 && is.finite(rt) && rt > 0) rt / (sh - 1) else NA_real_
+    } else {
+      fixed_val
+    }
     df <- data.frame(
       Prior           = if (identical(mode, "gamma")) "dGamma" else "fixed",
-      `E[tau2]`       = if (is.null(draws)) fixed_val else mean(draws),
-      `sqrt(E[tau2])` = sqrt(if (is.null(draws)) fixed_val else mean(draws)),
+      `E[tau2]`       = prior_E,
+      `sqrt(E[tau2])` = if (is.finite(prior_E) && prior_E >= 0) sqrt(prior_E) else NA_real_,
       disp_lower      = NA_real_,
       disp_upper      = NA_real_,
       lmer            = mer_sigma2,

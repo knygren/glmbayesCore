@@ -237,6 +237,55 @@ test_that("pooled dGamma() sigma^2: draws follow the exact marginal (incl. n = 4
   expect_gt(suppressWarnings(stats::ks.test(u, "punif")$p.value), 1e-3)
 })
 
+test_that("pooled dGamma() sigma^2: reported mode is the mode of the sigma^2 marginal density", {
+  s <- gate_setup()
+  d <- gate_design(s)
+  pre <- .lmm_pooled_sigma2_prepare(d, s$pf, s$ps$group.ing_prior$shape,
+                                    s$ps$group.ing_prior$rate)
+  pp <- .lmm_pooled_phi1d_prepare(pre)
+  set.seed(18)
+  dr <- .lmm_pooled_sigma2_sample(5, pre)
+  ## log p(sigma^2 | y) = ell(psi) + psi + const with psi = -log(sigma^2)
+  ld <- function(s2) pp$eval(-log(s2))$ell - log(s2)
+  m <- dr$sigma2_post_mode
+  expect_true(ld(m) >= ld(m * 0.999) && ld(m) >= ld(m * 1.001))
+  ## The density mode sits below the log-scale mode used as the plug-in.
+  expect_lt(m, dr$sigma2_mode)
+})
+
+test_that("Prior_Setup_GLMM(): the sigma^2 calibration uses weights and offset", {
+  s <- gate_setup()
+  o <- 10 + 3 * s$dat$Days
+  dat2 <- s$dat
+  dat2$Reaction <- dat2$Reaction - o
+  ## Values are passed with do.call() so that nothing depends on where the
+  ## formula was created (lmer()-style lookup uses the formula's environment).
+  ps_o  <- suppressMessages(do.call(Prior_Setup_GLMM,
+                                    list(s$form, data = s$dat, offset = o)))
+  ps_sh <- suppressMessages(Prior_Setup_GLMM(s$form, data = dat2))
+  expect_equal(as.numeric(ps_o$group.dispersion), as.numeric(ps_sh$group.dispersion),
+               tolerance = 1e-8)
+  expect_equal(ps_o$group.ing_prior$rate, ps_sh$group.ing_prior$rate, tolerance = 1e-8)
+
+  ## Weights averaging about 2: sigma^2 (variance of a unit-weight
+  ## observation, as in lmer()) roughly doubles. Before the fix the
+  ## calibration ignored the weights (748.6 against 749.3).
+  ## seed 14: the weighted lmer() reference converges cleanly (seed 19 gave
+  ## a convergence warning, which Prior_Setup_GLMM() treats as an error).
+  set.seed(14)
+  w <- sample(1:3, s$n, replace = TRUE)
+  ps_w <- suppressMessages(do.call(Prior_Setup_GLMM,
+                                   list(s$form, data = s$dat, weights = w)))
+  dat_w <- s$dat
+  dat_w$w_ <- w
+  form_w <- stats::as.formula(deparse1(s$form))  # formula environment = here
+  ref  <- stats::sigma(lme4::lmer(form_w, data = dat_w, weights = w_, REML = FALSE))^2
+  ratio <- as.numeric(ps_w$group.dispersion) / ref
+  expect_gt(ratio, 0.7)
+  expect_lt(ratio, 1.4)
+  expect_gt(as.numeric(ps_w$group.dispersion) / as.numeric(s$ps$group.dispersion), 1.5)
+})
+
 test_that("still gated: rglmerb() (non-Gaussian models)", {
   s  <- gate_setup()
   dw <- gate_design(s, weights = rep(2, s$n))
