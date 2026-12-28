@@ -78,21 +78,18 @@ design extraction (\code{\link[lme4]{lFormula}}) and the reference
 (\code{design$y}/\code{D}/\code{W}) and classical calibration use the
 same rows.}
 
-\item{weights, offset}{Optional arguments passed through to
-\code{\link{model_setup}} (same meanings as in \code{lmer}/\code{glmer}).
-Stored on \code{design$weights} / \code{design$offset} as length-\code{n}
-vectors aligned with \code{design$y} (after \code{subset}/
-\code{na.action}), for Phase~1 availability to samplers.
-
-\strong{Not fully active for mixed-model sampling yet.} They affect the
-classical reference fit used for prior calibration. Low-level
-\code{two_block_rNormal_reg()} already accepts and echoes
-\code{prior.weights}/\code{offset2} when passed explicitly; high-level
-mixed routes that still hard-code unit weights / zero offset (and ICM /
-prior-weight algebra that assume unit weights) do not consume
-\code{design$weights}/\code{design$offset} yet. Prefer incorporating an
-offset in the formula or waiting until those paths are wired before
-relying on these for the Bayesian sampler.}
+\item{weights, offset}{Optional prior weights and offset, with the same
+meanings as in \code{lmer}/\code{glmer}: vectors, or expressions in the
+columns of \code{data} (looked up in \code{data} first, then in the
+calling environment, as \code{lmer()} does).  Passed to
+\code{\link{model_setup}} and stored on \code{design$weights} /
+\code{design$offset} as length-\code{n} vectors aligned with
+\code{design$y} (after \code{subset}/\code{na.action}).  They enter the
+reference fits and the Gaussian \eqn{\sigma^2} calibration (observation
+\eqn{i} has variance \eqn{\sigma^2 / w_i}; the offset is subtracted;
+zero-weight observations are left out).  The Gaussian mixed-model
+samplers use them; the non-Gaussian samplers stop on non-default values
+for now.}
 
 \item{contrasts}{Optional contrast list passed to
 \code{\link{model_setup}} (as in \code{lmer}).  Applied to both design

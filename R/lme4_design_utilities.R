@@ -25,12 +25,14 @@ is_single_factor_model <- function(formula, data, ...) {
   parsed_formula <- tryCatch({
     do.call(lme4::lFormula, c(list(formula = formula, data = data), dots))
   }, error = function(e) {
-    # If it fails to parse structural components, return FALSE
-    return(NULL)
+    # If it fails to parse structural components, return FALSE, keeping
+    # lFormula()'s message so callers can report the real problem.
+    structure(list(), lformula_error = conditionMessage(e))
   })
-  
-  if (is.null(parsed_formula)) {
-    return(FALSE)
+
+  if (!is.null(attr(parsed_formula, "lformula_error"))) {
+    return(structure(FALSE,
+                     lformula_error = attr(parsed_formula, "lformula_error")))
   }
   
   # 3. Extract the names of the grouping factors from flist
@@ -45,6 +47,20 @@ is_single_factor_model <- function(formula, data, ...) {
 }
 
 
+
+#' Stop for a failed single-grouping-factor check, reporting lFormula()'s own
+#' error when the model could not be set up at all (for example "variable
+#' lengths differ" from mismatched weights) instead of hiding it behind the
+#' grouping-factor message.
+#' @noRd
+.lmebayes_stop_single_factor <- function(ok, where) {
+  msg <- attr(ok, "lformula_error")
+  if (!is.null(msg)) {
+    stop(where, ": lme4::lFormula() could not set up the model: ", msg,
+         call. = FALSE)
+  }
+  stop(where, " requires exactly one grouping factor.", call. = FALSE)
+}
 
 #' Check whether a formula has no random-effects terms
 #'
@@ -499,9 +515,9 @@ classify_crosslevel_re_moderation <- function(
 #'   \code{\link{model_setup}}
 #' @keywords internal
 extract_re_hyper_matrices <- function(formula, data = NULL, ...) {
-  if (!is_single_factor_model(formula, data = data, ...)) {
-    stop("extract_re_hyper_matrices() requires exactly one grouping factor.",
-         call. = FALSE)
+  ok <- is_single_factor_model(formula, data = data, ...)
+  if (!isTRUE(ok)) {
+    .lmebayes_stop_single_factor(ok, "extract_re_hyper_matrices()")
   }
   .lmebayes_validate_uncorrelated_re_formula(formula, data = data, ...)
 
@@ -636,9 +652,9 @@ extract_re_hyper_matrices <- function(formula, data = NULL, ...) {
 #' @return Formula suitable for \code{\link[lme4]{lmer}} variance calibration.
 #' @keywords internal
 lmerb_default_vcov_formula <- function(formula, data = NULL, ...) {
-  if (!is_single_factor_model(formula, data = data, ...)) {
-    stop("lmerb_default_vcov_formula() requires exactly one grouping factor.",
-         call. = FALSE)
+  ok <- is_single_factor_model(formula, data = data, ...)
+  if (!isTRUE(ok)) {
+    .lmebayes_stop_single_factor(ok, "lmerb_default_vcov_formula()")
   }
 
   parsed <- lme4::lFormula(formula = formula, data = data, ...)

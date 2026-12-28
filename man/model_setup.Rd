@@ -86,14 +86,16 @@ to both \code{\link{extract_re_hyper_matrices}} (via
 (and \code{glmmTMB} when used) so the sampler design matrices and the
 classical reference fit share the same rows.}
 
-\item{weights}{An optional vector of prior weights, as in \code{lmer}'s
-\code{weights} argument.  Passed to design extraction
-(\code{lFormula}), the reference \code{lmer}/\code{glmer} fit, and
-\code{glmmTMB} when used, so dropped rows match \code{subset}/
-\code{na.action}.  Stored on the returned design as length-\code{n}
-\code{weights} (default all ones).  Mixed-model sampler engines that
-still hard-code unit weights do not consume this vector yet; see
-\code{\link{Prior_Setup_GLMM}}.}
+\item{weights}{Optional prior weights, as in \code{lmer}'s \code{weights}
+argument: a vector, or an expression in the columns of \code{data}
+(as in \code{lmer()}, names are looked up in \code{data} first, then in
+the calling environment).  Observation \eqn{i} has variance
+\eqn{\sigma^2 / w_i}.  Passed to design extraction (\code{lFormula}),
+the reference \code{lmer}/\code{glmer} fit, and \code{glmmTMB} when
+used, so dropped rows match \code{subset}/\code{na.action}.  Stored on
+the returned design as length-\code{n} \code{weights} (default all
+ones).  The Gaussian mixed-model samplers use them; the non-Gaussian
+samplers stop on non-unit weights for now.}
 
 \item{na.action}{A function indicating what should happen when \code{data}
 contain \code{NA}s (default \code{na.omit}, as in \code{lmer}).  Passed
@@ -102,10 +104,12 @@ dropped rows match.}
 
 \item{offset}{An optional a priori known component to include in the
 linear predictor, as in \code{lmer}'s \code{offset} argument (plus any
-\code{offset()} term in \code{formula}).  Passed to design extraction
-and the reference fit; stored on the returned design as length-\code{n}
-\code{offset} (default all zeros).  Mixed-model sampler engines that
-still hard-code a zero offset do not consume this vector yet.}
+\code{offset()} term in \code{formula}); a vector or an expression in
+the columns of \code{data}, looked up as for \code{weights}.  Passed to
+design extraction and the reference fit; stored on the returned design
+as length-\code{n} \code{offset} (default all zeros).  The Gaussian
+mixed-model samplers use it; the non-Gaussian samplers stop on a
+non-zero offset for now.}
 
 \item{contrasts}{An optional list of contrasts (see the
 \code{contrasts.arg} of \code{model.matrix.default}, as in \code{lmer}).

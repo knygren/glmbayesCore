@@ -98,6 +98,17 @@ Prior_SetupGroup <- function(
   if (missing(data)) {
     data <- environment(formula)
   }
+  ## As in lm() / glm(): subset, weights and offset are looked up in 'data'
+  ## first, then in the caller's environment.
+  if (!missing(subset)) {
+    subset <- .lmebayes_eval_frame_arg(call$subset, data, parent.frame())
+  }
+  if (!missing(weights)) {
+    weights <- .lmebayes_eval_frame_arg(call$weights, data, parent.frame())
+  }
+  if (!missing(offset)) {
+    offset <- .lmebayes_eval_frame_arg(call$offset, data, parent.frame())
+  }
 
   meta <- .prior_setup_group_formula_block_meta(
     formula = formula,

@@ -286,6 +286,41 @@ test_that("Prior_Setup_GLMM(): the sigma^2 calibration uses weights and offset",
   expect_gt(as.numeric(ps_w$group.dispersion) / as.numeric(s$ps$group.dispersion), 1.5)
 })
 
+test_that("weights and offset are looked up in data first, as in lmer()", {
+  s <- gate_setup()
+  dat <- s$dat
+  set.seed(14)
+  dat$w <- sample(1:3, s$n, replace = TRUE)
+  dat$o <- 5 * dat$Days
+  ## Stray objects with the same names in the calling environment must not
+  ## be used when 'data' has the columns (they used to be).
+  w <- stats::runif(378)
+  o <- numeric(0)
+  d_nse <- suppressMessages(model_setup(s$form, data = dat, weights = w, offset = o))
+  expect_equal(as.numeric(d_nse$weights), dat$w)
+  expect_equal(as.numeric(d_nse$offset), dat$o)
+
+  ## Same prior as passing the vectors themselves.
+  ps_nse <- suppressMessages(Prior_Setup_GLMM(s$form, data = dat, weights = w, offset = o))
+  ps_vec <- suppressMessages(do.call(Prior_Setup_GLMM,
+                                     list(s$form, data = dat, weights = dat$w, offset = dat$o)))
+  expect_equal(as.numeric(ps_nse$group.dispersion), as.numeric(ps_vec$group.dispersion),
+               tolerance = 1e-10)
+
+  ## Vectors from the caller's environment still work when data has no column.
+  ww <- dat$w
+  d_var <- suppressMessages(model_setup(s$form, data = s$dat, weights = ww))
+  expect_equal(as.numeric(d_var$weights), dat$w)
+})
+
+test_that("lFormula() errors are reported, not masked as a grouping-factor error", {
+  s <- gate_setup()
+  expect_error(
+    suppressMessages(do.call(model_setup, list(s$form, data = s$dat, weights = stats::runif(378)))),
+    "variable lengths differ"
+  )
+})
+
 test_that("still gated: rglmerb() (non-Gaussian models)", {
   s  <- gate_setup()
   dw <- gate_design(s, weights = rep(2, s$n))

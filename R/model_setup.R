@@ -123,24 +123,28 @@
 #'   \code{\link[lme4]{lFormula}}) and the reference \code{lmer}/\code{glmer}
 #'   (and \code{glmmTMB} when used) so the sampler design matrices and the
 #'   classical reference fit share the same rows.
-#' @param weights An optional vector of prior weights, as in \code{lmer}'s
-#'   \code{weights} argument.  Passed to design extraction
-#'   (\code{lFormula}), the reference \code{lmer}/\code{glmer} fit, and
-#'   \code{glmmTMB} when used, so dropped rows match \code{subset}/
-#'   \code{na.action}.  Stored on the returned design as length-\code{n}
-#'   \code{weights} (default all ones).  Mixed-model sampler engines that
-#'   still hard-code unit weights do not consume this vector yet; see
-#'   \code{\link{Prior_Setup_GLMM}}.
+#' @param weights Optional prior weights, as in \code{lmer}'s \code{weights}
+#'   argument: a vector, or an expression in the columns of \code{data}
+#'   (as in \code{lmer()}, names are looked up in \code{data} first, then in
+#'   the calling environment).  Observation \eqn{i} has variance
+#'   \eqn{\sigma^2 / w_i}.  Passed to design extraction (\code{lFormula}),
+#'   the reference \code{lmer}/\code{glmer} fit, and \code{glmmTMB} when
+#'   used, so dropped rows match \code{subset}/\code{na.action}.  Stored on
+#'   the returned design as length-\code{n} \code{weights} (default all
+#'   ones).  The Gaussian mixed-model samplers use them; the non-Gaussian
+#'   samplers stop on non-unit weights for now.
 #' @param na.action A function indicating what should happen when \code{data}
 #'   contain \code{NA}s (default \code{na.omit}, as in \code{lmer}).  Passed
 #'   to both design extraction (\code{lFormula}) and the reference fit so
 #'   dropped rows match.
 #' @param offset An optional a priori known component to include in the
 #'   linear predictor, as in \code{lmer}'s \code{offset} argument (plus any
-#'   \code{offset()} term in \code{formula}).  Passed to design extraction
-#'   and the reference fit; stored on the returned design as length-\code{n}
-#'   \code{offset} (default all zeros).  Mixed-model sampler engines that
-#'   still hard-code a zero offset do not consume this vector yet.
+#'   \code{offset()} term in \code{formula}); a vector or an expression in
+#'   the columns of \code{data}, looked up as for \code{weights}.  Passed to
+#'   design extraction and the reference fit; stored on the returned design
+#'   as length-\code{n} \code{offset} (default all zeros).  The Gaussian
+#'   mixed-model samplers use it; the non-Gaussian samplers stop on a
+#'   non-zero offset for now.
 #' @param contrasts An optional list of contrasts (see the
 #'   \code{contrasts.arg} of \code{model.matrix.default}, as in \code{lmer}).
 #'   Passed to both design extraction (\code{lFormula}) and the reference
@@ -268,6 +272,14 @@ model_setup <- function(
     ...
 ) {
   cl <- match.call()
+  ## As in lmer(): weights and offset are looked up in 'data' first, then in
+  ## the caller's environment (subset is handled the same way below).
+  if (!missing(weights)) {
+    weights <- .lmebayes_eval_frame_arg(cl$weights, data, parent.frame())
+  }
+  if (!missing(offset)) {
+    offset <- .lmebayes_eval_frame_arg(cl$offset, data, parent.frame())
+  }
   family <- .lmebayes_normalize_family(family)
   is_gaussian <- identical(family$family, "gaussian")
   user_control <- control
@@ -546,6 +558,21 @@ model_setup <- function(
   )
   attr(fit2, "lmebayes_restart") <- issues
   fit2
+}
+
+#' Evaluate a model-frame argument (weights, offset, subset) as lm(), glm(),
+#' lmer() and glmer() do: names are looked up in \code{data} first, then in
+#' the caller's environment. A value that is already a vector (for example
+#' passed through do.call()) evaluates to itself.
+#' @param expr The argument's expression, from match.call().
+#' @param data The \code{data} argument (data frame, list, environment or NULL).
+#' @param enclos The caller's environment (parent.frame() of the entry point).
+#' @noRd
+.lmebayes_eval_frame_arg <- function(expr, data, enclos) {
+  if (is.environment(data)) {
+    return(eval(expr, envir = data))
+  }
+  eval(expr, envir = data, enclos = enclos)
 }
 
 #' @noRd

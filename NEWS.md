@@ -1,5 +1,15 @@
 # glmbayesCore 0.7.0 (development version)
 
+* `model_setup()`, `Prior_Setup_GLMM()` and `Prior_SetupGroup()` look up
+  `weights` and `offset` (and, for `Prior_SetupGroup()`, `subset`) the way
+  `lm()`, `glm()`, `lmer()` and `glmer()` do: in `data` first, then in the
+  calling environment. Before, `weights = w` used an object `w` from the
+  calling environment even when `data` had a column `w`. Calls that pass
+  vectors are unchanged.
+* When `lme4::lFormula()` cannot set up a mixed model (for example
+  "variable lengths differ" from mismatched weights), its own error is
+  now reported; it used to be masked as "requires exactly one grouping
+  factor".
 * `Prior_Setup_GLMM()`: the Gaussian sigma^2 calibration (pooled
   `group.dispersion` / `group.ing_prior`, and the per-group calibration)
   now uses the prior weights and offset. The within-group fits used to
