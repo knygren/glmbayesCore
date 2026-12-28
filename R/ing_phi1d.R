@@ -15,10 +15,44 @@
                                disp_lower, disp_upper) {
   x <- as.matrix(x)
   n_obs <- nrow(x)
-  p <- ncol(x)
   offset <- if (is.null(offset)) rep(0, n_obs) else rep_len(as.numeric(offset), n_obs)
   weights <- rep_len(as.numeric(weights), n_obs)
   if (any(weights < 0)) stop("weights must be non-negative.", call. = FALSE)
+  mu <- as.numeric(mu)
+
+  r <- y - offset
+  r0 <- r - as.vector(x %*% mu)
+  A <- crossprod(x, weights * x)
+  xtwr0 <- crossprod(x, weights * r0)
+  sw <- sqrt(weights)
+  R0 <- sum(qr.resid(qr(sw * x), sw * r)^2)
+  if (R0 < 1e-10 * sum(weights * r^2)) R0 <- 0
+
+  .ing_phi1d_prepare_stats(
+    A = A, xtwr0 = xtwr0, R0 = R0, N = sum(weights),
+    mu = mu, Sigma = Sigma, shape = shape, rate = rate,
+    disp_lower = disp_lower, disp_upper = disp_upper,
+    coef_names = colnames(x)
+  )
+}
+
+#' Core of the 1-D precision marginal, from sufficient statistics.
+#'
+#' The model is y - offset ~ N(X beta, W^{-1} / phi), beta ~ N(mu, Sigma)
+#' with Sigma free of phi, and phi ~ Gamma(shape, rate). The data enter only
+#' through A = X' W X, xtwr0 = X' W (y - offset - X mu), the minimum weighted
+#' residual sum of squares R0 and the shape count N (sum(weights) in the
+#' single-level samplers). This lets callers with structured designs (the
+#' pooled mixed-model route) build these without forming X.
+#'
+#' @param floor_msg Optional function(shape_floor, shape, N, rank) returning
+#'   the Assumption A error message.
+#' @noRd
+.ing_phi1d_prepare_stats <- function(A, xtwr0, R0, N, mu, Sigma, shape, rate,
+                                     disp_lower, disp_upper, coef_names = NULL,
+                                     floor_msg = NULL) {
+  A <- as.matrix(A)
+  p <- ncol(A)
   mu <- as.numeric(mu)
   Sigma <- as.matrix(Sigma)
   shape <- as.numeric(shape)
@@ -29,40 +63,39 @@
   hi <- if (is.null(disp_upper)) Inf else as.numeric(disp_upper)
   if (!(lo >= 0 && hi > lo)) stop("need 0 <= disp_lower < disp_upper.", call. = FALSE)
 
-  r <- y - offset
-  r0 <- r - as.vector(x %*% mu)
-  A <- crossprod(x, weights * x)
   R <- chol(Sigma)
   eg <- eigen(R %*% A %*% t(R), symmetric = TRUE)
   lambda <- pmax(eg$values, 0)
   lambda[lambda <= 1e-12 * max(lambda)] <- 0
   B <- t(R) %*% eg$vectors
-  tt <- as.vector(crossprod(B, crossprod(x, weights * r0)))
-  sw <- sqrt(weights)
-  R0 <- sum(qr.resid(qr(sw * x), sw * r)^2)
-  if (R0 < 1e-10 * sum(weights * r^2)) R0 <- 0
+  tt <- as.vector(crossprod(B, as.numeric(xtwr0)))
 
   pos <- lambda > 0
   ## Assumption A (Core-05, Section 3): every envelope piece takes its Gamma
   ## shape from V'(psi) > shape + (n_w - r)/2, so this bound must be positive.
   ## r is the number of identified directions, rank(W^{1/2} X).
   rank_w <- sum(pos)
-  shape_floor <- shape + (sum(weights) - rank_w) / 2
+  shape_floor <- shape + (N - rank_w) / 2
   if (!(shape_floor > 0)) {
-    stop(sprintf(paste0(
-      "phi1d: need shape + (sum(weights) - rank(X))/2 > 0, got %.4g ",
-      "(shape = %.4g, sum(weights) = %.4g, rank = %d). This happens only when ",
-      "the weights sum to less than the rank of the model matrix; rescale the ",
-      "weights or use a larger prior shape."),
-      shape_floor, shape, sum(weights), rank_w), call. = FALSE)
+    msg <- if (is.function(floor_msg)) {
+      floor_msg(shape_floor, shape, N, rank_w)
+    } else {
+      sprintf(paste0(
+        "phi1d: need shape + (sum(weights) - rank(X))/2 > 0, got %.4g ",
+        "(shape = %.4g, sum(weights) = %.4g, rank = %d). This happens only when ",
+        "the weights sum to less than the rank of the model matrix; rescale the ",
+        "weights or use a larger prior shape."),
+        shape_floor, shape, N, rank_w)
+    }
+    stop(msg, call. = FALSE)
   }
   pre <- list(
     p = p, mu = mu, B = B, lambda = lambda, t = tt, pos = pos, rank = rank_w,
     logdetSigma = 2 * sum(log(diag(R))),
-    N = sum(weights), R0 = R0, a = shape, b = rate,
+    N = N, R0 = R0, a = shape, b = rate,
     psi_lo = if (is.finite(hi)) -log(hi) else -Inf,
     psi_hi = if (lo > 0) -log(lo) else Inf,
-    coef_names = colnames(x),
+    coef_names = coef_names,
     disp_lower = lo, disp_upper = hi
   )
   pre$eval <- function(psi) .ing_phi1d_eval(pre, psi)
@@ -438,8 +471,32 @@
       env$cells, 1 - env$accept_bound
     ))
   }
+  out <- .ing_phi1d_draw(n, pre, env, progbar = progbar, draw_coef = TRUE)
+  e_hat <- .ing_phi1d_eval(pre, env$psihat)
+  list(
+    coefficients = out$coefficients,
+    coef.mode = pre$mu + as.vector(pre$B %*% e_hat$zs),
+    dispersion = out$dispersion,
+    iters = out$iters,
+    low = pre$disp_lower,
+    upp = pre$disp_upper
+  )
+}
 
-  coef <- matrix(NA_real_, n, pre$p, dimnames = list(NULL, pre$coef_names))
+#' Accept-reject draws of the precision (and optionally beta given phi)
+#' from a prepared phi1d problem and its envelope.
+#'
+#' With draw_coef = TRUE the random-number stream is exactly that of the
+#' original single-level sampler. With draw_coef = FALSE only phi is drawn
+#' (the pooled mixed-model route draws its coefficients separately).
+#' @noRd
+.ing_phi1d_draw <- function(n, pre, env, progbar = FALSE, draw_coef = TRUE,
+                            label = "phi1d") {
+  coef <- if (isTRUE(draw_coef)) {
+    matrix(NA_real_, n, pre$p, dimnames = list(NULL, pre$coef_names))
+  } else {
+    NULL
+  }
   disp <- numeric(n)
   iters <- integer(n)
   total <- 0L
@@ -456,8 +513,8 @@
       total <- total + 1L
       if (total > max_proposals) {
         stop(sprintf(
-          "phi1d: %d proposals for %d accepted draws; acceptance is far below the envelope bound.",
-          total, i - 1L
+          "%s: %d proposals for %d accepted draws; acceptance is far below the envelope bound.",
+          label, total, i - 1L
         ), call. = FALSE)
       }
       j <- sample.int(nrow(env$pieces), 1L, prob = env$prob)
@@ -465,21 +522,15 @@
       e <- .ing_phi1d_eval(pre, ps)
       if (log(runif(1)) <= e$ell - .ing_phi1d_envelope_value(env, ps)) break
     }
-    z <- e$zs + stats::rnorm(pre$p) / sqrt(e$den)
-    coef[i, ] <- pre$mu + as.vector(pre$B %*% z)
+    if (isTRUE(draw_coef)) {
+      z <- e$zs + stats::rnorm(pre$p) / sqrt(e$den)
+      coef[i, ] <- pre$mu + as.vector(pre$B %*% z)
+    }
     disp[i] <- exp(-ps)
     iters[i] <- k
     if (!is.null(pb) && (i %% max(1L, n %/% 100L) == 0L || i == n)) {
       utils::setTxtProgressBar(pb, i)
     }
   }
-  e_hat <- .ing_phi1d_eval(pre, env$psihat)
-  list(
-    coefficients = coef,
-    coef.mode = pre$mu + as.vector(pre$B %*% e_hat$zs),
-    dispersion = disp,
-    iters = iters,
-    low = pre$disp_lower,
-    upp = pre$disp_upper
-  )
+  list(coefficients = coef, dispersion = disp, iters = iters, proposals = total)
 }

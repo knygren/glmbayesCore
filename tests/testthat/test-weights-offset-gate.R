@@ -185,6 +185,58 @@ test_that("pooled dGamma() sigma^2: weighted log p(y | sigma^2) matches the full
   expect_true(all(is.finite(unlist(f$popef.mode))))
 })
 
+test_that("pooled dGamma() sigma^2: stacked phi1d marginal equals the joint-system marginal", {
+  ## The sampler draws sigma^2 with phi1d on the stacked problem (population
+  ## coefficients integrated out). Its log density on psi = log(1/sigma^2)
+  ## must equal log p(y | sigma^2) + log Gamma prior + Jacobian, as computed
+  ## independently by .lmm_pooled_sigma2_log_lik(), up to a constant.
+  s <- gate_setup()
+  set.seed(15)
+  cfgs <- list(
+    list(w = NULL, o = NULL),
+    list(w = sample(1:3, s$n, replace = TRUE), o = 5 * s$dat$Days)
+  )
+  for (cfg in cfgs) {
+    d <- gate_design(s, weights = cfg$w, offset = cfg$o)
+    pre <- .lmm_pooled_sigma2_prepare(d, s$pf, s$ps$group.ing_prior$shape,
+                                      s$ps$group.ing_prior$rate)
+    pp <- .lmm_pooled_phi1d_prepare(pre)
+    expect_equal(pp$rank, pp$p)
+    psi <- log(1 / c(300, 500, 700, 1000, 1500))
+    diffs <- vapply(psi, function(t) {
+      pp$eval(t)$ell -
+        (.lmm_pooled_sigma2_log_lik(pre, exp(-t))$log_lik +
+           pre$shape * t - pre$rate * exp(t))
+    }, numeric(1))
+    expect_lt(diff(range(diffs)), 1e-6)
+  }
+})
+
+test_that("pooled dGamma() sigma^2: draws follow the exact marginal (incl. n = 4000 with weights and offset)", {
+  s <- gate_setup()
+  set.seed(16)
+  w <- sample(1:3, s$n, replace = TRUE)
+  d <- gate_design(s, weights = w, offset = 5 * s$dat$Days)
+  pre <- .lmm_pooled_sigma2_prepare(d, s$pf, s$ps$group.ing_prior$shape,
+                                    s$ps$group.ing_prior$rate)
+  pp <- .lmm_pooled_phi1d_prepare(pre)
+  ## n = 4000 failed with the earlier chord envelope ("target exceeded the
+  ## envelope after repeated rebuilds").
+  set.seed(17)
+  dr <- .lmm_pooled_sigma2_sample(4000, pre)
+  expect_length(dr$dispersion, 4000)
+  expect_true(all(is.finite(dr$dispersion) & dr$dispersion > 0))
+
+  ## Probability-integral transform against the grid CDF of psi = -log(sigma^2).
+  ctr <- -log(stats::median(dr$dispersion))
+  grid <- seq(ctr - 3, ctr + 3, length.out = 3001L)
+  lp <- vapply(grid, function(t) pp$eval(t)$ell, numeric(1))
+  pw <- exp(lp - max(lp))
+  cdf <- cumsum(pw) / sum(pw)
+  u <- stats::approx(grid, cdf, xout = -log(dr$dispersion), rule = 2)$y
+  expect_gt(suppressWarnings(stats::ks.test(u, "punif")$p.value), 1e-3)
+})
+
 test_that("still gated: rglmerb() (non-Gaussian models)", {
   s  <- gate_setup()
   dw <- gate_design(s, weights = rep(2, s$n))

@@ -1,5 +1,18 @@
 # glmbayesCore 0.7.0 (development version)
 
+* The pooled `dGamma()` residual-variance route for Gaussian mixed models
+  (`rlmerb()`, and `lmerb()` in lmebayes) now draws sigma^2 with the proven
+  `phi1d` precision envelope (Core-05). With the population coefficients
+  integrated out, the sigma^2 marginal is exactly the single-level
+  independent Normal-Gamma problem in stacked form; its statistics are built
+  group by group. The previous hand-built envelope had no proof and could
+  fail ("target exceeded the envelope after repeated rebuilds"). The
+  coefficients are still drawn exactly given each sigma^2. The route now
+  stops with an explicit message unless shape + (n - r)/2 > 0 (r = rank of
+  the stacked group design), which always holds with a positive prior shape.
+  Internally, `phi1d`'s preparation is split into a data wrapper and a
+  statistics-based core; single-level results are unchanged (identical draws
+  for the same seed).
 * `model_setup()` passed prior `weights` and `offset` to its `glmmTMB`
   reference fit twice, so any model with a `glmmTMB` reference (binomial,
   Poisson and Gamma models, and Gaussian models with per-group dispersion)
