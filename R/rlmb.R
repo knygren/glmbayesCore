@@ -137,6 +137,7 @@ rlmb <- function(
   
   if (is.null(weights)) weights <- rep(1, nobs)
   if (length(weights) == 1) weights <- rep(weights, nobs)
+  .glmbayes_check_positive_weights(weights, "rlmb()")
   nobs2 <- length(weights)
   nobs3 <- NROW(x)
   nobs4 <- NROW(offset)

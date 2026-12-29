@@ -229,6 +229,7 @@ rglmb<-function(n=1,y,x,family=gaussian(),pfamily,offset=NULL,
   }
   
   
+  .glmbayes_check_positive_weights(weights, "rglmb()")
   simfun_args <- list(
     n = n,
     y = y,

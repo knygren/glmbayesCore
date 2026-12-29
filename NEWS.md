@@ -1,5 +1,11 @@
 # glmbayesCore 0.7.0 (development version)
 
+* Prior weights must be finite and strictly positive. `model_setup()` (and
+  so `Prior_Setup_GLMM()`, `lmerb()`, `glmerb()`), `rlmerb()` / `rglmerb()`,
+  `Prior_Setup()`, `rglmb()` and `rlmb()` stop on zero, negative or
+  non-finite weights; to leave observations out, use `subset`. (Zero weights
+  used to be accepted and, in some routines, treated as observations left
+  out.)
 * `residuals()` for `rglmb`, `rlmb` and `summary.rglmb` objects:
   - plain `rglmb()` / `rlmb()` fits store no fitted values, and the residuals
     rebuilt them without the offset; the offset is now included

@@ -385,6 +385,7 @@ Prior_Setup <- function(
   # Case 1: User supplied scalar weight (e.g., weights = 4)
   # model.frame() cannot accept scalar weights, so we expand them *after* mf is built
   if (!is.null(raw_wt) && length(raw_wt) == 1L) {
+    .glmbayes_check_positive_weights(raw_wt, "Prior_Setup()")
     weights <- rep(raw_wt, n_obs)
   }
   
@@ -394,8 +395,7 @@ Prior_Setup <- function(
     if (!is.numeric(raw_wt))
       stop("'weights' must be numeric")
     
-    if (any(raw_wt < 0))
-      stop("negative weights not allowed")
+    .glmbayes_check_positive_weights(raw_wt, "Prior_Setup()")
     
     if (length(raw_wt) != n_obs)
       stop("weights must be either a scalar or have length equal to number of observations")

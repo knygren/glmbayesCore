@@ -316,6 +316,7 @@ model_setup <- function(
     extract_re_hyper_matrices,
     c(list(formula = formula, data = data), frame_args, list(...))
   )
+  .glmbayes_check_positive_weights(design$weights, "model_setup()")
   design$call    <- cl
   design$formula <- formula
   design$family  <- family
@@ -658,6 +659,7 @@ model_setup <- function(
 .lmebayes_check_explicit_weights_offset <- function(design, offset, weights,
                                                     offset_missing,
                                                     weights_missing, where) {
+  .glmbayes_check_positive_weights(design$weights, where)
   n <- length(design$y)
   full <- function(v, default) {
     if (is.null(v)) return(rep(default, n))

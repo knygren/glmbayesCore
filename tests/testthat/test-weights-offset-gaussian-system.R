@@ -96,16 +96,20 @@ test_that("Gaussian ICM uses weights and offset like the exact solve", {
   expect_equal(unlist(icm$fixef), unlist(pm$fixef), tolerance = 1e-4)
 })
 
-test_that("check_identifiability(): zero weights and binomial proportions", {
+test_that("check_identifiability(): a group with too few rows, and binomial proportions", {
   dat  <- lme4::sleepstudy
   form <- Reaction ~ Days + (Days || Subject)
-  ## One subject keeps a single positive-weight row: too few for (1 + Days).
-  w <- rep(1, nrow(dat))
+  ## One subject keeps a single row: too few for (1 + Days). Rows are left
+  ## out with 'subset' (zero weights now stop; see test-weights-positive.R).
   r308 <- which(dat$Subject == "308")
-  w[r308[-1]] <- 0
-  d <- suppressMessages(model_setup(form, data = dat, weights = w))
+  keep <- !(seq_len(nrow(dat)) %in% r308[-1])
+  d <- suppressMessages(do.call(model_setup, list(form, data = dat, subset = keep)))
   expect_false(d$groupef.rank[["308"]])
   expect_true(all(d$groupef.rank[names(d$groupef.rank) != "308"]))
+  w <- rep(1, nrow(dat))
+  w[r308[-1]] <- 0
+  expect_error(suppressMessages(model_setup(form, data = dat, weights = w)),
+               "finite and positive")
 
   ## Equal proportions strictly inside (0, 1) are estimable; all-zero or
   ## all-one responses are not.
