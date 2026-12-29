@@ -21,6 +21,13 @@
 #' @param use_opencl Logical. Whether to use OpenCL acceleration during Envelope construction.
 #' @param offset an optional numeric vector of known offset to be included in the linear predictor.
 #' @param weights an optional numeric vector of prior weights for the observations.
+#' @param weight_type How prior weights are read for the dispersion of
+#'   Gaussian models with a \code{dNormal_Gamma()} or
+#'   \code{dIndependent_Normal_Gamma()} prior: \code{"frequency"} (default;
+#'   observation \eqn{i} counts as \eqn{w_i} observations) or
+#'   \code{"precision"} (observation \eqn{i} has variance \eqn{\sigma^2/w_i},
+#'   as in \code{lm()}). Other priors and families do not depend on it.
+#'   Returned as \code{weight_type}.
 #' @param verbose Logical. Whether to print progress messages.
 #' @param ... further arguments passed to or from other methods.
 #' @return \code{rlmb} returns a object of class \code{"rlmb"}.
@@ -112,8 +119,10 @@ rlmb <- function(
     use_parallel = TRUE,
     use_opencl = FALSE,
     verbose = FALSE,
-    progbar = FALSE
+    progbar = FALSE,
+    weight_type = "frequency"
 ){
+  weight_type <- .glmbayes_check_weight_type(weight_type, "rlmb()")
   ## Pull in information from the pfamily  
   pf         <- pfamily$pfamily
   okfamilies <- c("gaussian")    # Only gaussian is okfamily for rlmb (different from rglmb)
@@ -191,8 +200,9 @@ rlmb <- function(
     progbar     = progbar
   )
   
-  ## Direct call, same style as original
-  outlist <- simfun(
+  ## Direct call, same style as original. weight_type goes only to the
+  ## samplers whose dispersion depends on it.
+  sim_args <- list(
     n          = n,
     y          = y,
     x          = x,
@@ -207,6 +217,12 @@ rlmb <- function(
     verbose     = verbose,
     progbar     = progbar
   )
+  if ("weight_type" %in% names(formals(simfun))) {
+    sim_args$weight_type <- weight_type
+    simfun_args$weight_type <- weight_type  # recorded for simfunction()
+  }
+  outlist <- do.call(simfun, sim_args)
+  outlist$weight_type <- weight_type
   
   if (pfamily$pfamily == "dIndependent_Normal_Gamma") {
     if (!is.null(outlist$sim_bounds)) {

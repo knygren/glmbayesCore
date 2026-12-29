@@ -77,6 +77,9 @@
 #'   \code{\link{model_setup}} (as in \code{lmer}).  Applied to both design
 #'   extraction and the reference fit so factor coding in \code{W} matches
 #'   \code{fixef}/\code{vcov}.
+#' @param weight_type How prior weights are read: \code{"precision"} (default,
+#'   as in \code{lmer()}; the only value available for mixed models so far).
+#'   Passed to \code{\link{model_setup}} and returned as \code{weight_type}.
 #' @param dispformula One-sided formula selecting the Block~1 measurement-
 #'   dispersion structure: \code{~1} (default, pooled) or \code{~<group_name>}
 #'   (matching the random-effects grouping factor exactly, requesting
@@ -600,7 +603,8 @@ Prior_Setup_GLMM <- function(formula,
                                  group.dispersion.pwt = NULL,
                                  group.dispersion.nprior = NULL,
                                  group.alpha_target = 0.01,
-                                 group.max_disp_perc = 0.99) {
+                                 group.max_disp_perc = 0.99,
+                                 weight_type = "precision") {
 
   intercept_source <- match.arg(pop.intercept_source)
   effects_source   <- match.arg(pop.effects_source)
@@ -706,7 +710,8 @@ Prior_Setup_GLMM <- function(formula,
     control     = control,
     verbose     = verbose,
     contrasts   = contrasts,
-    dispformula = dispformula
+    dispformula = dispformula,
+    weight_type = weight_type
   )
   if (!is.null(start)) {
     ms_args$start <- start
@@ -1349,7 +1354,9 @@ Prior_Setup_GLMM <- function(formula,
   mdp_meas_vector       <- length(max_disp_perc_measurement) > 1L
   mdp_measurement_pooled <- NULL
   if (is_gaussian) {
-    n_obs <- length(design$y)
+    ## On the weight convention's scale (n, or sum(w) under frequency weights).
+    n_obs <- .glmbayes_n_eff(design$weights, length(design$y),
+                             .lmebayes_design_weight_type(design))
     pwt_meas_vector <- !is.null(pwt_measurement) && length(pwt_measurement) > 1L
     if (pwt_meas_vector && !is.numeric(pwt_measurement)) {
       stop(
@@ -1418,7 +1425,11 @@ Prior_Setup_GLMM <- function(formula,
   }
 
   n_j_group <- if (is_gaussian) {
-    nj <- as.integer(table(design$group))
+    wt_type_j <- .lmebayes_design_weight_type(design)
+    w_j <- if (is.null(design$weights)) rep(1, length(design$y)) else as.numeric(design$weights)
+    nj <- vapply(group_levels, function(lev) {
+      .glmbayes_n_eff(w_j[design$group == lev], sum(design$group == lev), wt_type_j)
+    }, numeric(1L))
     names(nj) <- group_levels
     nj
   } else {
@@ -1599,6 +1610,8 @@ Prior_Setup_GLMM <- function(formula,
       group.max_disp_perc      = max_disp_perc_measurement_out,
       pop.max_disp_perc        = mdp_dispersion,
       dispformula              = dispformula,
+      ## Provenance: the weight convention the priors were calibrated under.
+      weight_type              = design$weight_type,
       pop.intercept_source     = intercept_source,
       pop.effects_source       = effects_source,
       data                     = data,

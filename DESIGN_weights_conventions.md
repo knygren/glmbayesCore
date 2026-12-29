@@ -483,7 +483,7 @@ longer masked as "requires exactly one grouping factor".
 0. Fix the two glmbayes bugs in section 10.
 1. Two paths in glmbayesCore: internal `weight_type`, one `n_eff` helper
    (precision n, frequency sum w) used by `phi1d`'s wrapper, `rNormalGammaReg`
-   (`a_post`), the prior guard, `compute_gaussian_prior()` / `Prior_Setup()`,
+   (`a_post`), `compute_gaussian_prior()` / `Prior_Setup()`,
    the pooled route and the `Prior_Setup_GLMM()` calibration; the old
    envelope code stops on precision. Positive-weights check (11.2). glmmTMB
    precision references via the dispersion offset (11.3).
@@ -496,3 +496,24 @@ longer masked as "requires exactly one grouping factor".
 5. User-facing `weight_type` argument in glmbayes and lmebayes (11.1).
 6. Frequency versions of the metrics (Gaussian and Gamma `f1`, `simulate()`,
    df).
+
+Correction (28 Dec): the prior guard n_prior <= n_w (`ing_prior_guard.R`)
+does not take part. It belongs to the old envelope samplers (the
+single-level one now falls back to `phi1d`; the per-group dGamma_list route
+uses group counts n_j; the two-block tau^2_k guard counts groups J), so it
+needs no `weight_type`. `phi1d` needs only Assumption A.
+
+Progress: 1a (check), 1b (reference script), 1c (positive weights) done;
+1d-i (samplers: `phi1d`, conjugate `a_post` via an adjusted shape passed to
+C++, pooled route, envelope stops on precision) done.
+1d-ii (calibrations: `Prior_Setup()` n_effective for Gaussian/Gamma; the
+mixed-model sigma^2 calibration counts, per group and pooled, read from the
+design) and 1d-iii (`model_setup(weight_type)` on the design, gated to
+"precision" for mixed models; `Prior_Setup_GLMM(weight_type)`; `rglmb()` /
+`rlmb(weight_type)` passed to the samplers that use it; provenance recorded on
+`Prior_Setup()` / `Prior_Setup_GLMM()` outputs and on fits) done.
+
+Not done in 1d-iii: a message when a prior's recorded type differs from the
+fit's. `pfamily()` / `pfamily_list()` objects do not carry the setup
+function's provenance, so the fitting functions cannot see it; this would
+need the provenance attached to the pfamily objects (later, with step 5).

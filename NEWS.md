@@ -1,5 +1,18 @@
 # glmbayesCore 0.7.0 (development version)
 
+* `weight_type` ("precision" or "frequency") for prior weights. Only the
+  count entering the dispersion's shape differs: n under precision weights
+  (observation i has variance sigma^2 / w_i, as in `lm()` / `lmer()`), sum(w)
+  under frequency weights (w_i copies of the observation). Defaults keep the
+  current behaviour, so no results change:
+  - single-level (default "frequency"): `rglmb()`, `rlmb()`, `Prior_Setup()`
+    (n_effective and the dispersion estimate's denominator, Gaussian and Gamma
+    only), `rNormalGamma_reg()`, `rindepNormalGamma_reg()`; fits record it as
+    `weight_type`. The old envelope sampler supports frequency weights only.
+  - mixed models (default "precision"): `model_setup()` stores it on the
+    design; `Prior_Setup_GLMM()` passes it on, calibrates under it and
+    records it; the pooled `dGamma()` sigma^2 route reads it from the design.
+    "frequency" is not available for mixed models yet.
 * Prior weights must be finite and strictly positive. `model_setup()` (and
   so `Prior_Setup_GLMM()`, `lmerb()`, `glmerb()`), `rlmerb()` / `rglmerb()`,
   `Prior_Setup()`, `rglmb()` and `rlmb()` stop on zero, negative or

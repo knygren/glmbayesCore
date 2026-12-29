@@ -3,16 +3,18 @@
 ## sampler remains available through
 ## options(glmbayesCore.ing_sampler = "envelope").
 ##
-## The data contribution to the precision shape is n_w = sum(weights),
-## matching the current envelope sampler. For unit weights this is the
-## number of observations.
+## The data contribution to the precision shape is the effective count
+## n_eff: sum(weights) under frequency weights (the single-level default,
+## matching the envelope sampler) and n under precision weights (see
+## .glmbayes_n_eff()). For unit weights both are the number of observations.
 
 .ing_phi1d_log1mexp <- function(x) {
   ifelse(x > -0.693, log(-expm1(x)), log1p(-exp(x)))
 }
 
 .ing_phi1d_prepare <- function(y, x, mu, Sigma, shape, rate, offset, weights,
-                               disp_lower, disp_upper) {
+                               disp_lower, disp_upper,
+                               weight_type = "frequency") {
   x <- as.matrix(x)
   n_obs <- nrow(x)
   offset <- if (is.null(offset)) rep(0, n_obs) else rep_len(as.numeric(offset), n_obs)
@@ -28,11 +30,22 @@
   R0 <- sum(qr.resid(qr(sw * x), sw * r)^2)
   if (R0 < 1e-10 * sum(weights * r^2)) R0 <- 0
 
+  N <- .glmbayes_n_eff(weights, n_obs, weight_type)
+  floor_msg <- if (identical(weight_type, "precision")) {
+    function(shape_floor, shape, N, rank) {
+      sprintf(paste0(
+        "phi1d: need shape + (n - rank(X))/2 > 0, got %.4g ",
+        "(shape = %.4g, n = %g, rank = %d). Use a larger prior shape."),
+        shape_floor, shape, N, rank)
+    }
+  } else {
+    NULL
+  }
   .ing_phi1d_prepare_stats(
-    A = A, xtwr0 = xtwr0, R0 = R0, N = sum(weights),
+    A = A, xtwr0 = xtwr0, R0 = R0, N = N,
     mu = mu, Sigma = Sigma, shape = shape, rate = rate,
     disp_lower = disp_lower, disp_upper = disp_upper,
-    coef_names = colnames(x)
+    coef_names = colnames(x), floor_msg = floor_msg
   )
 }
 
@@ -416,7 +429,8 @@
 #' @noRd
 .ing_package_disp_bounds <- function(y, x, mu, P, offset, wt, shape, rate,
                                      max_disp_perc, Gridtype,
-                                     disp_lower, disp_upper) {
+                                     disp_lower, disp_upper,
+                                     weight_type = "frequency") {
   if (!is.null(disp_lower) && !is.null(disp_upper)) {
     return(list(low = as.numeric(disp_lower)[1L], upp = as.numeric(disp_upper)[1L]))
   }
@@ -426,7 +440,7 @@
   cen <- .EnvelopeCentering_cpp(
     y, x, mu, P, offset, wt, shape, rate, Gridtype, verbose = FALSE
   )
-  n_w <- sum(wt)
+  n_w <- .glmbayes_n_eff(wt, length(y), weight_type)
   shape2 <- shape + n_w / 2
   rate3 <- rate + as.numeric(cen$RSS_post) / 2
   list(
@@ -454,9 +468,11 @@
 #' @noRd
 .ing_phi1d_sample <- function(n, y, x, mu, Sigma, shape, rate, offset, weights,
                               disp_lower, disp_upper, progbar = FALSE,
-                              verbose = FALSE, eps = 0.05) {
+                              verbose = FALSE, eps = 0.05,
+                              weight_type = "frequency") {
   pre <- .ing_phi1d_prepare(
-    y, x, mu, Sigma, shape, rate, offset, weights, disp_lower, disp_upper
+    y, x, mu, Sigma, shape, rate, offset, weights, disp_lower, disp_upper,
+    weight_type = weight_type
   )
   if (isTRUE(verbose)) {
     message(sprintf(

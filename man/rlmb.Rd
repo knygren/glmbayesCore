@@ -17,7 +17,8 @@ rlmb(
   use_parallel = TRUE,
   use_opencl = FALSE,
   verbose = FALSE,
-  progbar = FALSE
+  progbar = FALSE,
+  weight_type = "frequency"
 )
 
 \method{print}{rlmb}(x, digits = max(3, getOption("digits") - 3), ...)
@@ -48,6 +49,14 @@ should be a pfamily function (see \code{\link{pfamily}} for details of pfamily f
 \item{verbose}{Logical. Whether to print progress messages.}
 
 \item{progbar}{Logical. Whether to display a progress base during simulation.}
+
+\item{weight_type}{How prior weights are read for the dispersion of
+Gaussian models with a \code{dNormal_Gamma()} or
+\code{dIndependent_Normal_Gamma()} prior: \code{"frequency"} (default;
+observation \eqn{i} counts as \eqn{w_i} observations) or
+\code{"precision"} (observation \eqn{i} has variance \eqn{\sigma^2/w_i},
+as in \code{lm()}). Other priors and families do not depend on it.
+Returned as \code{weight_type}.}
 
 \item{digits}{the number of significant digits to use when printing.}
 

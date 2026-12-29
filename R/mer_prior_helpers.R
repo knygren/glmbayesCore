@@ -152,10 +152,12 @@
   }
 
   J <- length(group_levels)
-  n_j <- as.integer(n_j)
-  if (length(n_j) != J || anyNA(n_j) || any(n_j <= 0L)) {
+  ## Group counts on the weight convention's scale: observations (precision
+  ## weights) or sums of weights (frequency weights, not necessarily integer).
+  n_j <- as.numeric(n_j)
+  if (length(n_j) != J || anyNA(n_j) || any(!is.finite(n_j)) || any(n_j <= 0)) {
     stop(
-      "'n_j' must be a positive integer vector of length J (one per group level).",
+      "'n_j' must be a positive numeric vector of length J (one per group level).",
       call. = FALSE
     )
   }
@@ -349,7 +351,8 @@
     intercept_source = c("null_model", "full_model"),
     effects_source = c("null_effects", "full_model"),
     weights = NULL,
-    offset = NULL
+    offset = NULL,
+    weight_type = "precision"
 ) {
   intercept_source <- match.arg(intercept_source)
   effects_source   <- match.arg(effects_source)
@@ -374,7 +377,10 @@
     weights <- weights[keep]
     offset  <- offset[keep]
   }
-  n_j  <- nrow(X)
+  ## Effective count: observations (precision weights) or the sum of the
+  ## weights (frequency weights); it is the n of the classical dispersion's
+  ## denominator n_j - p and of compute_gaussian_prior()'s n_effective.
+  n_j  <- .glmbayes_n_eff(weights, nrow(X), weight_type)
 
   glm_full <- stats::glm.fit(
     x = X,
@@ -557,7 +563,8 @@
     intercept_source = intercept_source,
     effects_source   = effects_source,
     weights          = wo_j$w,
-    offset           = wo_j$o
+    offset           = wo_j$o,
+    weight_type      = .lmebayes_design_weight_type(design)
   )
 
   pwt_j <- diag(inp$V0)
@@ -658,7 +665,8 @@
         )
       }
       S_marg[[lev]] <- sum(wk * (Y - sum(wk * Y) / sum(wk))^2)
-      df_j[[lev]] <- length(Y) - 1
+      df_j[[lev]] <- .glmbayes_n_eff(wk, length(Y),
+                                     .lmebayes_design_weight_type(design)) - 1
       sigma2_j[[lev]] <- S_marg[[lev]] / df_j[[lev]]
     } else {
       df_j[[lev]] <- piece$inp$n_j - p_re
@@ -1039,7 +1047,8 @@
     max_disp_perc = 0.99
 ) {
   p_re <- length(design$groupef.names)
-  n    <- length(design$y)
+  n    <- .glmbayes_n_eff(design$weights, length(design$y),
+                          .lmebayes_design_weight_type(design))
   if (p_re < 1L) {
     stop(
       "Measurement dispersion calibration requires at least one random coefficient.",

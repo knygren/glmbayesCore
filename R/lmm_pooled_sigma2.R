@@ -130,7 +130,8 @@
       0.5 * .lmm_pooled_quad(dev, P_k)
   }
 
-  ## n counts positive-weight observations; the constant 0.5 * sum(log(w))
+  ## n is the count for sigma^2's shape (pre$n_obs: n under precision
+  ## weights, sum(w) under frequency weights); the constant 0.5 * sum(log(w))
   ## from the weighted Gaussian density does not depend on sigma^2 and is
   ## left out here (it cancels in every comparison across sigma^2).
   n <- pre$n_obs
@@ -216,7 +217,13 @@
     group_levels = group_levels,
     J = length(group_levels),
     p_re = length(re_names),
-    n_obs = sum(.lmm_pooled_weights_offset(design)$w > 0),
+    ## Count for sigma^2's shape: n (precision weights, the mixed-model
+    ## default, as in lmer()) or sum(w) (frequency weights). Read from the
+    ## design when it records a weight_type.
+    n_obs = .glmbayes_n_eff(
+      .lmm_pooled_weights_offset(design)$w, length(design$y),
+      if (is.null(design$weight_type)) "precision" else design$weight_type
+    ),
     shape = as.numeric(shape)[1L],
     rate = as.numeric(rate)[1L]
   )
@@ -239,8 +246,8 @@
 ## statistics are built group by group; the stacked design is never formed.
 ## Coefficients are index (j, k) -> (j - 1) * q + k.
 ##
-## The shape count N is the number of positive-weight observations (as in
-## lmer(): observation i has variance sigma^2 / w_i).
+## The shape count N is pre$n_obs: n under precision weights (as in lmer():
+## observation i has variance sigma^2 / w_i), sum(w) under frequency weights.
 .lmm_pooled_phi1d_stats <- function(pre) {
   design <- pre$design
   re <- pre$re_names
@@ -303,7 +310,7 @@
   floor_msg <- function(shape_floor, shape, N, rank) {
     sprintf(paste0(
       "pooled sigma^2: need shape + (n - r)/2 > 0, where n = %g ",
-      "positive-weight observations and r = %d is the rank of the stacked ",
+      "observations (effective count) and r = %d is the rank of the stacked ",
       "group design (%d groups x %d group effects); got %.4g (shape = %.4g). ",
       "Use a larger prior shape or more observations per group."),
       N, rank, st$J, st$q, shape_floor, shape)

@@ -26,3 +26,41 @@
   }
   invisible(weights)
 }
+
+## Weight conventions (DESIGN_weights_conventions.md, sections 1, 8, 11):
+##   "precision": observation i has variance sigma^2 / w_i (lm / glm / lmer);
+##   "frequency": observation i stands for w_i identical copies (glmmTMB).
+## They differ only in the count that enters the dispersion's shape:
+## n under precision weights, sum(w) under frequency weights.
+
+#' Validate a weight_type value
+#' @noRd
+.glmbayes_check_weight_type <- function(weight_type, where) {
+  ok <- c("precision", "frequency")
+  if (!is.character(weight_type) || length(weight_type) != 1L ||
+      !weight_type %in% ok) {
+    stop(where, ": 'weight_type' must be \"precision\" or \"frequency\".",
+         call. = FALSE)
+  }
+  weight_type
+}
+
+#' Effective count for the dispersion's shape under a weight convention
+#'
+#' @param weights Weight vector (or NULL for unit weights).
+#' @param n Number of observations (used when weights is NULL).
+#' @param weight_type "precision" (n) or "frequency" (sum of the weights).
+#' @noRd
+.glmbayes_n_eff <- function(weights, n, weight_type) {
+  if (is.null(weights)) return(n)
+  weights <- rep_len(as.numeric(weights), n)
+  if (identical(weight_type, "frequency")) sum(weights) else n
+}
+
+#' Weight convention recorded on a mixed-model design (default "precision",
+#' the lmer() convention used by the mixed-model samplers)
+#' @noRd
+.lmebayes_design_weight_type <- function(design) {
+  wt <- design$weight_type
+  if (is.null(wt)) "precision" else wt
+}

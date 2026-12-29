@@ -25,6 +25,14 @@
 #' @param verbose Logical. Whether to print progress messages.
 #' @param digits Number of significant digits to use for printed output.
 #' @param progbar Logical. Whether to display a progress base during simulation.
+#' @param weight_type How prior weights are read for the dispersion
+#'   (\code{rNormalGamma_reg()} and \code{rindepNormalGamma_reg()} only):
+#'   \code{"frequency"} (the current default; observation \eqn{i} counts as
+#'   \eqn{w_i} observations, so the dispersion's shape gains
+#'   \eqn{\sum_i w_i/2}) or \code{"precision"} (observation \eqn{i} has
+#'   variance \eqn{\sigma^2/w_i}, as in \code{lm()}; the shape gains
+#'   \eqn{n/2}). The coefficients given the dispersion are the same under
+#'   both. With unit weights the two coincide.
 #' @param \ldots Additional arguments passed to or from other methods.
 #'
 #' @return
@@ -1161,11 +1169,13 @@ rBeta_reg <- function(
     use_opencl = FALSE,
     verbose = FALSE,
     progbar = TRUE,
-    call = NULL
+    call = NULL,
+    weight_type = "frequency"
 ) {
   if (is.null(call)) {
     call <- sys.call()
   }
+  weight_type <- .glmbayes_check_weight_type(weight_type, "rindepNormalGamma_reg()")
   
   offset2=offset
   wt=weights
@@ -1301,6 +1311,13 @@ rBeta_reg <- function(
       choice$sampler <- "phi1d"
     }
   }
+  if (identical(choice$sampler, "envelope") && identical(weight_type, "precision")) {
+    stop(
+      "The envelope sampler supports frequency weights only (it is being ",
+      "phased out); use the default phi1d sampler for weight_type = \"precision\".",
+      call. = FALSE
+    )
+  }
   if (identical(choice$sampler, "envelope") && identical(choice$truncate, "none")) {
     stop(
       "The envelope sampler needs a finite dispersion window; ",
@@ -1341,7 +1358,7 @@ rBeta_reg <- function(
     if (identical(choice$truncate, "package")) {
       bounds <- .ing_package_disp_bounds(
         y, x, mu, P, offset2, wt, shape, rate, max_disp_perc, Gridtype,
-        disp_lower, disp_upper
+        disp_lower, disp_upper, weight_type = weight_type
       )
       phi_low <- bounds$low
       phi_upp <- bounds$upp
@@ -1363,7 +1380,7 @@ rBeta_reg <- function(
       offset = offset2, weights = wt,
       disp_lower = if (phi_low > 0) phi_low else NULL,
       disp_upper = if (is.finite(phi_upp)) phi_upp else NULL,
-      progbar = progbar, verbose = verbose
+      progbar = progbar, verbose = verbose, weight_type = weight_type
     )
     out <- t(samp$coefficients)
     betastar <- samp$coef.mode
@@ -1469,7 +1486,7 @@ rBeta_reg <- function(
 #' @usage rindepNormalGamma_reg(n, y, x, prior_list, offset = NULL, weights = 1,
 #'                              family = gaussian(), Gridtype = 2,n_envopt = NULL,
 #'                               use_parallel = TRUE, use_opencl = FALSE, verbose = FALSE, 
-#'                              progbar = TRUE)
+#'                              progbar = TRUE, weight_type = "frequency")
 #' @export 
 #' @rdname simfuncs
 #' @order 4
@@ -1486,7 +1503,8 @@ rindepNormalGamma_reg <- function(
     use_parallel = TRUE,
     use_opencl = FALSE,
     verbose = FALSE,
-    progbar = TRUE
+    progbar = TRUE,
+    weight_type = "frequency"
 ) {
   .rindepNormalGamma_reg_impl(
     n = n,
@@ -1502,7 +1520,8 @@ rindepNormalGamma_reg <- function(
     use_opencl = use_opencl,
     verbose = verbose,
     progbar = progbar,
-    call = match.call()
+    call = match.call(),
+    weight_type = weight_type
   )
 }
 
@@ -1511,7 +1530,8 @@ rindepNormalGamma_reg <- function(
 #' @example inst/examples/Ex_rNormalGamma_reg.R
 #' @usage rNormalGamma_reg(n, y, x, prior_list, offset = NULL, weights = 1, family = gaussian(),
 #'                   Gridtype = 2,n_envopt = NULL, 
-#'                   use_parallel = TRUE, use_opencl = FALSE, verbose = FALSE,progbar=FALSE)
+#'                   use_parallel = TRUE, use_opencl = FALSE, verbose = FALSE,progbar=FALSE,
+#'                   weight_type = "frequency")
 #' @export 
 #' @rdname simfuncs
 #' @order 3
@@ -1519,8 +1539,10 @@ rindepNormalGamma_reg <- function(
 
 rNormalGamma_reg<-function(n,y,x,prior_list,offset=NULL,weights=1,family=gaussian(),
                             Gridtype=2,n_envopt = NULL,
-                            use_parallel = TRUE, use_opencl = FALSE, verbose = FALSE, progbar = FALSE
+                            use_parallel = TRUE, use_opencl = FALSE, verbose = FALSE, progbar = FALSE,
+                            weight_type = "frequency"
 ){
+  weight_type <- .glmbayes_check_weight_type(weight_type, "rNormalGamma_reg()")
 
 
   ## Added for consistency with earlier verion of function
@@ -1597,6 +1619,12 @@ rNormalGamma_reg<-function(n,y,x,prior_list,offset=NULL,weights=1,family=gaussia
 
   ## Add Call to new function here or after famfunc / f1 is set (not sure if f1 is actually used)
   
+  ## The C++ posterior shape is shape + sum(wt)/2 (frequency weights). Passing
+  ## shape + (n_eff - sum(wt))/2 gives shape + n_eff/2 for either convention
+  ## (identical to before under frequency weights).
+  wt_full <- rep_len(as.numeric(wt), NROW(y))
+  shape_cpp <- shape +
+    (.glmbayes_n_eff(wt_full, NROW(y), weight_type) - sum(wt_full)) / 2
   sim <- .rNormalGammaReg_cpp(
     n          = n,
     y          = y,
@@ -1605,7 +1633,7 @@ rNormalGamma_reg<-function(n,y,x,prior_list,offset=NULL,weights=1,family=gaussia
     P          = P,
     offset     = offset2,
     wt         = wt,
-    shape      = shape,
+    shape      = shape_cpp,
     rate       = rate,
     max_disp_perc = NULL,
     disp_lower = NULL,

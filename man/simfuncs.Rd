@@ -21,12 +21,13 @@ rNormal_reg(n, y, x, prior_list, offset = NULL, weights = 1,
 
 rNormalGamma_reg(n, y, x, prior_list, offset = NULL, weights = 1, family = gaussian(),
                   Gridtype = 2,n_envopt = NULL, 
-                  use_parallel = TRUE, use_opencl = FALSE, verbose = FALSE,progbar=FALSE)
+                  use_parallel = TRUE, use_opencl = FALSE, verbose = FALSE,progbar=FALSE,
+                  weight_type = "frequency")
 
 rindepNormalGamma_reg(n, y, x, prior_list, offset = NULL, weights = 1,
                              family = gaussian(), Gridtype = 2,n_envopt = NULL,
                               use_parallel = TRUE, use_opencl = FALSE, verbose = FALSE, 
-                             progbar = TRUE)
+                             progbar = TRUE, weight_type = "frequency")
 
 rGamma_reg(n, y, x, prior_list, offset = NULL, weights = 1, family = gaussian(),
            Gridtype = 2,n_envopt = NULL,
@@ -76,6 +77,15 @@ envelopes.}
 \item{verbose}{Logical. Whether to print progress messages.}
 
 \item{progbar}{Logical. Whether to display a progress base during simulation.}
+
+\item{weight_type}{How prior weights are read for the dispersion
+(\code{rNormalGamma_reg()} and \code{rindepNormalGamma_reg()} only):
+\code{"frequency"} (the current default; observation \eqn{i} counts as
+\eqn{w_i} observations, so the dispersion's shape gains
+\eqn{\sum_i w_i/2}) or \code{"precision"} (observation \eqn{i} has
+variance \eqn{\sigma^2/w_i}, as in \code{lm()}; the shape gains
+\eqn{n/2}). The coefficients given the dispersion are the same under
+both. With unit weights the two coincide.}
 
 \item{digits}{Number of significant digits to use for printed output.}
 

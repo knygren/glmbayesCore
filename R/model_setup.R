@@ -95,6 +95,13 @@
 #'   skip the reference fit and return design matrices and rank diagnostics
 #'   only (used by \code{glmerb()} in \pkg{lmebayes}, which fits its own
 #'   \code{glmer} separately).
+#' @param weight_type How prior weights are read: \code{"precision"}
+#'   (default; observation \eqn{i} has variance \eqn{\sigma^2 / w_i}, as in
+#'   \code{lmer()}) or \code{"frequency"} (observation \eqn{i} stands for
+#'   \eqn{w_i} identical observations, as in \code{glmmTMB()}). Only
+#'   \code{"precision"} is available for mixed models so far. Stored on the
+#'   returned design as \code{weight_type}; the samplers and
+#'   \code{\link{Prior_Setup_GLMM}()} read it from there.
 #' @param dispformula As in \code{glmmTMB}'s \code{dispformula} argument: a
 #'   one-sided formula selecting the measurement-dispersion structure:
 #'   \code{~1} (default, pooled) or \code{~<group_name>} (matching the
@@ -269,9 +276,19 @@ model_setup <- function(
     devFunOnly = FALSE,
     fit_mer = TRUE,
     dispformula = ~1,
+    weight_type = "precision",
     ...
 ) {
   cl <- match.call()
+  weight_type <- .glmbayes_check_weight_type(weight_type, "model_setup()")
+  if (identical(weight_type, "frequency")) {
+    stop(
+      "model_setup(): weight_type = \"frequency\" is not available for mixed ",
+      "models yet (the reference fits and the samplers use precision weights, ",
+      "as lmer() does).",
+      call. = FALSE
+    )
+  }
   ## As in lmer(): weights and offset are looked up in 'data' first, then in
   ## the caller's environment (subset is handled the same way below).
   if (!missing(weights)) {
@@ -317,6 +334,7 @@ model_setup <- function(
     c(list(formula = formula, data = data), frame_args, list(...))
   )
   .glmbayes_check_positive_weights(design$weights, "model_setup()")
+  design$weight_type <- weight_type
   design$call    <- cl
   design$formula <- formula
   design$family  <- family
@@ -660,6 +678,10 @@ model_setup <- function(
                                                     offset_missing,
                                                     weights_missing, where) {
   .glmbayes_check_positive_weights(design$weights, where)
+  if (identical(.lmebayes_design_weight_type(design), "frequency")) {
+    stop(where, ": weight_type = \"frequency\" is not available for mixed ",
+         "models yet.", call. = FALSE)
+  }
   n <- length(design$y)
   full <- function(v, default) {
     if (is.null(v)) return(rep(default, n))
