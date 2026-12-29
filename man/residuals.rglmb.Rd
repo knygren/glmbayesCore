@@ -23,7 +23,7 @@
 \method{residuals}{rlmb}(
   object,
   ysim = NULL,
-  type = c("deviance", "pearson", "response"),
+  type = c("response", "pearson", "deviance"),
   ...
 )
 }
@@ -39,9 +39,12 @@ each draw is held fixed at that draw's own fit; this builds a reference
 for posterior-predictive residual checks, comparable to the residuals
 obtained from the actual data (\code{ysim = NULL}).}
 
-\item{type}{the type of residuals: \code{"deviance"} (default),
-\code{"pearson"} or \code{"response"}, as in
-\code{\link[stats]{residuals.glm}}.}
+\item{type}{the type of residuals: \code{"deviance"}, \code{"pearson"} or
+\code{"response"}, as in \code{\link[stats]{residuals.glm}}. The default
+is \code{"deviance"} for \code{rglmb} and \code{summary.rglmb} objects
+and \code{"response"} for \code{rlmb} objects (as
+\code{\link[stats]{residuals.lm}}; for a Gaussian model the deviance and
+Pearson residuals are \eqn{\sqrt{w_i}(y_i - \mu_i)}).}
 
 \item{...}{further arguments (currently unused).}
 }

@@ -5,7 +5,9 @@
     rebuilt them without the offset; the offset is now included
     (`summary()` objects and `glmb()` fits were already correct);
   - new `type = c("deviance", "pearson", "response")`, as in
-    `residuals.glm()`; the default stays `"deviance"`.
+    `residuals.glm()`; the default stays `"deviance"` for `rglmb` and
+    `summary.rglmb` objects. For `rlmb` objects the default is now
+    `"response"` (y - mu), as `residuals.lm()` and glmbayes' `lmb()`.
 * `summary.rglmb()` / `summary.rlmb()`: with a fixed Gaussian or Gamma
   dispersion, DIC and pD were computed as if the dispersion were 1. The
   dispersion is now folded into the weights, as `glmb()` and `lmb()` do.

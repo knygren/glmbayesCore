@@ -16,9 +16,12 @@
 #'   ("what would a typical residual look like under the model") distribution
 #'   for posterior-predictive residual checks, comparable to the residuals
 #'   obtained from the actual data (\code{ysim = NULL}).
-#' @param type the type of residuals: \code{"deviance"} (default),
-#'   \code{"pearson"} or \code{"response"}, as in
-#'   \code{\link[stats]{residuals.glm}}.
+#' @param type the type of residuals: \code{"deviance"}, \code{"pearson"} or
+#'   \code{"response"}, as in \code{\link[stats]{residuals.glm}}. The default
+#'   is \code{"deviance"} for \code{rglmb} and \code{summary.rglmb} objects
+#'   and \code{"response"} for \code{rlmb} objects (as
+#'   \code{\link[stats]{residuals.lm}}; for a Gaussian model the deviance and
+#'   Pearson residuals are \eqn{\sqrt{w_i}(y_i - \mu_i)}).
 #' @param ... further arguments (currently unused).
 #' @return A numeric matrix of residuals with one row per draw.
 #' @seealso \code{\link{rglmb}}, \code{\link{summary.rglmb}},
@@ -43,7 +46,9 @@ residuals.summary.rglmb <- function(object, ysim = NULL,
 #' @export
 #' @method residuals rlmb
 residuals.rlmb <- function(object, ysim = NULL,
-                            type = c("deviance", "pearson", "response"), ...) {
+                           type = c("response", "pearson", "deviance"), ...) {
+  ## Default "response" (y - mu), as residuals.lm() and glmbayes' lmb();
+  ## it used to be "deviance" (sqrt(w) (y - mu) for this Gaussian model).
   .residuals_rglmb_draws(object, ysim = ysim, type = match.arg(type))
 }
 
