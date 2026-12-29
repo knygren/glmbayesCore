@@ -406,7 +406,7 @@ putting the weights into the dispersion model as an offset:
 
 | Family | Precision reference | glmmTMB dispersion scale |
 |---|---|---|
-| gaussian | `dispformula = ~ offset(-log(w))` | log variance (sigma^2) |
+| gaussian | weights rescaled to mean 1 (within groups for `~group`), sigma^2 = wbar * sigma*^2 (see 11.6) | -- |
 | Gamma | `dispformula = ~ offset(log(w))` (opposite sign) | log shape (= 1/phi) |
 | poisson, binomial | `weights = w`, unchanged (kernel x w; binomial trials) | no dispersion |
 
@@ -517,3 +517,50 @@ Not done in 1d-iii: a message when a prior's recorded type differs from the
 fit's. `pfamily()` / `pfamily_list()` objects do not carry the setup
 function's provenance, so the fitting functions cannot see it; this would
 need the provenance attached to the pfamily objects (later, with step 5).
+
+### 11.6 Step 1e (29 Dec): glmmTMB precision references as implemented
+
+Findings on the user's glmmTMB 1.1.14 (versus 1.1.8 in the workspace):
+
+- Since glmmTMB 1.1.9 the Gaussian dispersion model is on the log-SD scale,
+  so a precision offset would be `offset(-0.5 * log(w))` (1.1.8:
+  `-log(w)`). On 1.1.14 that model is right (refit logLik -897.858 vs lmer
+  -897.848) but the default fit reported convergence (code 0, pdHess TRUE)
+  at logLik -913.23, far from the maximum. Too unreliable for calibration.
+- Used instead for Gaussian: glmmTMB `weights` rescaled to average 1 (within
+  each group for a per-group dispformula, overall otherwise), with sigma^2 =
+  wbar * sigma*^2. Exact: same fixed effects, RE variances and modes; logLik
+  differs by a constant. Checked: pooled sigma^2 1531.928 vs lmer 1531.93;
+  per-group sigma_j^2 within 1.8e-5 of the offset fit.
+- Gamma: `offset(log(w))` on the log-shape scale reproduces direct ML exactly
+  on both versions (phi 0.4056752, logLik -619.5935).
+- `predict(type = "disp")` returns sigma (SD) on both versions, so the
+  per-group sigma_j^2 read-back returned SDs; now squared.
+
+All in `.lmebayes_fit_glmmtmb_reference()` (one helper used by
+`model_setup()`, `Prior_Setup_GLMM()` and lmebayes) via
+`.lmebayes_glmmtmb_precision_args()`, and in
+`.lmebayes_glmmtmb_group_sigma2()`. Tests in
+`test-glmmtmb-precision-reference.R` use version-independent references
+(lmer, direct ML).
+
+### 11.7 Step 3 with items 2-3 of step 5 (29 Dec): precision default
+
+- glmbayesCore: the single-level defaults switch to `"precision"` in
+  `rglmb()`, `rlmb()`, `Prior_Setup()`, `rNormalGamma_reg()`,
+  `rindepNormalGamma_reg()` and the `phi1d` helpers. Unweighted fits do not
+  change. Weighted Gaussian fits with a sampled sigma^2, and `Prior_Setup()`'s
+  n_effective / dispersion for weighted Gaussian and Gamma models, do.
+  `"frequency"` reproduces the earlier results (the reference script takes
+  `weight_type` for this check). The old envelope sampler still needs
+  `"frequency"`. Tests that relied on the old default now pass it.
+- glmbayes: `glmb()` and `lmb()` gain `weight_type = "precision"`, passed to
+  `rglmb()` / `rlmb()` and returned on the fit; Imports glmbayesCore >= 0.7.0.
+  Test: weighted `lmb()` sigma^2 near `lm(weights)` by default and near the
+  replicated-row value under `"frequency"`.
+- lmebayes: `lmerb()` and `glmerb()` gain `weight_type = "precision"`, passed
+  to `model_setup()` (which refuses `"frequency"` until step 4).
+
+Remaining: step 4 (frequency path for mixed models), step 6 (frequency
+versions of the metrics), the provenance message (prior type vs fit type).
+

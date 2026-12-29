@@ -361,7 +361,9 @@ test_that("rindepNormalGamma_reg uses phi1d when the prior exceeds the data", {
   expect_equal(fit_env$sim_bounds$upp, Inf)
 })
 
-test_that("phi1d stops cleanly when weights sum to less than rank(X)", {
+test_that("phi1d stops cleanly when weights sum to less than rank(X) (frequency weights)", {
+  ## Under frequency weights the shape count is sum(w); under precision
+  ## weights (the default) it is n, so this case cannot arise there.
   set.seed(1)
   n <- 30L
   x <- cbind(1, rnorm(n), rnorm(n))   # rank 3
@@ -377,7 +379,8 @@ test_that("phi1d stops cleanly when weights sum to less than rank(X)", {
   expect_error(
     rindepNormalGamma_reg(n = 5L, y = y, x = x, prior_list = pl_bad,
                           weights = w, use_parallel = FALSE,
-                          verbose = FALSE, progbar = FALSE),
+                          verbose = FALSE, progbar = FALSE,
+                          weight_type = "frequency"),
     "sum(weights) - rank(X)", fixed = TRUE
   )
 
@@ -386,9 +389,15 @@ test_that("phi1d stops cleanly when weights sum to less than rank(X)", {
                                      shape = 2, rate = 2)$prior_list
   fit <- rindepNormalGamma_reg(n = 20L, y = y, x = x, prior_list = pl_ok,
                                weights = w, use_parallel = FALSE,
-                               verbose = FALSE, progbar = FALSE)
+                               verbose = FALSE, progbar = FALSE,
+                               weight_type = "frequency")
   expect_equal(nrow(fit$coefficients), 20L)
   expect_true(all(is.finite(fit$dispersion)))
+  ## precision weights (the default): the count is n, so the small shape runs
+  fit_p <- rindepNormalGamma_reg(n = 5L, y = y, x = x, prior_list = pl_bad,
+                                 weights = w, use_parallel = FALSE,
+                                 verbose = FALSE, progbar = FALSE)
+  expect_true(all(is.finite(fit_p$dispersion)))
 })
 
 test_that("phi1d accept_bound is a valid lower bound on the acceptance rate", {

@@ -39,11 +39,10 @@
 #' @param effects_source Specifies the method through which the prior means for the effects terms are set. Options are null_effects (prior means set to zero) or full_model (effect means set to match maximum likelihood estimates).
 #' @param mu Optional vector argument with the prior means for the coefficients
 #' @param weight_type How prior weights enter the calibration for Gaussian and
-#'   Gamma models: \code{"frequency"} (default; observation \eqn{i} counts as
-#'   \eqn{w_i} observations, so \code{n_effective = sum(weights)}) or
-#'   \code{"precision"} (observation \eqn{i} has variance
-#'   \eqn{\phi / w_i}, as in \code{lm()}; \code{n_effective} is the number of
-#'   observations). It sets the scale of \code{n_prior} and the dispersion
+#'   Gamma models: \code{"precision"} (default; observation \eqn{i} has
+#'   variance \eqn{\phi / w_i}, as in \code{lm()}; \code{n_effective} is the
+#'   number of observations) or \code{"frequency"} (observation \eqn{i} counts
+#'   as \eqn{w_i} observations, so \code{n_effective = sum(weights)}). It sets the scale of \code{n_prior} and the dispersion
 #'   estimate's denominator \code{n_effective - p}. Weights of binomial and
 #'   Poisson models are unaffected.
 #' @param x An object of class \code{"PriorSetup"}
@@ -311,7 +310,7 @@ Prior_Setup <- function(
     effects_source   = c("null_effects",  "full_model"),
     mu          = NULL,
     k           = 1,
-    weight_type = "frequency",
+    weight_type = "precision",
     ...
   ) 
   

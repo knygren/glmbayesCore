@@ -24,7 +24,7 @@ Prior_Setup(
   effects_source = c("null_effects", "full_model"),
   mu = NULL,
   k = 1,
-  weight_type = "frequency",
+  weight_type = "precision",
   ...
 )
 
@@ -109,11 +109,10 @@ heavy-tailed. Not yet used in calibration; passed through to \code{\link{compute
 for future use.}
 
 \item{weight_type}{How prior weights enter the calibration for Gaussian and
-Gamma models: \code{"frequency"} (default; observation \eqn{i} counts as
-\eqn{w_i} observations, so \code{n_effective = sum(weights)}) or
-\code{"precision"} (observation \eqn{i} has variance
-\eqn{\phi / w_i}, as in \code{lm()}; \code{n_effective} is the number of
-observations). It sets the scale of \code{n_prior} and the dispersion
+Gamma models: \code{"precision"} (default; observation \eqn{i} has
+variance \eqn{\phi / w_i}, as in \code{lm()}; \code{n_effective} is the
+number of observations) or \code{"frequency"} (observation \eqn{i} counts
+as \eqn{w_i} observations, so \code{n_effective = sum(weights)}). It sets the scale of \code{n_prior} and the dispersion
 estimate's denominator \code{n_effective - p}. Weights of binomial and
 Poisson models are unaffected.}
 

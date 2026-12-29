@@ -1,7 +1,7 @@
 ## weight_type in the Gaussian dispersion samplers (step 1d-i of
 ## DESIGN_weights_conventions.md). Only the count entering sigma^2's shape
-## differs: sum(w) under "frequency" (the single-level default, unchanged),
-## n under "precision".
+## differs: n under "precision" (the default since step 3), sum(w) under
+## "frequency".
 
 wt_setup <- function() {
   d <- datasets::cars
@@ -26,9 +26,9 @@ test_that("phi1d: the shape count is sum(w) (frequency) or n (precision)", {
   }
   expect_equal(prep("frequency")$N, sum(s$w))
   expect_equal(prep("precision")$N, s$n)
-  ## default unchanged
+  ## default: precision
   expect_equal(.ing_phi1d_prepare(s$y, s$x, s$ps$mu, s$ps$Sigma, s$ps$shape_ING,
-                                  s$ps$rate, NULL, s$w, NULL, NULL)$N, sum(s$w))
+                                  s$ps$rate, NULL, s$w, NULL, NULL)$N, s$n)
 })
 
 test_that("unit weights: precision and frequency give identical draws", {
@@ -104,10 +104,10 @@ test_that("Prior_Setup(): n_effective follows weight_type (Gaussian), not for Po
   d <- s$d
   d$w <- s$w
   ps_f <- suppressMessages(Prior_Setup(dist ~ speed, family = gaussian(), data = d,
-                                       weights = w))
+                                       weights = w, weight_type = "frequency"))
   ps_p <- suppressMessages(Prior_Setup(dist ~ speed, family = gaussian(), data = d,
-                                       weights = w, weight_type = "precision"))
-  expect_equal(ps_f$PriorSettings$n_effective, sum(s$w))   # default unchanged
+                                       weights = w))
+  expect_equal(ps_f$PriorSettings$n_effective, sum(s$w))
   expect_equal(ps_p$PriorSettings$n_effective, s$n)
   expect_identical(ps_p$PriorSettings$weight_type, "precision")
   ## The calibrated dispersion is near lm()'s weighted sigma^2 under precision
@@ -123,9 +123,9 @@ test_that("Prior_Setup(): n_effective follows weight_type (Gaussian), not for Po
   counts <- c(18, 17, 15, 20, 10, 20, 25, 13, 12)
   dA <- data.frame(counts, outcome = gl(3, 1, 9), treatment = gl(3, 3), e = 1:9)
   pP_f <- suppressMessages(Prior_Setup(counts ~ outcome + treatment, family = poisson(),
-                                       data = dA, weights = e))
+                                       data = dA, weights = e, weight_type = "frequency"))
   pP_p <- suppressMessages(Prior_Setup(counts ~ outcome + treatment, family = poisson(),
-                                       data = dA, weights = e, weight_type = "precision"))
+                                       data = dA, weights = e))
   expect_equal(pP_p$PriorSettings$n_effective, pP_f$PriorSettings$n_effective)
 })
 
@@ -188,7 +188,11 @@ test_that("rlmb() / rglmb() pass weight_type to the samplers that use it", {
              weights = s$w, weight_type = "precision")
   set.seed(46)
   b <- rglmb(n = 20, y = s$y, x = s$x, family = gaussian(), pfamily = pf_n,
-             weights = s$w)
+             weights = s$w, weight_type = "frequency")
   expect_identical(a$coefficients, b$coefficients)
   expect_identical(a$weight_type, "precision")
+  expect_identical(b$weight_type, "frequency")
+  set.seed(46)
+  c0 <- rglmb(n = 2, y = s$y, x = s$x, family = gaussian(), pfamily = pf_n, weights = s$w)
+  expect_identical(c0$weight_type, "precision")   # the default since step 3
 })

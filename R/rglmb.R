@@ -14,11 +14,11 @@
 #' @param weights an optional vector of prior weights to be used in the fitting process.
 #' @param weight_type How prior weights are read for the dispersion of
 #'   Gaussian models with a \code{dNormal_Gamma()} or
-#'   \code{dIndependent_Normal_Gamma()} prior: \code{"frequency"} (default;
-#'   observation \eqn{i} counts as \eqn{w_i} observations) or
-#'   \code{"precision"} (observation \eqn{i} has variance \eqn{\sigma^2/w_i},
-#'   as in \code{lm()}). Other priors and families do not depend on it.
-#'   Returned as \code{weight_type}.
+#'   \code{dIndependent_Normal_Gamma()} prior: \code{"precision"} (default;
+#'   observation \eqn{i} has variance \eqn{\sigma^2/w_i}, as in \code{lm()})
+#'   or \code{"frequency"} (observation \eqn{i} counts as \eqn{w_i}
+#'   observations). Other priors and families do not depend on it. Returned as
+#'   \code{weight_type}.
 #' @param Gridtype an optional argument specifying the method used to determine tangent points for the envelope.
 #' @param n_envopt Effective sample size passed to EnvelopeOpt for grid
 #'   construction. Defaults to match `n`. Larger values encourage tighter
@@ -126,7 +126,7 @@ rglmb<-function(n=1,y,x,family=gaussian(),pfamily,offset=NULL,
                 use_parallel = TRUE, 
                 use_opencl = FALSE, 
                 verbose = FALSE,
-                weight_type = "frequency"){
+                weight_type = "precision"){
   weight_type <- .glmbayes_check_weight_type(weight_type, "rglmb()")
   
 

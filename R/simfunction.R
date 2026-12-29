@@ -27,11 +27,10 @@
 #' @param progbar Logical. Whether to display a progress base during simulation.
 #' @param weight_type How prior weights are read for the dispersion
 #'   (\code{rNormalGamma_reg()} and \code{rindepNormalGamma_reg()} only):
-#'   \code{"frequency"} (the current default; observation \eqn{i} counts as
-#'   \eqn{w_i} observations, so the dispersion's shape gains
-#'   \eqn{\sum_i w_i/2}) or \code{"precision"} (observation \eqn{i} has
-#'   variance \eqn{\sigma^2/w_i}, as in \code{lm()}; the shape gains
-#'   \eqn{n/2}). The coefficients given the dispersion are the same under
+#'   \code{"precision"} (default; observation \eqn{i} has variance
+#'   \eqn{\sigma^2/w_i}, as in \code{lm()}; the dispersion's shape gains
+#'   \eqn{n/2}) or \code{"frequency"} (observation \eqn{i} counts as
+#'   \eqn{w_i} observations; the shape gains \eqn{\sum_i w_i/2}). The coefficients given the dispersion are the same under
 #'   both. With unit weights the two coincide.
 #' @param \ldots Additional arguments passed to or from other methods.
 #'
@@ -1170,7 +1169,7 @@ rBeta_reg <- function(
     verbose = FALSE,
     progbar = TRUE,
     call = NULL,
-    weight_type = "frequency"
+    weight_type = "precision"
 ) {
   if (is.null(call)) {
     call <- sys.call()
@@ -1311,10 +1310,14 @@ rBeta_reg <- function(
       choice$sampler <- "phi1d"
     }
   }
-  if (identical(choice$sampler, "envelope") && identical(weight_type, "precision")) {
+  ## With unit weights the two conventions coincide, so only non-unit
+  ## precision weights are refused.
+  if (identical(choice$sampler, "envelope") && identical(weight_type, "precision") &&
+      any(wt != 1)) {
     stop(
       "The envelope sampler supports frequency weights only (it is being ",
-      "phased out); use the default phi1d sampler for weight_type = \"precision\".",
+      "phased out); use the default phi1d sampler for non-unit weights with ",
+      "weight_type = \"precision\", or weight_type = \"frequency\".",
       call. = FALSE
     )
   }
@@ -1486,7 +1489,7 @@ rBeta_reg <- function(
 #' @usage rindepNormalGamma_reg(n, y, x, prior_list, offset = NULL, weights = 1,
 #'                              family = gaussian(), Gridtype = 2,n_envopt = NULL,
 #'                               use_parallel = TRUE, use_opencl = FALSE, verbose = FALSE, 
-#'                              progbar = TRUE, weight_type = "frequency")
+#'                              progbar = TRUE, weight_type = "precision")
 #' @export 
 #' @rdname simfuncs
 #' @order 4
@@ -1504,7 +1507,7 @@ rindepNormalGamma_reg <- function(
     use_opencl = FALSE,
     verbose = FALSE,
     progbar = TRUE,
-    weight_type = "frequency"
+    weight_type = "precision"
 ) {
   .rindepNormalGamma_reg_impl(
     n = n,
@@ -1531,7 +1534,7 @@ rindepNormalGamma_reg <- function(
 #' @usage rNormalGamma_reg(n, y, x, prior_list, offset = NULL, weights = 1, family = gaussian(),
 #'                   Gridtype = 2,n_envopt = NULL, 
 #'                   use_parallel = TRUE, use_opencl = FALSE, verbose = FALSE,progbar=FALSE,
-#'                   weight_type = "frequency")
+#'                   weight_type = "precision")
 #' @export 
 #' @rdname simfuncs
 #' @order 3
@@ -1540,7 +1543,7 @@ rindepNormalGamma_reg <- function(
 rNormalGamma_reg<-function(n,y,x,prior_list,offset=NULL,weights=1,family=gaussian(),
                             Gridtype=2,n_envopt = NULL,
                             use_parallel = TRUE, use_opencl = FALSE, verbose = FALSE, progbar = FALSE,
-                            weight_type = "frequency"
+                            weight_type = "precision"
 ){
   weight_type <- .glmbayes_check_weight_type(weight_type, "rNormalGamma_reg()")
 

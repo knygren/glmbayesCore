@@ -4,9 +4,8 @@
 ## options(glmbayesCore.ing_sampler = "envelope").
 ##
 ## The data contribution to the precision shape is the effective count
-## n_eff: sum(weights) under frequency weights (the single-level default,
-## matching the envelope sampler) and n under precision weights (see
-## .glmbayes_n_eff()). For unit weights both are the number of observations.
+## n_eff: n under precision weights (the default, as in lm()) and sum(weights)
+## under frequency weights (see .glmbayes_n_eff()). For unit weights both are the number of observations.
 
 .ing_phi1d_log1mexp <- function(x) {
   ifelse(x > -0.693, log(-expm1(x)), log1p(-exp(x)))
@@ -14,7 +13,7 @@
 
 .ing_phi1d_prepare <- function(y, x, mu, Sigma, shape, rate, offset, weights,
                                disp_lower, disp_upper,
-                               weight_type = "frequency") {
+                               weight_type = "precision") {
   x <- as.matrix(x)
   n_obs <- nrow(x)
   offset <- if (is.null(offset)) rep(0, n_obs) else rep_len(as.numeric(offset), n_obs)
@@ -430,7 +429,7 @@
 .ing_package_disp_bounds <- function(y, x, mu, P, offset, wt, shape, rate,
                                      max_disp_perc, Gridtype,
                                      disp_lower, disp_upper,
-                                     weight_type = "frequency") {
+                                     weight_type = "precision") {
   if (!is.null(disp_lower) && !is.null(disp_upper)) {
     return(list(low = as.numeric(disp_lower)[1L], upp = as.numeric(disp_upper)[1L]))
   }
@@ -469,7 +468,7 @@
 .ing_phi1d_sample <- function(n, y, x, mu, Sigma, shape, rate, offset, weights,
                               disp_lower, disp_upper, progbar = FALSE,
                               verbose = FALSE, eps = 0.05,
-                              weight_type = "frequency") {
+                              weight_type = "precision") {
   pre <- .ing_phi1d_prepare(
     y, x, mu, Sigma, shape, rate, offset, weights, disp_lower, disp_upper,
     weight_type = weight_type

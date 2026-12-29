@@ -105,12 +105,25 @@
 #' @param control Optional \code{glmmTMB::glmmTMBControl()}; omitted (glmmTMB
 #'   default) when \code{NULL}.
 #' @param ... Passed to \code{glmmTMB::glmmTMB()}.
-#' @return A fitted \code{"glmmTMB"} object.
+#' @param weight_type How \code{weights} (in \code{...}) are read. glmmTMB's
+#'   own \code{weights} are frequency weights; for \code{"precision"} (the
+#'   mixed-model default, as in \code{lmer()}) see
+#'   \code{.lmebayes_glmmtmb_precision_args()}.
+#' @return A fitted \code{"glmmTMB"} object. Under precision weights with a
+#'   Gaussian family it carries \code{attr(, "lmebayes_sigma2_scale")}, used
+#'   by \code{.lmebayes_glmmtmb_group_sigma2()}.
 #' @keywords internal
 #' @noRd
 .lmebayes_fit_glmmtmb_reference <- function(
-    formula, data, family, dispformula, REML = TRUE, control = NULL, ...
+    formula, data, family, dispformula, REML = TRUE, control = NULL, ...,
+    weight_type = "precision"
 ) {
+  dots <- list(...)
+  prec <- .lmebayes_glmmtmb_precision_args(formula, data, family, dispformula,
+                                           dots, weight_type)
+  data <- prec$data
+  dispformula <- prec$dispformula
+  dots <- prec$dots
   tmb_args <- c(
     list(
       formula     = .lmebayes_glmmtmb_formula(formula),
@@ -122,9 +135,12 @@
       REML        = isTRUE(REML) && identical(family$family, "gaussian")
     ),
     if (!is.null(control)) list(control = control),
-    list(...)
+    dots
   )
   fit <- do.call(glmmTMB::glmmTMB, tmb_args)
+  if (!is.null(prec$sigma2_scale)) {
+    attr(fit, "lmebayes_sigma2_scale") <- prec$sigma2_scale
+  }
 
   ## do.call() builds fit$call with 'data'/'family' bound to the *literal*
   ## objects passed in tmb_args (not symbols referencing a variable in some
@@ -143,6 +159,78 @@
     fit$call$family <- quote(family)
   }
   fit
+}
+
+## glmmTMB's 'weights' are frequency weights (each observation's
+## log-likelihood is multiplied by its weight). The mixed-model samplers use
+## precision weights (observation i has dispersion phi / w_i, as in lmer()),
+## so under weight_type = "precision" the reference is built without them
+## (DESIGN_weights_conventions.md, section 11.3):
+##
+## * Gaussian: the weights are rescaled to average 1 -- within each group for
+##   a per-group dispformula, overall otherwise -- and passed as glmmTMB
+##   weights. That likelihood equals the precision-weighted one with
+##   sigma^2 = wbar * sigma*^2 (wbar the group's, or overall, mean weight):
+##   identical fixed effects, random-effect variances and conditional modes;
+##   only the dispersion is rescaled (returned as "lmebayes_sigma2_scale").
+##   (A dispersion offset -log(w) / -0.5 log(w) is equivalent in theory, but
+##   its scale changed in glmmTMB 1.1.9 and the fits proved unreliable.)
+## * Gamma: no weights; the dispersion model gets offset(log(w)) on glmmTMB's
+##   log-shape scale (shape_i = w_i / phi), so sigma(fit)^2 is phi for a unit
+##   weight. Verified against direct maximum likelihood (glmmTMB 1.1.8 and
+##   1.1.14).
+## * binomial / Poisson: unchanged (trials / exposure; no dispersion).
+#' @noRd
+.lmebayes_glmmtmb_precision_args <- function(formula, data, family, dispformula,
+                                             dots, weight_type) {
+  out <- list(data = data, dispformula = dispformula, dots = dots,
+              sigma2_scale = NULL)
+  if (!identical(weight_type, "precision") || is.null(dots$weights) ||
+      !family$family %in% c("gaussian", "Gamma")) {
+    return(out)
+  }
+  n <- nrow(data)
+  w <- rep_len(as.numeric(dots$weights), n)
+  .glmbayes_check_positive_weights(w, "glmmTMB reference fit")
+  if (all(w == 1)) {
+    return(out)
+  }
+  out$dots$weights <- NULL
+
+  if (identical(family$family, "Gamma")) {
+    out$data[[".lmebayes_logw"]] <- log(w)
+    rhs <- paste(deparse(dispformula[[2L]]), collapse = " ")
+    out$dispformula <- stats::as.formula(
+      paste("~", rhs, "+ offset(.lmebayes_logw)"),
+      env = environment(dispformula)
+    )
+    return(out)
+  }
+
+  ## Gaussian: rows actually used (subset, complete cases) set the means.
+  used <- rep(TRUE, n)
+  if (!is.null(dots$subset)) {
+    s <- dots$subset
+    used <- if (is.logical(s)) rep_len(s, n) else seq_len(n) %in% s
+  }
+  vars <- intersect(all.vars(formula), names(data))
+  if (length(vars)) {
+    used <- used & stats::complete.cases(data[, vars, drop = FALSE])
+  }
+  gvar <- all.vars(dispformula)
+  if (length(gvar) == 1L && gvar %in% names(data)) {
+    g <- as.character(data[[gvar]])
+    wbar_g <- tapply(w[used], g[used], mean)
+    scale_i <- unname(wbar_g[g])
+    scale_i[is.na(scale_i)] <- 1
+    out$sigma2_scale <- wbar_g
+  } else {
+    wbar <- mean(w[used])
+    scale_i <- rep(wbar, n)
+    out$sigma2_scale <- wbar
+  }
+  out$dots$weights <- w / scale_i
+  out
 }
 
 ## Return character issue messages when a glmmTMB fit failed to converge
@@ -348,7 +436,12 @@ extract_glmmtmb_variance_components <- function(fit, groupef.names, group_name) 
 #'
 #' Reads \code{predict(fit, type = "disp")} (constant within each level of
 #' \code{group_name} when \code{dispformula = ~group_name}) and aggregates by
-#' group.
+#' group. \code{predict(type = "disp")} returns the residual standard
+#' deviation (\code{sigma()} scale) in both glmmTMB parameterizations (before
+#' and after 1.1.9), so it is squared; it used to be returned unsquared. A fit
+#' built with precision weights rescaled within groups (see
+#' \code{.lmebayes_glmmtmb_precision_args()}) is mapped back with its
+#' \code{"lmebayes_sigma2_scale"}.
 #'
 #' @param fit A fitted \code{"glmmTMB"} object with a per-group
 #'   \code{dispformula}.
@@ -364,8 +457,9 @@ extract_glmmtmb_variance_components <- function(fit, groupef.names, group_name) 
     stop("fit must be a glmmTMB object.", call. = FALSE)
   }
 
-  disp_hat <- stats::predict(fit, type = "disp")
+  disp_hat <- stats::predict(fit, type = "disp")^2
   grp      <- as.character(stats::model.frame(fit)[[group_name]])
+  scale_g  <- attr(fit, "lmebayes_sigma2_scale")
 
   sigma2_group <- vapply(group_levels, function(lev) {
     vals <- disp_hat[grp == lev]
@@ -379,7 +473,14 @@ extract_glmmtmb_variance_components <- function(fit, groupef.names, group_name) 
         call. = FALSE
       )
     }
-    mean(vals)
+    s <- if (!is.null(scale_g) && !is.null(names(scale_g)) && lev %in% names(scale_g)) {
+      as.numeric(scale_g[[lev]])
+    } else if (length(scale_g) == 1L) {
+      as.numeric(scale_g)
+    } else {
+      1
+    }
+    mean(vals) * s
   }, numeric(1L))
 
   stats::setNames(sigma2_group, group_levels)

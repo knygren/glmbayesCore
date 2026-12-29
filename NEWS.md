@@ -1,5 +1,26 @@
 # glmbayesCore 0.7.0 (development version)
 
+* **Single-level models now default to precision weights** (`weight_type =
+  "precision"`, as in `lm()`), in `rglmb()`, `rlmb()`, `Prior_Setup()`,
+  `rNormalGamma_reg()` and `rindepNormalGamma_reg()` (mixed models already
+  did). This changes weighted Gaussian fits with a sampled sigma^2 (its shape
+  gains n/2 instead of sum(w)/2) and `Prior_Setup()`'s n_effective and
+  dispersion estimate for weighted Gaussian and Gamma models; unweighted fits
+  are unchanged. Use `weight_type = "frequency"` for the previous behaviour
+  (also required for the old envelope sampler).
+* glmmTMB reference fits (`model_setup()`, `Prior_Setup_GLMM()`, lmebayes)
+  now use precision weights, as the mixed-model samplers do; glmmTMB's own
+  `weights` are frequency weights. Gaussian (per-group dispersion): the
+  weights are rescaled to average 1 within each group and the dispersion is
+  mapped back (exact; reproduces `lmer(weights = )`). Gamma: the weights
+  enter the dispersion model as `offset(log(w))` (shape w_i / phi; checked
+  against direct maximum likelihood). Binomial / Poisson are unchanged.
+  This also fixes the frequency-weighted Block 2 calibration of
+  `Prior_Setup_GLMM(..., dispformula = ~group, weights = )`.
+* Per-group residual variances read from a glmmTMB reference
+  (`Prior_Setup_GLMM()`'s per-group reference, `summary()` comparisons) were
+  standard deviations: `predict(type = "disp")` returns sigma, not sigma^2,
+  in all glmmTMB versions. They are now squared.
 * `weight_type` ("precision" or "frequency") for prior weights. Only the
   count entering the dispersion's shape differs: n under precision weights
   (observation i has variance sigma^2 / w_i, as in `lm()` / `lmer()`), sum(w)
