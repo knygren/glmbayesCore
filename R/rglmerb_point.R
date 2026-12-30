@@ -38,13 +38,6 @@ rglmerb_point <- function(
   cl <- match.call()
   if (is.null(offset_missing)) offset_missing <- missing(offset)
   if (is.null(weights_missing)) weights_missing <- missing(weights)
-  .lmebayes_gate_weights_offset(
-    design, offset, weights,
-    offset_missing  = offset_missing,
-    weights_missing = weights_missing,
-    where           = "rglmerb_point()"
-  )
-
   if (!inherits(family, "family") || is.null(family$family)) {
     stop("'family' must be a family object.", call. = FALSE)
   }
@@ -62,6 +55,14 @@ rglmerb_point <- function(
   prior <- prep$prior
   disp_info <- prep$disp_info
   re_names <- prep$re_names
+  .lmebayes_gate_weights_offset_glmm(
+    design, offset, weights,
+    offset_missing  = offset_missing,
+    weights_missing = weights_missing,
+    family          = family,
+    disp_mode       = disp_info$mode,
+    where           = "rglmerb_point()"
+  )
   if (isTRUE(prior$any_non_normal)) {
     stop(
       "rglmerb(): all population components must be dNormal(); ",

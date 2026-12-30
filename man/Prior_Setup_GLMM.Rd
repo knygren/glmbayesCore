@@ -323,8 +323,11 @@ widen the window.  Passed to \code{\link[glmbayesCore]{dGamma}()} as
 tighter (or looser) window than the rest; see \code{dGamma_list()}.}
 
 \item{weight_type}{How prior weights are read: \code{"precision"} (default,
-as in \code{lmer()}; the only value available for mixed models so far).
-Passed to \code{\link{model_setup}} and returned as \code{weight_type}.}
+as in \code{lmer()} and \code{glm()}) or \code{"frequency"} (each row
+counts as \eqn{w_i} identical rows; with non-unit weights the priors are
+calibrated from \code{glmmTMB} with \code{weights = w}, which matches the
+replicated data). Passed to \code{\link{model_setup}} and returned as
+\code{weight_type}.}
 
 \item{x}{Object of class \code{"Prior_Setup_GLMM"}.}
 

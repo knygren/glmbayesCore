@@ -128,6 +128,12 @@
     weight_type = "precision"
 ) {
   dots <- list(...)
+  ## glmmTMB() has no 'subset' argument: apply it here, to the data and to
+  ## full-length weight / offset vectors, so the reference uses the same rows
+  ## as the design and the lme4 fit.
+  sub <- .lmebayes_glmmtmb_apply_subset(data, dots)
+  data <- sub$data
+  dots <- sub$dots
   prec <- .lmebayes_glmmtmb_precision_args(formula, data, family, dispformula,
                                            dots, weight_type)
   data <- prec$data
@@ -168,6 +174,28 @@
     fit$call$family <- quote(family)
   }
   fit
+}
+
+## Apply a 'subset' (logical or row indices into 'data') before calling
+## glmmTMB(), which has no such argument. Weight and offset vectors of the full
+## data's length are subset alongside; anything else is left as is.
+#' @noRd
+.lmebayes_glmmtmb_apply_subset <- function(data, dots) {
+  s <- dots$subset
+  dots$subset <- NULL
+  if (is.null(s)) return(list(data = data, dots = dots))
+  n <- nrow(data)
+  keep <- if (is.logical(s)) {
+    s <- rep_len(s, n)
+    !is.na(s) & s
+  } else {
+    seq_len(n) %in% as.integer(s)
+  }
+  for (nm in c("weights", "offset")) {
+    v <- dots[[nm]]
+    if (!is.null(v) && is.atomic(v) && length(v) == n) dots[[nm]] <- v[keep]
+  }
+  list(data = data[keep, , drop = FALSE], dots = dots)
 }
 
 ## glmmTMB's 'weights' are frequency weights (each observation's

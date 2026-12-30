@@ -127,7 +127,9 @@
     tv_tol,
     dispersion = NULL,
     weights = NULL,
-    y = NULL
+    y = NULL,
+    wt = 1,
+    offset = 0
 ) {
   n_grp        <- length(group_levels)
   re_col_names <- re_names
@@ -161,6 +163,9 @@
         group        = group,
         b_mode       = b_i,
         family       = family,
+        ## prior weights (binomial trials etc.) and offset of the design
+        wt           = wt,
+        offset       = offset,
         dispersion   = dispersion,
         group_levels = group_levels,
         y            = y

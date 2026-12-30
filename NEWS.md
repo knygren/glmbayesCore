@@ -1,5 +1,24 @@
 # glmbayesCore 0.7.0 (development version)
 
+* glmmTMB reference fits honour `subset`: glmmTMB() has no such argument, so
+  the subset is now applied to the data (and to full-length weights and
+  offset) before the fit. Before, `model_setup()` with a subset failed
+  wherever it fitted a glmmTMB reference (non-Gaussian models, per-group
+  dispersion, Gaussian frequency weights).
+* **Prior weights and offsets in non-Gaussian mixed models**: `rglmerb()`,
+  its point-estimate path and `rGLMM_reg_known_vcov()` no longer refuse them.
+  Weights are read as in `glm()` (binomial trials with a proportion response,
+  Poisson likelihood weights, Gamma precision weights) and, with the offset,
+  enter every Block 1 likelihood, the ICM start and the curvature behind the
+  convergence certificates. Fixed along the way: the internal design of the
+  sampling pipeline did not carry them; the curvature at the mode (rate,
+  ridge bound and pilot upper rate) omitted them; and the logit/probit
+  offset bounds of Proposition F.3 counted one trial per row.
+* Frequency weights (`weight_type = "frequency"`) for non-Gaussian mixed
+  models too. Binomial and Poisson likelihoods are the same under both
+  types; for Gamma the coefficient posterior at a given phi is the same, and
+  the type sets the glmmTMB reference phi (`weights = w`, as on the
+  replicated rows) and the DIC constant.
 * **Frequency weights for Gaussian mixed models**: `model_setup()`,
   `Prior_Setup_GLMM()`, `rlmerb()` and the `rLMMindepNormalGamma_reg*()`
   engines accept `weight_type = "frequency"` (each row counts as w_i
@@ -7,8 +26,7 @@
   (lmer() reads weights as precision weights; the lmer fit is kept for
   comparison), the priors are calibrated on that scale, and a pooled
   `dGamma()` sigma^2 counts sum(w) observations. Fits and priors match the
-  same model on the replicated rows. Non-Gaussian mixed models still refuse
-  frequency weights.
+  same model on the replicated rows.
 * `Prior_Setup()` and `Prior_Setup_GLMM()` record the weight convention on
   the dispersion values they calibrate (attribute `glmbayes_weight_type`,
   non-unit weights only); the pfamily constructors carry it, and `rglmb()`,

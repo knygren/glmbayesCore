@@ -92,9 +92,11 @@
 #' @param offset,weights Observation offset and prior weights (glmbayes-style
 #'   formals: \code{offset = NULL}, \code{weights = 1}). Normalized to length
 #'   \code{length(y)} and echoed on the return as \code{offset}/
-#'   \code{offset2}/\code{prior.weights}. \strong{Not yet used} by the
-#'   mixed-model sampling path (ICM / sweeps still assume unit weights and
-#'   zero offset).
+#'   \code{offset2}/\code{prior.weights}. Prior weights are read as in
+#'   \code{glm()} (binomial trials with a proportion response, Poisson
+#'   likelihood weights, Gamma precision weights) and, with the offset, enter
+#'   every Block 1 likelihood, the ICM start and the curvature behind the
+#'   convergence certificates of \code{rGLMM_reg_known_vcov()}.
 #' @param family Likelihood family (length-\code{l2} recycling rules follow
 #'   the group-level likelihood).
 #' @param gap_tol Legacy mode--mean gap for pilot chain count when \code{tv_tol}
@@ -528,13 +530,20 @@ NULL
     }
   }
 
+  ## Prior weights and offset: the Block 1 spec, the ICM, the curvature at
+  ## the mode and the certificates all read them from this design.
+  n_obs_design <- length(y)
   design <- list(
     y             = y,
     D             = D,
     group         = factor(group, levels = group_levels),
     W             = W,
     groupef.names = re_names,
-    group_name    = group_name
+    group_name    = group_name,
+    weights       = rep_len(as.numeric(if (is.null(inp$weights)) 1 else inp$weights),
+                            n_obs_design),
+    offset        = rep_len(as.numeric(if (is.null(inp$offset)) 0 else inp$offset),
+                            n_obs_design)
   )
   plan <- inp$plan
   if (!is.null(plan)) {
@@ -1136,7 +1145,9 @@ NULL
         pfamily_list       = pfamily_list,
         family             = family,
         tv_tol             = tv_tol,
-        dispersion         = dispprior_list$dispersion
+        dispersion         = dispprior_list$dispersion,
+        wt                 = .rGLMM_design_wt(design),
+        offset             = .rGLMM_design_offset(design)
       )
       if (pilot_ub$m_min_upper > m_convergence_used) {
         m_convergence_used <- pilot_ub$m_min_upper
@@ -1841,6 +1852,8 @@ NULL
       group        = design$group,
       b_mode       = b_mode,
       family       = family,
+      wt           = .rGLMM_design_wt(design),
+      offset       = .rGLMM_design_offset(design),
       ## Fixed observation-level dispersion (Gamma); NULL for poisson /
       ## binomial, where two_block_mode_weights() uses 1.
       dispersion   = dispprior_list$dispersion,
@@ -2085,6 +2098,10 @@ NULL
   P0_ih <- .rGLMM_sym_pow(rate$P11, -0.5)
   X <- as.matrix(design$D)
   g_chr <- as.character(design$group)
+  ## Prior weights (binomial trials): the curvature ceiling and the
+  ## third-derivative constant of Proposition F.3 are sums over trials, so
+  ## each row counts w_i times.
+  wt_all <- .rGLMM_design_wt(design)
   b_sqrt <- rep(sqrt(p_re), J)
   b_a <- b_b <- rep(NA_real_, J)
   nrm <- numeric(J)
@@ -2098,8 +2115,10 @@ NULL
     if (!sharp) next
     C_Q <- unname(mode_w$B_lik[[group_levels[j]]])
     P_b <- K_lo - rwt * C_Q
-    Z <- X[g_chr == group_levels[j], , drop = FALSE]
-    C_max <- wbar * crossprod(Z)
+    rows_j <- g_chr == group_levels[j]
+    Z <- X[rows_j, , drop = FALSE]
+    w_j <- wt_all[rows_j]
+    C_max <- wbar * crossprod(Z, Z * w_j)
     K_hi <- (1 - rwt) * C_max + rwt * C_Q + P_b
     Mbar <- 0.5 * (K_lo + K_hi)
     Mbar_ih <- .rGLMM_sym_pow(Mbar, -0.5)
@@ -2119,7 +2138,7 @@ NULL
     A_h <- C_Q + P_b
     zK <- rowSums((Z %*% solve(K_lo)) * Z)
     zA <- sqrt(rowSums((Z %*% solve(A_h)) * Z))
-    L <- (1 - rwt) * tbar * sum(zK * zA)
+    L <- (1 - rwt) * tbar * sum(w_j * zK * zA)
     b_b[j] <- L * p_re / 2
   }
   b <- pmin(b_sqrt, b_a, b_b, na.rm = TRUE)
@@ -2333,6 +2352,8 @@ NULL
     group        = design$group,
     b_mode       = b_mode,
     family       = family,
+    wt           = .rGLMM_design_wt(design),
+    offset       = .rGLMM_design_offset(design),
     dispersion   = dispprior_list$dispersion,
     group_levels = group_levels,
     y            = design$y
@@ -2988,14 +3009,12 @@ rGLMM_reg_known_vcov <- function(
       call. = FALSE
     )
   }
+  ## Prior weights (binomial trials, Poisson / Gamma likelihood weights; read
+  ## as in glm()) and an offset enter every Block 1 likelihood and the
+  ## curvature behind the certificates.
+  .glmbayes_check_positive_weights(weights, "rGLMM_reg_known_vcov()")
   inp$offset <- offset
   inp$weights <- weights
-  ## The non-Gaussian sampler does not use prior weights or an offset yet.
-  .lmebayes_stop_if_nondefault_weights_offset(
-    weights = rep_len(as.numeric(if (is.null(weights)) 1 else weights), length(inp$y)),
-    offset  = rep_len(as.numeric(if (is.null(offset)) 0 else offset), length(inp$y)),
-    where   = "rGLMM_reg_known_vcov()"
-  )
 
   .rGLMM_reg_run(
     inp                = inp,
@@ -3011,4 +3030,24 @@ rGLMM_reg_known_vcov <- function(
     result_class       = "rGLMM_reg_known_vcov",
     cl                 = cl
   )
+}
+
+## Full-length prior weights / offset of a design (unit weights, zero offset
+## when absent). The length is the number of rows of D (a design may come
+## without y, e.g. in the bound helpers' tests).
+#' @noRd
+.rGLMM_design_n <- function(design) {
+  if (!is.null(design$D)) NROW(design$D) else length(design$y)
+}
+
+#' @noRd
+.rGLMM_design_wt <- function(design) {
+  rep_len(as.numeric(if (is.null(design$weights)) 1 else design$weights),
+          .rGLMM_design_n(design))
+}
+
+#' @noRd
+.rGLMM_design_offset <- function(design) {
+  rep_len(as.numeric(if (is.null(design$offset)) 0 else design$offset),
+          .rGLMM_design_n(design))
 }

@@ -98,9 +98,12 @@
 #' @param weight_type How prior weights are read: \code{"precision"}
 #'   (default; observation \eqn{i} has variance \eqn{\sigma^2 / w_i}, as in
 #'   \code{lmer()}) or \code{"frequency"} (observation \eqn{i} stands for
-#'   \eqn{w_i} identical observations, as in \code{glmmTMB()}). Only
-#'   \code{"precision"} is available for mixed models so far. Stored on the
-#'   returned design as \code{weight_type}; the samplers and
+#'   \eqn{w_i} identical observations, as in \code{glmmTMB()}). With
+#'   non-unit frequency weights the reference variance components (and, for
+#'   Gaussian and Gamma models, the dispersion) come from \code{glmmTMB}
+#'   with \code{weights = w}, which matches the replicated data. For
+#'   binomial and Poisson models both types give the same likelihood. Stored
+#'   on the returned design as \code{weight_type}; the samplers and
 #'   \code{\link{Prior_Setup_GLMM}()} read it from there.
 #' @param dispformula As in \code{glmmTMB}'s \code{dispformula} argument: a
 #'   one-sided formula selecting the measurement-dispersion structure:
@@ -291,11 +294,10 @@ model_setup <- function(
   }
   family <- .lmebayes_normalize_family(family)
   is_gaussian <- identical(family$family, "gaussian")
-  ## Frequency weights: Gaussian models only for now (the non-Gaussian
-  ## samplers do not use weights yet). Unit weights are the same under both.
-  .lmebayes_stop_frequency_non_gaussian(weight_type, family,
-                                        if (!missing(weights)) weights,
-                                        "model_setup()")
+  ## Frequency weights: for binomial and Poisson models the two conventions
+  ## give the same likelihood; for Gamma (fixed phi) the coefficient posterior
+  ## is the same too, and only the glmmTMB reference phi and the DIC constant
+  ## differ (handled with design$weight_type).
   user_control <- control
   if (is.null(control) && is_gaussian) {
     control <- lme4::lmerControl()
@@ -691,9 +693,6 @@ model_setup <- function(
                                                     offset_missing,
                                                     weights_missing, where) {
   .glmbayes_check_positive_weights(design$weights, where)
-  .lmebayes_stop_frequency_non_gaussian(
-    .lmebayes_design_weight_type(design), design$family, design$weights, where
-  )
   n <- length(design$y)
   full <- function(v, default) {
     if (is.null(v)) return(rep(default, n))
@@ -893,16 +892,26 @@ print.model_setup <- function(x, ...) {
   invisible(x)
 }
 
-#' Frequency weights are available for Gaussian mixed models only (the
-#' non-Gaussian samplers do not use prior weights yet). Unit weights are the
-#' same under both conventions and pass.
+
+#' Weights and offset for rglmerb() / rglmerb_point(): explicit arguments must
+#' agree with the design (checked first); non-Gaussian samplers use them on
+#' every route; Gaussian models keep lmerb()'s route-specific gate.
 #' @noRd
-.lmebayes_stop_frequency_non_gaussian <- function(weight_type, family, weights,
-                                                  where) {
-  if (!identical(weight_type, "frequency")) return(invisible(NULL))
-  fam <- if (is.null(family)) "gaussian" else family$family
-  if (identical(fam, "gaussian")) return(invisible(NULL))
-  if (is.null(weights) || all(as.numeric(weights) == 1)) return(invisible(NULL))
-  stop(where, ": weight_type = \"frequency\" is available for Gaussian mixed ",
-       "models only for now (family = ", fam, "()).", call. = FALSE)
+.lmebayes_gate_weights_offset_glmm <- function(design, offset, weights,
+                                               offset_missing, weights_missing,
+                                               family, disp_mode, where) {
+  .lmebayes_check_explicit_weights_offset(
+    design, offset, weights,
+    offset_missing  = offset_missing,
+    weights_missing = weights_missing,
+    where           = where
+  )
+  if (identical(family$family, "gaussian")) {
+    .lmebayes_gate_weights_offset_gaussian(
+      design,
+      route_ok = disp_mode %in% .lmebayes_weights_offset_gaussian_modes(),
+      where    = where
+    )
+  }
+  invisible(NULL)
 }

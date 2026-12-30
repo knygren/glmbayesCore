@@ -78,8 +78,11 @@
 #'   extraction and the reference fit so factor coding in \code{W} matches
 #'   \code{fixef}/\code{vcov}.
 #' @param weight_type How prior weights are read: \code{"precision"} (default,
-#'   as in \code{lmer()}; the only value available for mixed models so far).
-#'   Passed to \code{\link{model_setup}} and returned as \code{weight_type}.
+#'   as in \code{lmer()} and \code{glm()}) or \code{"frequency"} (each row
+#'   counts as \eqn{w_i} identical rows; with non-unit weights the priors are
+#'   calibrated from \code{glmmTMB} with \code{weights = w}, which matches the
+#'   replicated data). Passed to \code{\link{model_setup}} and returned as
+#'   \code{weight_type}.
 #' @param dispformula One-sided formula selecting the Block~1 measurement-
 #'   dispersion structure: \code{~1} (default, pooled) or \code{~<group_name>}
 #'   (matching the random-effects grouping factor exactly, requesting

@@ -86,9 +86,11 @@ happened after \code{icm_maxit} iterations.}
 \item{offset, weights}{Observation offset and prior weights (glmbayes-style
 formals: \code{offset = NULL}, \code{weights = 1}). Normalized to length
 \code{length(y)} and echoed on the return as \code{offset}/
-\code{offset2}/\code{prior.weights}. \strong{Not yet used} by the
-mixed-model sampling path (ICM / sweeps still assume unit weights and
-zero offset).}
+\code{offset2}/\code{prior.weights}. Prior weights are read as in
+\code{glm()} (binomial trials with a proportion response, Poisson
+likelihood weights, Gamma precision weights) and, with the offset, enter
+every Block 1 likelihood, the ICM start and the curvature behind the
+convergence certificates of \code{rGLMM_reg_known_vcov()}.}
 
 \item{family}{Likelihood family (length-\code{l2} recycling rules follow
 the group-level likelihood).}

@@ -614,6 +614,38 @@ weights multiply the log-likelihood), Poisson and binomial.
   message on a mismatch. No new arguments; hand-built priors carry nothing.
   `as.numeric()` drops the attribute, which only silences the message.
 
-Remaining: weights and offsets in non-Gaussian mixed models (and their
-frequency path), a precision version of the Gamma dGamma() sampler.
+### 11.10 Weights and offsets in non-Gaussian mixed models (29 Dec)
+
+Read as in glm(): binomial trials (proportion response), Poisson likelihood
+weights, Gamma precision weights (shape w_i / phi).
+
+- Gates removed in `rglmerb()`, `rglmerb_point()` (now
+  `.lmebayes_gate_weights_offset_glmm()`: explicit arguments must match the
+  design; Gaussian keeps lmerb()'s route gate), `rGLMM_reg_known_vcov()` and
+  lmebayes `glmerb()`.
+- `.rGLMM_reg_run_pipeline()` built its design without weights/offset, so
+  the Block 1 spec, the ICM and the certificates saw unit weights; the
+  design now carries them.
+- `two_block_mode_weights()` calls (rate at the mode, ridge sweep bound,
+  pilot upper rate) now pass `wt` and `offset`.
+- `.rGLMM_icm_offsets()`: logit/probit ceiling `0.25 Z'WZ` and TD constant
+  with w_j inside the sum (sums over trials). Core 30 updated.
+- Tests (exact invariances): binomial trials = Bernoulli rows (modes,
+  certified rate); Poisson integer weights = replicated rows; Poisson
+  offset c x_g = prior mean shifted by -c; Gamma weights w with phi = unit
+  weights with phi / w.
+
+Frequency path for non-Gaussian mixed models (same day): the stop
+(`.lmebayes_stop_frequency_non_gaussian()`) is removed. Binomial and Poisson
+likelihoods are identical under both types (glmmTMB weights unchanged).
+Gamma: the coefficient posterior at fixed phi and the curvature are the same
+(w_i / phi under both); `model_setup()`, `Prior_Setup_GLMM()` and `glmerb()`
+pass `weight_type` to the glmmTMB reference, so phi is the frequency-weight
+estimate (matches the replicated rows), and `.glmerb_dic()` wraps `f1` with
+the frequency term. Tests: Gamma priors vs replicated rows; Poisson priors
+identical under both types; Gamma DIC with the same draws vs the replicated
+design.
+
+Remaining: two-column cbind() binomial responses in model_setup(), a
+precision version of the Gamma dGamma() sampler.
 

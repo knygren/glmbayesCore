@@ -304,15 +304,6 @@ rglmerb <- function(
 ) {
   cl <- match.call()
 
-  ## The samplers do not use prior weights or an offset yet: stop rather
-  ## than ignore them (see .lmebayes_stop_if_nondefault_weights_offset()).
-  .lmebayes_gate_weights_offset(
-    design, offset, weights,
-    offset_missing  = missing(offset),
-    weights_missing = missing(weights),
-    where           = "rglmerb()"
-  )
-
   rwt <- .lmebayes_validate_rwt(rwt)
   mc_args <- .lmebayes_validate_mc_args(gradient, newton, mc_alpha,
                                         mc_target_pct)
@@ -386,6 +377,18 @@ rglmerb <- function(
   re_names <- prep$re_names
   block1_prior <- prep$block1_prior
   group_levels <- levels(design$group)
+
+  ## Prior weights and an offset: used by every non-Gaussian route (Block 1
+  ## likelihoods, ICM, curvature and certificates); Gaussian models keep
+  ## lmerb()'s route-specific gate.
+  .lmebayes_gate_weights_offset_glmm(
+    design, offset, weights,
+    offset_missing  = missing(offset),
+    weights_missing = missing(weights),
+    family          = family,
+    disp_mode       = disp_info$mode,
+    where           = "rglmerb()"
+  )
 
   if (isTRUE(prior$any_non_normal)) {
     stop(

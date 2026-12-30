@@ -73,15 +73,62 @@ test_that("rlmerb(frequency), pooled dGamma() sigma^2: same posterior as the rep
   expect_equal(unlist(f_f$popef.mode), unlist(f_r$popef.mode), tolerance = 1e-6)
 })
 
-test_that("frequency weights stay refused for non-Gaussian mixed models", {
-  dat <- lme4::cbpp
-  w <- rep(c(1, 2), length.out = nrow(dat))
-  expect_error(
-    suppressMessages(do.call(model_setup, list(cbind(incidence, size - incidence) ~ period +
-                                                 (1 | herd), data = dat, family = binomial(),
-                                               weights = w, weight_type = "frequency"))),
-    "Gaussian mixed models only", fixed = TRUE
-  )
+gamma_freq_setup <- function() {
+  set.seed(52)
+  J <- 10L
+  nj <- 6L
+  g <- factor(rep(seq_len(J), each = nj))
+  xg <- rep(stats::rnorm(J), each = nj)
+  mu <- exp(1 + 0.3 * xg + rep(stats::rnorm(J, 0, 0.3), each = nj))
+  dat <- data.frame(y = stats::rgamma(J * nj, shape = 4, rate = 4 / mu), xg = xg, g = g,
+                    w = sample(1:3, J * nj, replace = TRUE))
+  list(dat = dat, form = y ~ xg + (1 | g),
+       dr = dat[rep(seq_len(nrow(dat)), dat$w), ])
+}
+
+test_that("Gamma, frequency weights: reference phi and priors match the replicated rows", {
+  skip_on_cran()
+  skip_if_not_installed("glmmTMB")
+  s <- gamma_freq_setup()
+  fam <- Gamma(link = "log")
+  ps_f <- suppressWarnings(suppressMessages(do.call(Prior_Setup_GLMM, list(
+    s$form, data = s$dat, family = fam, weights = s$dat$w, weight_type = "frequency"))))
+  ps_r <- suppressWarnings(suppressMessages(Prior_Setup_GLMM(s$form, data = s$dr,
+                                                             family = fam)))
+  expect_equal(as.numeric(ps_f$group.dispersion), as.numeric(ps_r$group.dispersion),
+               tolerance = 1e-3)
+  for (k in names(ps_r$pop.prior_list)) {
+    expect_equal(unname(ps_f$pop.prior_list[[k]]$mu), unname(ps_r$pop.prior_list[[k]]$mu),
+                 tolerance = 1e-3)
+  }
+  ## precision weights give a different phi (shape w_i / phi)
+  ps_p <- suppressWarnings(suppressMessages(do.call(Prior_Setup_GLMM, list(
+    s$form, data = s$dat, family = fam, weights = s$dat$w))))
+  expect_false(isTRUE(all.equal(as.numeric(ps_p$group.dispersion),
+                                as.numeric(ps_f$group.dispersion), tolerance = 1e-3)))
+})
+
+test_that("Poisson: frequency and precision weights give the same priors", {
+  skip_on_cran()
+  skip_if_not_installed("glmmTMB")
+  set.seed(53)
+  J <- 10L
+  nj <- 6L
+  g <- factor(rep(seq_len(J), each = nj))
+  xg <- rep(stats::rnorm(J), each = nj)
+  dat <- data.frame(y = stats::rpois(J * nj, exp(0.5 + 0.4 * xg)), xg = xg, g = g,
+                    w = sample(1:3, J * nj, replace = TRUE))
+  form <- y ~ xg + (1 | g)
+  ps_f <- suppressWarnings(suppressMessages(do.call(Prior_Setup_GLMM, list(
+    form, data = dat, family = poisson(), weights = dat$w, weight_type = "frequency"))))
+  ps_p <- suppressWarnings(suppressMessages(do.call(Prior_Setup_GLMM, list(
+    form, data = dat, family = poisson(), weights = dat$w))))
+  for (k in names(ps_p$pop.prior_list)) {
+    expect_equal(unname(ps_f$pop.prior_list[[k]]$mu), unname(ps_p$pop.prior_list[[k]]$mu),
+                 tolerance = 1e-8)
+    expect_equal(unname(ps_f$pop.prior_list[[k]]$Sigma), unname(ps_p$pop.prior_list[[k]]$Sigma),
+                 tolerance = 1e-8)
+  }
 })
 
 test_that("a Prior_Setup_GLMM() dispersion records its weight type; rlmerb() says when it differs", {

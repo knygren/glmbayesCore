@@ -1,8 +1,9 @@
 ## Prior weights and an offset in the mixed-model samplers.
 ## Supported: Gaussian models with a fixed dispersion (exact and two-block
-## routes) or a pooled dGamma() dispersion (exact route). Gated (stop rather
-## than be ignored): every non-Gaussian model. Explicit weights/offset arguments must match the
-## design's. Priors come from Prior_Setup_GLMM() at its defaults.
+## routes) or a pooled dGamma() dispersion (exact route), and every
+## non-Gaussian model (test-weights-offset-glmm.R). Explicit weights/offset
+## arguments must match the design's. Priors come from Prior_Setup_GLMM() at
+## its defaults.
 
 gate_setup <- function() {
   dat  <- lme4::sleepstudy
@@ -321,12 +322,23 @@ test_that("lFormula() errors are reported, not masked as a grouping-factor error
   )
 })
 
-test_that("still gated: rglmerb() (non-Gaussian models)", {
+test_that("rglmerb(family = gaussian()) with weights follows rlmerb()", {
   s  <- gate_setup()
-  dw <- gate_design(s, weights = rep(2, s$n))
-  expect_error(rglmerb(n = 10, design = dw), "non-unit 'weights'")
-  do <- gate_design(s, offset = rep(1, s$n))
-  expect_error(rglmerb(n = 10, design = do, simulate = FALSE), "non-zero 'offset'")
+  set.seed(12)
+  w  <- sample(1:3, s$n, replace = TRUE)
+  dw <- gate_design(s, weights = w)
+  f_g <- run_quiet(rglmerb(n = 10, design = dw, family = gaussian(),
+                           pfamily_list = s$pf, dispprior_list = s$disp,
+                           simulate = FALSE, verbose = FALSE))
+  f_l <- run_quiet(rlmerb(n = 10, design = dw, pfamily_list = s$pf,
+                          dispprior_list = s$disp, simulate = FALSE,
+                          verbose = FALSE))
+  expect_equal(unlist(f_g$popef.mode), unlist(f_l$popef.mode), tolerance = 1e-8)
+  ## explicit arguments must still match the design
+  expect_error(run_quiet(rglmerb(n = 10, design = dw, family = gaussian(),
+                                 pfamily_list = s$pf, dispprior_list = s$disp,
+                                 weights = 2, simulate = FALSE)),
+               "must match the design")
 })
 
 test_that("explicit weights or offset arguments must match the design", {

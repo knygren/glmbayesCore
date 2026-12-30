@@ -145,9 +145,12 @@ independent arguments that must be kept consistent by the caller.}
 \item{weight_type}{How prior weights are read: \code{"precision"}
 (default; observation \eqn{i} has variance \eqn{\sigma^2 / w_i}, as in
 \code{lmer()}) or \code{"frequency"} (observation \eqn{i} stands for
-\eqn{w_i} identical observations, as in \code{glmmTMB()}). Only
-\code{"precision"} is available for mixed models so far. Stored on the
-returned design as \code{weight_type}; the samplers and
+\eqn{w_i} identical observations, as in \code{glmmTMB()}). With
+non-unit frequency weights the reference variance components (and, for
+Gaussian and Gamma models, the dispersion) come from \code{glmmTMB}
+with \code{weights = w}, which matches the replicated data. For
+binomial and Poisson models both types give the same likelihood. Stored
+on the returned design as \code{weight_type}; the samplers and
 \code{\link{Prior_Setup_GLMM}()} read it from there.}
 
 \item{...}{Ignored.}

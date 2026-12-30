@@ -137,7 +137,11 @@ It returns:
 
 `two_block_mode_weights()` evaluates the observed-information weights of
 each group at $\hat\beta_i$, giving $C_i^Q=-\nabla^2\ell_i(\hat\beta_i)$
-(option `glmbayesCore.mode_weights`, default `"observed"`).
+(option `glmbayesCore.mode_weights`, default `"observed"`). The prior
+weights and the offset of the design enter here as in the Block 1
+likelihoods: $\eta_j$ includes the offset, and each observation's curvature
+is multiplied by its weight (binomial trials, Poisson likelihood weights,
+Gamma precision weights over $\phi$).
 `.rGLMM_rate_at_mode()` then calls `two_block_rate_from_pfamily_list()`
 twice:
 
@@ -192,12 +196,16 @@ the weight used.
    - every family: $b_i=\sqrt q$ (Proposition F.2);
    - binomial logit and probit, which satisfy UB and TD: also
      $\theta_i\sqrt{q\,c_i/c_{i,\min}}$ (Proposition F.3(a), see below) from the ridge ceiling
-     $(1-\omega)\bar w\,Z_i^\top Z_i+\omega C_i^Q+\Psi_i^{-1}$ with
+     $(1-\omega)\bar w\,Z_i^\top W_i Z_i+\omega C_i^Q+\Psi_i^{-1}$ with
      $\bar w=\tfrac14$ (logit) or $1$ (probit), and $L_iq/2$
-     (Proposition F.3(b)) with $L_i=(1-\omega)\bar t\sum_j\|z_j\|^2_{(K_i^{\mathrm{lo}})^{-1}}\|z_j\|_{(C_i^Q+\Psi_i^{-1})^{-1}}$,
+     (Proposition F.3(b)) with $L_i=(1-\omega)\bar t\sum_j w_j\|z_j\|^2_{(K_i^{\mathrm{lo}})^{-1}}\|z_j\|_{(C_i^Q+\Psi_i^{-1})^{-1}}$,
      where $\bar t$ is the per-trial third-derivative constant
      (`.rGLMM_td_constant()`: $1/(6\sqrt3)$ for logit, found numerically
-     for probit).
+     for probit), $w_j$ the prior weight of observation $j$ (the number of
+     trials for a proportion response) and $W_i$ the diagonal matrix of
+     group $i$'s weights. Both constants are sums over trials, so with unit
+     weights they reduce to $\bar w Z_i^\top Z_i$ and
+     $\bar t\sum_j(\cdot)$.
 
    For the curvature-ratio bound, Proposition F.3(a) bounds the offset in
    the norm of $\bar M=\tfrac12(K_i^{\mathrm{lo}}+K_i^{\mathrm{hi}})$ by
