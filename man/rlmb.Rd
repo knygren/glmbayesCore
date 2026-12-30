@@ -50,13 +50,15 @@ should be a pfamily function (see \code{\link{pfamily}} for details of pfamily f
 
 \item{progbar}{Logical. Whether to display a progress base during simulation.}
 
-\item{weight_type}{How prior weights are read for the dispersion of
-Gaussian models with a \code{dNormal_Gamma()} or
-\code{dIndependent_Normal_Gamma()} prior: \code{"precision"} (default;
-observation \eqn{i} has variance \eqn{\sigma^2/w_i}, as in \code{lm()})
-or \code{"frequency"} (observation \eqn{i} counts as \eqn{w_i}
-observations). Other priors and families do not depend on it. Returned as
-\code{weight_type}.}
+\item{weight_type}{How prior weights are read: \code{"precision"}
+(default; observation \eqn{i} has variance \eqn{\sigma^2/w_i}, as in
+\code{lm()}) or \code{"frequency"} (observation \eqn{i} counts as
+\eqn{w_i} identical observations). It sets the dispersion's posterior
+when the dispersion is sampled (\code{dNormal_Gamma()},
+\code{dIndependent_Normal_Gamma()}, \code{dGamma()}) and the
+log-likelihood behind DIC, \code{logLik()} and \code{summary()}. Build
+the prior with \code{Prior_Setup(..., weight_type = )} using the same
+value. Returned as \code{weight_type}.}
 
 \item{digits}{the number of significant digits to use when printing.}
 

@@ -77,7 +77,8 @@ v\log \mu_i
 \frac{v}{\mu_i} y_i.
 \]
 
-With weights \(w_i\), the total log‑likelihood is
+With weights \(w_i\) read as frequency weights (observation \(i\) counts
+\(w_i\) times, `weight_type = "frequency"`), the total log‑likelihood is
 
 \[
 \ell(v)
@@ -96,6 +97,13 @@ v\log \mu_i
 \frac{v}{\mu_i} y_i
 \right].
 \]
+
+This sampler is built for that form. Under precision weights (the package
+default since glmbayesCore 0.7.0, as in `glm()`), observation \(i\) has shape
+\(w_i v\), and the terms \(w_i \log\Gamma(v)\) become \(\log\Gamma(w_i v)\),
+which the bounds below do not cover. `rGamma_reg()` therefore stops for
+non-unit precision weights and asks for `weight_type = "frequency"`; with unit
+weights the two conventions coincide.
 
 ## 1.3 Prior
 

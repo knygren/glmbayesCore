@@ -18,7 +18,8 @@ multi_rlmb(
   use_parallel = TRUE,
   use_opencl = FALSE,
   verbose = FALSE,
-  progbar = FALSE
+  progbar = FALSE,
+  weight_type = "precision"
 )
 
 multi_rNormalGamma_reg(
@@ -34,7 +35,8 @@ multi_rNormalGamma_reg(
   use_parallel = TRUE,
   use_opencl = FALSE,
   verbose = FALSE,
-  progbar = TRUE
+  progbar = TRUE,
+  weight_type = "precision"
 )
 
 multi_rindepNormalGamma_reg(
@@ -50,7 +52,8 @@ multi_rindepNormalGamma_reg(
   use_parallel = TRUE,
   use_opencl = FALSE,
   verbose = FALSE,
-  progbar = TRUE
+  progbar = TRUE,
+  weight_type = "precision"
 )
 }
 \arguments{
@@ -78,6 +81,16 @@ multi_rindepNormalGamma_reg(
 \item{verbose}{Logical. Whether to print progress messages.}
 
 \item{progbar}{Logical. Whether to display a progress base during simulation.}
+
+\item{weight_type}{How prior weights are read: \code{"precision"}
+(default; observation \eqn{i} has variance \eqn{\sigma^2/w_i}, as in
+\code{lm()}) or \code{"frequency"} (observation \eqn{i} counts as
+\eqn{w_i} identical observations). It sets the dispersion's posterior
+when the dispersion is sampled (\code{dNormal_Gamma()},
+\code{dIndependent_Normal_Gamma()}, \code{dGamma()}) and the
+log-likelihood behind DIC, \code{logLik()} and \code{summary()}. Build
+the prior with \code{Prior_Setup(..., weight_type = )} using the same
+value. Returned as \code{weight_type}.}
 
 \item{prior_list}{List of length \code{ncol(y)} of per-column prior lists.}
 

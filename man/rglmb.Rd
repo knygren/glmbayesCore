@@ -50,13 +50,18 @@ envelopes.}
 
 \item{verbose}{Logical. Whether to print progress messages.}
 
-\item{weight_type}{How prior weights are read for the dispersion of
-Gaussian models with a \code{dNormal_Gamma()} or
-\code{dIndependent_Normal_Gamma()} prior: \code{"precision"} (default;
-observation \eqn{i} has variance \eqn{\sigma^2/w_i}, as in \code{lm()})
-or \code{"frequency"} (observation \eqn{i} counts as \eqn{w_i}
-observations). Other priors and families do not depend on it. Returned as
-\code{weight_type}.}
+\item{weight_type}{How prior weights are read for Gaussian and Gamma
+(log link) models: \code{"precision"} (default; observation \eqn{i} has
+variance \eqn{\phi/w_i}, or Gamma shape \eqn{w_i/\phi}, as in
+\code{lm()} and \code{glm()}) or \code{"frequency"} (observation \eqn{i}
+counts as \eqn{w_i} identical observations). It sets the dispersion's
+posterior when the dispersion is sampled (\code{dNormal_Gamma()},
+\code{dIndependent_Normal_Gamma()}, \code{dGamma()}) and the
+log-likelihood behind DIC, \code{logLik()} and \code{summary()}. With a
+\code{dGamma()} prior and \code{family = Gamma()}, non-unit weights need
+\code{"frequency"} for now. Build the prior with
+\code{Prior_Setup(..., weight_type = )} using the same value. Poisson and
+binomial models do not depend on it. Returned as \code{weight_type}.}
 
 \item{digits}{the number of significant digits to use when printing.}
 

@@ -62,7 +62,9 @@ distribution once the other is held fixed:
   b_0 + \frac{\mathrm{RSS}(\beta)}{2}\Bigr),
   \]
   where \(\mathrm{RSS}(\beta)\) is the weighted residual sum of squares and
-  \(n_w\) is the sum of the observation weights.
+  \(n_w\) is the number of observations the data contribute: \(n\) under
+  precision weights (the default) and \(\sum_i w_i\) under frequency weights
+  (Section 1).
 
 Alternating between these two draws is a Gibbs sampler. It is easy to
 implement, but its draws are dependent, and its output is only approximately
@@ -163,9 +165,18 @@ y_i \mid \beta, \tau \;\sim\; N\!\left(x_i^\top\beta + o_i,\; \frac{1}{\tau w_i}
 \]
 
 with \(\beta\) and \(\tau\) independent a priori, shape \(a_0 > 0\) and rate
-\(b_0 > 0\). As in the legacy Core 05 vignette, the data contribute \(n_w/2\) to the precision
-shape, where \(n_w = \sum_i w_i\); with unit weights \(n_w = n\). The
-precision may be truncated to a window (Section 4).
+\(b_0 > 0\). The data contribute \(n_w/2\) to the precision shape. Which
+count \(n_w\) is depends on how the weights are read (`weight_type`):
+
+- **precision weights** (the default, as in `lm()`): \(y_i \sim N(\cdot,
+  1/(\tau w_i))\), so \(n_w = n\), the number of observations;
+- **frequency weights**: observation \(i\) stands for \(w_i\) identical
+  observations, so \(n_w = \sum_i w_i\) (as in the legacy Core 05 vignette).
+
+Both give the same weighted residual sum of squares, and with unit weights both
+give \(n_w = n\). Nothing below depends on which count is used, except
+through Assumption A (Section 3.1). The precision may be truncated to a window
+(Section 4).
 
 | Symbol | Definition | Meaning |
 |---|---|---|
@@ -572,14 +583,15 @@ The proof is in Appendix B. Item 4 is why the conflict term is not bounded by
 tangent lines in \(\psi\); item 3 is the property every bound on it uses.
 
 **Assumption A.** \(a_0 + (n_w - r)/2 > 0\). A simple sufficient condition is
-\(n_w \ge r\): the weights sum to at least the number of identified
-coefficient directions.
+\(n_w \ge r\): at least as many observations (under frequency weights, a
+weight total at least as large) as identified coefficient directions.
 
 By Lemma 2(1), Assumption A makes every slope \(V'(\psi)\) positive, and these
 slopes are the shapes of the proposal pieces. It holds automatically with unit
-weights, because \(r = \mathrm{rank}(X) \le n = n_w\), including when there are
-more coefficients than observations. It can fail only when the weights sum to
-less than \(\mathrm{rank}(X)\) and \(a_0\) is small. It is a condition on the
+weights and with precision weights, because \(r = \mathrm{rank}(X) \le n =
+n_w\), including when there are more coefficients than observations. It can
+fail only under frequency weights that sum to less than \(\mathrm{rank}(X)\),
+with \(a_0\) small. It is a condition on the
 sampler, not on the model: the marginal is proper whenever \(a_0 > 0\) and
 \(b_0 > 0\) (Section 2.2). `.ing_phi1d_prepare()` checks it and stops with an
 explanatory error if it fails.
@@ -1437,15 +1449,16 @@ of the two bounded parts of the likelihood.
   separate condition: it requires \(n_w > p\), because its calibration of the
   prior dispersion divides by \(n_w - p\). With fewer observations than
   coefficients the prior has to be supplied directly. The sampler still
-  applies, since Assumption A holds with unit weights. In that case the
+  applies, since Assumption A holds with unit or precision weights. In that case the
   least-squares fit is exact, so \(R_0 = 0\) and \(c = b_0\): the posterior for
   small dispersions is driven by the prior on \(\tau\), and a truncation window
   bounding the dispersion away from 0 (Section 4) is a natural safeguard.
-- **Weights.** The precision shape uses \(n_w = \sum_i w_i\), as in the legacy Core 05 vignette.
-  For a model in which \(w_i\) are precision weights,
-  \(y_i \sim N(\cdot, 1/(\tau w_i))\), the likelihood contributes
-  \(\tau^{n/2}\) with \(n\) the number of observations with positive weight;
-  the two conventions agree for unit weights.
+- **Weights.** The precision shape uses \(n_w = n\) under precision weights
+  (`weight_type = "precision"`, the default since glmbayesCore 0.7.0) and
+  \(n_w = \sum_i w_i\) under frequency weights (`weight_type = "frequency"`,
+  the earlier default and the legacy Core 05 convention). The two agree for
+  unit weights. Weights must be positive; to leave observations out, use
+  `subset`.
 - **Scope.** The construction needs \(\beta \mid \tau\) to be exactly normal.
   It does not extend to Gamma regression or other dispersion families, where
   the Core 04 envelopes and the legacy Core 05 envelopes remain the methods of choice.

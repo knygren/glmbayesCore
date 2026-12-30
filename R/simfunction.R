@@ -26,12 +26,18 @@
 #' @param digits Number of significant digits to use for printed output.
 #' @param progbar Logical. Whether to display a progress base during simulation.
 #' @param weight_type How prior weights are read for the dispersion
-#'   (\code{rNormalGamma_reg()} and \code{rindepNormalGamma_reg()} only):
+#'   (\code{rNormalGamma_reg()}, \code{rindepNormalGamma_reg()},
+#'   \code{rGamma_reg()} and \code{rGamma_Conjugate_reg()}):
 #'   \code{"precision"} (default; observation \eqn{i} has variance
 #'   \eqn{\sigma^2/w_i}, as in \code{lm()}; the dispersion's shape gains
 #'   \eqn{n/2}) or \code{"frequency"} (observation \eqn{i} counts as
-#'   \eqn{w_i} observations; the shape gains \eqn{\sum_i w_i/2}). The coefficients given the dispersion are the same under
-#'   both. With unit weights the two coincide.
+#'   \eqn{w_i} observations; the shape gains \eqn{\sum_i w_i/2}). The
+#'   coefficients given the dispersion are the same under both. With unit
+#'   weights the two coincide. For \code{family = Gamma()} the
+#'   \code{dGamma()} dispersion sampler (\code{rGamma_reg()}) supports
+#'   frequency weights only for now, so non-unit weights there need
+#'   \code{"frequency"}. Build the prior with
+#'   \code{Prior_Setup(..., weight_type = )} using the same value.
 #' @param \ldots Additional arguments passed to or from other methods.
 #'
 #' @return
@@ -301,7 +307,8 @@ print.simfunction <- function(x, ...) {
 #' @example inst/examples/Ex_rGamma_reg.R
 #' @usage rGamma_reg(n, y, x, prior_list, offset = NULL, weights = 1, family = gaussian(),
 #'            Gridtype = 2,n_envopt = NULL,
-#'             use_parallel = TRUE, use_opencl = FALSE, verbose = FALSE,progbar=FALSE)
+#'             use_parallel = TRUE, use_opencl = FALSE, verbose = FALSE,progbar=FALSE,
+#'            weight_type = "precision")
 #' @export 
 #' @rdname simfuncs
 #' @order 5
@@ -321,9 +328,11 @@ rGamma_reg <- function(
     n_envopt = NULL,
     use_parallel = TRUE,
     use_opencl = FALSE,
-    verbose = FALSE, progbar = FALSE
+    verbose = FALSE, progbar = FALSE,
+    weight_type = "precision"
 ) {
   call <- match.call()
+  weight_type <- .glmbayes_check_weight_type(weight_type, "rGamma_reg()")
   
   ## Argument renaming and prior
   wt    <- weights
@@ -423,8 +432,12 @@ rGamma_reg <- function(
   if (family$family == "gaussian") {
     
     
+    ## The C++ sampler adds sum(w)/2 to the shape (frequency weights); under
+    ## precision weights the data contribute n/2, so the shape passed is
+    ## adjusted by (n_eff - sum(w))/2, as in rNormalGamma_reg().
+    shape_cpp <- shape + (.glmbayes_n_eff(wt, n1, weight_type) - sum(wt)) / 2
     sim<-  .rGammaGaussian_cpp(
-      n, y, x, b, wt, alpha, shape, rate,
+      n, y, x, b, wt, alpha, shape_cpp, rate,
       disp_lower, disp_upper, verbose = verbose
     )
     
@@ -444,6 +457,7 @@ rGamma_reg <- function(
   if (family$family == "Gamma") {
     
     # Call C++ sampler — do NOT hide errors
+    .rGamma_reg_check_gamma_weights(wt, weight_type)
     sim <- .rGammaGamma_cpp(
       n, y, x, b, wt, alpha, shape, rate,
       max_disp_perc, disp_lower, disp_upper,
@@ -566,7 +580,8 @@ print.rGamma_reg<-function (x, digits = max(3, getOption("digits") - 3), ...)
 #' @family simfuncs
 #' @usage rGamma_Conjugate_reg(n, y, x, prior_list, offset = NULL, weights = 1, family = gaussian(),
 #'            Gridtype = 2,n_envopt = NULL,
-#'             use_parallel = TRUE, use_opencl = FALSE, verbose = FALSE,progbar=FALSE)
+#'             use_parallel = TRUE, use_opencl = FALSE, verbose = FALSE,progbar=FALSE,
+#'            weight_type = "precision")
 #' @export
 #' @rdname simfuncs
 #' @order 10
@@ -582,9 +597,11 @@ rGamma_Conjugate_reg <- function(
     n_envopt = NULL,
     use_parallel = TRUE,
     use_opencl = FALSE,
-    verbose = FALSE, progbar = FALSE
+    verbose = FALSE, progbar = FALSE,
+    weight_type = "precision"
 ) {
   call <- match.call()
+  weight_type <- .glmbayes_check_weight_type(weight_type, "rGamma_Conjugate_reg()")
 
   ## rGamma_Conjugate_reg: scaffold for IID conjugate sampling (intercept-only safeguards below).
 
@@ -719,8 +736,12 @@ rGamma_Conjugate_reg <- function(
   if (family$family == "gaussian") {
 
 
+    ## The C++ sampler adds sum(w)/2 to the shape (frequency weights); under
+    ## precision weights the data contribute n/2, so the shape passed is
+    ## adjusted by (n_eff - sum(w))/2, as in rNormalGamma_reg().
+    shape_cpp <- shape + (.glmbayes_n_eff(wt, n1, weight_type) - sum(wt)) / 2
     sim<-  .rGammaGaussian_cpp(
-      n, y, x, b, wt, alpha, shape, rate,
+      n, y, x, b, wt, alpha, shape_cpp, rate,
       disp_lower, disp_upper, verbose = verbose
     )
     
@@ -740,6 +761,7 @@ rGamma_Conjugate_reg <- function(
   ## ----------------------
   if (family$family == "Gamma" && family$link == "log") {
     
+    .rGamma_reg_check_gamma_weights(wt, weight_type)
     sim <- .rGammaGamma_cpp(
       n, y, x, b, wt, alpha, shape, rate,
       max_disp_perc, disp_lower, disp_upper,
@@ -1970,3 +1992,22 @@ logdiffexp <- function(a, b) {
 # .rindep_norm_gamma_reg_std_cpp -->rIndepNormalGammaReg_std_cpp
 # .rindep_norm_gamma_reg_std_parallel_cpp --> rIndepNormalGammaReg_std_parallel_cpp
 # .rnnorm_reg_cpp --> .rNormalGLM_cpp
+
+## Gamma (log link) dispersion given beta: the C++ envelope (Core 04) is built
+## for frequency weights (the log-likelihood is sum_i w_i log f(y_i; 1/phi)).
+## Precision weights (shape w_i / phi, as in glm()) need a different bound, so
+## until that exists non-unit precision weights are refused; unit weights are
+## the same under both conventions.
+.rGamma_reg_check_gamma_weights <- function(wt, weight_type) {
+  if (identical(weight_type, "precision") && any(as.numeric(wt) != 1)) {
+    stop(
+      "The dGamma() dispersion sampler for family = Gamma() supports frequency ",
+      "weights only for now (each observation counted w_i times). With non-unit ",
+      "weights, pass weight_type = \"frequency\" (and build the prior with ",
+      "Prior_Setup(..., weight_type = \"frequency\")), or use a dNormal() prior ",
+      "with a fixed dispersion.",
+      call. = FALSE
+    )
+  }
+  invisible(TRUE)
+}

@@ -63,7 +63,8 @@ multi_rlmb <- function(n = 1,
                        use_parallel = TRUE,
                        use_opencl = FALSE,
                        verbose = FALSE,
-                       progbar = FALSE) {
+                       progbar = FALSE,
+                       weight_type = "precision") {
   call <- match.call()
   inp <- .mrglmb_check_inputs(y, x, pfamily_list, spec_name = "pfamily_list")
   pfamily_lists <- .mrglmb_normalize_pfamily_lists(
@@ -85,7 +86,8 @@ multi_rlmb <- function(n = 1,
       use_parallel = use_parallel,
       use_opencl = use_opencl,
       verbose = verbose,
-      progbar = progbar && (j == 1L)
+      progbar = progbar && (j == 1L),
+      weight_type = weight_type
     )
   }
 
@@ -120,7 +122,8 @@ multi_rNormalGamma_reg <- function(n,
                                    use_parallel = TRUE,
                                    use_opencl = FALSE,
                                    verbose = FALSE,
-                                   progbar = TRUE) {
+                                   progbar = TRUE,
+                                   weight_type = "precision") {
   call <- match.call()
   inp <- .mrglmb_check_inputs(y, x, prior_list)
   prior_lists <- .mrglmb_normalize_prior_lists(
@@ -143,7 +146,8 @@ multi_rNormalGamma_reg <- function(n,
       use_parallel = use_parallel,
       use_opencl = use_opencl,
       verbose = verbose,
-      progbar = progbar && (j == 1L)
+      progbar = progbar && (j == 1L),
+      weight_type = weight_type
     )
   }
 
@@ -177,7 +181,8 @@ multi_rindepNormalGamma_reg <- function(n,
                                         use_parallel = TRUE,
                                         use_opencl = FALSE,
                                         verbose = FALSE,
-                                        progbar = TRUE) {
+                                        progbar = TRUE,
+                                        weight_type = "precision") {
   call <- match.call()
   inp <- .mrglmb_check_inputs(y, x, prior_list)
   prior_lists <- .mrglmb_normalize_prior_lists(
@@ -200,7 +205,8 @@ multi_rindepNormalGamma_reg <- function(n,
       use_parallel = use_parallel,
       use_opencl = use_opencl,
       verbose = verbose,
-      progbar = progbar && (j == 1L)
+      progbar = progbar && (j == 1L),
+      weight_type = weight_type
     )
   }
 

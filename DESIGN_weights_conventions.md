@@ -561,6 +561,37 @@ All in `.lmebayes_fit_glmmtmb_reference()` (one helper used by
 - lmebayes: `lmerb()` and `glmerb()` gain `weight_type = "precision"`, passed
   to `model_setup()` (which refuses `"frequency"` until step 4).
 
-Remaining: step 4 (frequency path for mixed models), step 6 (frequency
-versions of the metrics), the provenance message (prior type vs fit type).
+### 11.8 Step 6 and loose ends (29 Dec)
+
+- **Frequency metrics.** For Gaussian (identity) and Gamma (log), the
+  frequency log-likelihood is the precision one plus a term in (w, phi, y)
+  only (formulas in `R/weights_frequency_metrics.R`, checked against
+  replicated rows). `rglmb()` / `rlmb()` wrap `famfunc$f1` with it under
+  `weight_type = "frequency"`, so DIC, `logLik()` and `summary()` (and
+  glmb/lmb, which take `famfunc` from the fit) follow. The deviance `f4` is
+  unchanged (the term cancels against the saturated model); pD is unchanged
+  with a fixed dispersion.
+- **glmbayes.** `simulate()` uses unit weights for the Gaussian / Gamma draw
+  under frequency weights; `nobs.glmb()` returns sum(w) under frequency
+  (residual df in `anova()`).
+- **dGamma() samplers (missed in 1d).** `rGamma_reg()` and
+  `rGamma_Conjugate_reg()` take `weight_type`. Gaussian: shape adjusted by
+  (n_eff - sum(w))/2 before the C++ call (exact). Gamma (log): the Core 04
+  envelope is frequency-only (`w_i lgamma(v)` versus `lgamma(w_i v)` under
+  precision), so non-unit precision weights stop with a message asking for
+  `"frequency"`. A precision version needs a new bound (later). glmbayes
+  Chapter 15 uses `"frequency"` for its carinsca dGamma example.
+- **Multi-response.** `multi_rlmb()`, `multi_rNormalGamma_reg()`,
+  `multi_rindepNormalGamma_reg()` pass `weight_type`; `multi_prior_setup()`
+  passes it through `...`.
+- **Vignettes.** Core 05 defines n_w as n (precision) or sum(w)
+  (frequency) and states Assumption A for both.
+
+Unchanged and left as is: Pearson residuals (sqrt(w) r / sigma, the
+precision form), the Gamma identity-link sampler with a known shape (its
+weights multiply the log-likelihood), Poisson and binomial.
+
+Remaining: step 4 (frequency path for mixed models; non-Gaussian mixed
+weights and offsets), a precision version of the Gamma dGamma() sampler,
+the provenance message (prior type vs fit type).
 

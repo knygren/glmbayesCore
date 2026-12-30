@@ -1,13 +1,29 @@
 # glmbayesCore 0.7.0 (development version)
 
 * **Single-level models now default to precision weights** (`weight_type =
-  "precision"`, as in `lm()`), in `rglmb()`, `rlmb()`, `Prior_Setup()`,
-  `rNormalGamma_reg()` and `rindepNormalGamma_reg()` (mixed models already
-  did). This changes weighted Gaussian fits with a sampled sigma^2 (its shape
-  gains n/2 instead of sum(w)/2) and `Prior_Setup()`'s n_effective and
-  dispersion estimate for weighted Gaussian and Gamma models; unweighted fits
-  are unchanged. Use `weight_type = "frequency"` for the previous behaviour
-  (also required for the old envelope sampler).
+  "precision"`, as in `lm()` and `glm()`), in `rglmb()`, `rlmb()`,
+  `Prior_Setup()`, `rNormalGamma_reg()`, `rindepNormalGamma_reg()`,
+  `rGamma_reg()`, `rGamma_Conjugate_reg()` and the `multi_*` functions (mixed
+  models already did). Unweighted fits are unchanged. What changes with
+  non-unit weights:
+  - Gaussian fits with a sampled sigma^2: its shape gains n/2 instead of
+    sum(w)/2, so sigma^2 is on `lm(weights)`'s scale.
+  - `Prior_Setup()`: n_effective is n, which changes the Gaussian dispersion
+    estimate and, for Gaussian and Gamma models, the shape and rate of the
+    dispersion prior. For Gamma models with large weights (such as claim
+    counts) this prior is now much weaker: it carries the information of the
+    n rows, not of sum(w) observations.
+  - The `dGamma()` dispersion sampler for `family = Gamma()` supports
+    frequency weights only for now, so with non-unit weights it stops and
+    asks for `weight_type = "frequency"`.
+  Use `weight_type = "frequency"` (in both `Prior_Setup()` and the fitting
+  function) for the previous behaviour; the old envelope sampler requires it
+  for non-unit weights.
+* With `weight_type = "frequency"`, the log-likelihood behind DIC, `logLik()`
+  and `summary()` now counts each observation w_i times for Gaussian and Gamma
+  (log link) models, so it equals the log-likelihood of the data with each row
+  repeated w_i times. Before, these used precision weights whatever the
+  sampler did. The deviance is unchanged.
 * glmmTMB reference fits (`model_setup()`, `Prior_Setup_GLMM()`, lmebayes)
   now use precision weights, as the mixed-model samplers do; glmmTMB's own
   `weights` are frequency weights. Gaussian (per-group dispersion): the

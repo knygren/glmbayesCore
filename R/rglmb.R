@@ -12,13 +12,18 @@
 #' @param family a description of the error distribution and link function to be used in the model.
 #' @param offset this can be used to specify an a priori known component to be included in the linear predictor.
 #' @param weights an optional vector of prior weights to be used in the fitting process.
-#' @param weight_type How prior weights are read for the dispersion of
-#'   Gaussian models with a \code{dNormal_Gamma()} or
-#'   \code{dIndependent_Normal_Gamma()} prior: \code{"precision"} (default;
-#'   observation \eqn{i} has variance \eqn{\sigma^2/w_i}, as in \code{lm()})
-#'   or \code{"frequency"} (observation \eqn{i} counts as \eqn{w_i}
-#'   observations). Other priors and families do not depend on it. Returned as
-#'   \code{weight_type}.
+#' @param weight_type How prior weights are read for Gaussian and Gamma
+#'   (log link) models: \code{"precision"} (default; observation \eqn{i} has
+#'   variance \eqn{\phi/w_i}, or Gamma shape \eqn{w_i/\phi}, as in
+#'   \code{lm()} and \code{glm()}) or \code{"frequency"} (observation \eqn{i}
+#'   counts as \eqn{w_i} identical observations). It sets the dispersion's
+#'   posterior when the dispersion is sampled (\code{dNormal_Gamma()},
+#'   \code{dIndependent_Normal_Gamma()}, \code{dGamma()}) and the
+#'   log-likelihood behind DIC, \code{logLik()} and \code{summary()}. With a
+#'   \code{dGamma()} prior and \code{family = Gamma()}, non-unit weights need
+#'   \code{"frequency"} for now. Build the prior with
+#'   \code{Prior_Setup(..., weight_type = )} using the same value. Poisson and
+#'   binomial models do not depend on it. Returned as \code{weight_type}.
 #' @param Gridtype an optional argument specifying the method used to determine tangent points for the envelope.
 #' @param n_envopt Effective sample size passed to EnvelopeOpt for grid
 #'   construction. Defaults to match `n`. Larger values encourage tighter
@@ -267,6 +272,13 @@ rglmb<-function(n=1,y,x,family=gaussian(),pfamily,offset=NULL,
   }
   outlist <- do.call(simfun, sim_args)
   outlist$weight_type <- weight_type
+  ## Under frequency weights, the log-likelihood used by DIC, logLik() and
+  ## summary() counts each observation w_i times (Gaussian and Gamma).
+  outlist$famfunc <- .glmbayes_famfunc_for_weight_type(
+    outlist$famfunc, family,
+    if (!is.null(outlist$prior.weights)) outlist$prior.weights else weights,
+    weight_type
+  )
 
   if (pfamily$pfamily == "dIndependent_Normal_Gamma") {
     if (!is.null(outlist$sim_bounds)) {

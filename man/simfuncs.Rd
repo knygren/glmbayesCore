@@ -31,7 +31,8 @@ rindepNormalGamma_reg(n, y, x, prior_list, offset = NULL, weights = 1,
 
 rGamma_reg(n, y, x, prior_list, offset = NULL, weights = 1, family = gaussian(),
            Gridtype = 2,n_envopt = NULL,
-            use_parallel = TRUE, use_opencl = FALSE, verbose = FALSE,progbar=FALSE)
+            use_parallel = TRUE, use_opencl = FALSE, verbose = FALSE,progbar=FALSE,
+           weight_type = "precision")
 
 \method{print}{rGamma_reg}(x, digits = max(3, getOption("digits") - 3), ...)
 
@@ -39,7 +40,8 @@ rGamma_reg(n, y, x, prior_list, offset = NULL, weights = 1, family = gaussian(),
 
 rGamma_Conjugate_reg(n, y, x, prior_list, offset = NULL, weights = 1, family = gaussian(),
            Gridtype = 2,n_envopt = NULL,
-            use_parallel = TRUE, use_opencl = FALSE, verbose = FALSE,progbar=FALSE)
+            use_parallel = TRUE, use_opencl = FALSE, verbose = FALSE,progbar=FALSE,
+           weight_type = "precision")
 
 rBeta_reg(n, y, x, prior_list, offset = NULL, weights = 1,
                 family = gaussian(), Gridtype = 2, n_envopt = NULL,
@@ -79,12 +81,18 @@ envelopes.}
 \item{progbar}{Logical. Whether to display a progress base during simulation.}
 
 \item{weight_type}{How prior weights are read for the dispersion
-(\code{rNormalGamma_reg()} and \code{rindepNormalGamma_reg()} only):
+(\code{rNormalGamma_reg()}, \code{rindepNormalGamma_reg()},
+\code{rGamma_reg()} and \code{rGamma_Conjugate_reg()}):
 \code{"precision"} (default; observation \eqn{i} has variance
 \eqn{\sigma^2/w_i}, as in \code{lm()}; the dispersion's shape gains
 \eqn{n/2}) or \code{"frequency"} (observation \eqn{i} counts as
-\eqn{w_i} observations; the shape gains \eqn{\sum_i w_i/2}). The coefficients given the dispersion are the same under
-both. With unit weights the two coincide.}
+\eqn{w_i} observations; the shape gains \eqn{\sum_i w_i/2}). The
+coefficients given the dispersion are the same under both. With unit
+weights the two coincide. For \code{family = Gamma()} the
+\code{dGamma()} dispersion sampler (\code{rGamma_reg()}) supports
+frequency weights only for now, so non-unit weights there need
+\code{"frequency"}. Build the prior with
+\code{Prior_Setup(..., weight_type = )} using the same value.}
 
 \item{digits}{Number of significant digits to use for printed output.}
 

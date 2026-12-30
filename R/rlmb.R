@@ -21,13 +21,15 @@
 #' @param use_opencl Logical. Whether to use OpenCL acceleration during Envelope construction.
 #' @param offset an optional numeric vector of known offset to be included in the linear predictor.
 #' @param weights an optional numeric vector of prior weights for the observations.
-#' @param weight_type How prior weights are read for the dispersion of
-#'   Gaussian models with a \code{dNormal_Gamma()} or
-#'   \code{dIndependent_Normal_Gamma()} prior: \code{"precision"} (default;
-#'   observation \eqn{i} has variance \eqn{\sigma^2/w_i}, as in \code{lm()})
-#'   or \code{"frequency"} (observation \eqn{i} counts as \eqn{w_i}
-#'   observations). Other priors and families do not depend on it. Returned as
-#'   \code{weight_type}.
+#' @param weight_type How prior weights are read: \code{"precision"}
+#'   (default; observation \eqn{i} has variance \eqn{\sigma^2/w_i}, as in
+#'   \code{lm()}) or \code{"frequency"} (observation \eqn{i} counts as
+#'   \eqn{w_i} identical observations). It sets the dispersion's posterior
+#'   when the dispersion is sampled (\code{dNormal_Gamma()},
+#'   \code{dIndependent_Normal_Gamma()}, \code{dGamma()}) and the
+#'   log-likelihood behind DIC, \code{logLik()} and \code{summary()}. Build
+#'   the prior with \code{Prior_Setup(..., weight_type = )} using the same
+#'   value. Returned as \code{weight_type}.
 #' @param verbose Logical. Whether to print progress messages.
 #' @param ... further arguments passed to or from other methods.
 #' @return \code{rlmb} returns a object of class \code{"rlmb"}.
@@ -223,6 +225,13 @@ rlmb <- function(
   }
   outlist <- do.call(simfun, sim_args)
   outlist$weight_type <- weight_type
+  ## Under frequency weights, the log-likelihood used by DIC, logLik() and
+  ## summary() counts each observation w_i times (Gaussian and Gamma).
+  outlist$famfunc <- .glmbayes_famfunc_for_weight_type(
+    outlist$famfunc, family,
+    if (!is.null(outlist$prior.weights)) outlist$prior.weights else weights,
+    weight_type
+  )
   
   if (pfamily$pfamily == "dIndependent_Normal_Gamma") {
     if (!is.null(outlist$sim_bounds)) {
