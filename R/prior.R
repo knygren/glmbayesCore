@@ -425,9 +425,9 @@ Prior_Setup <- function(
   }
   
   # Compute effective sample size. For the dispersion families it follows
-  # weight_type: sum(weights) under frequency weights (the default), n under
-  # precision weights (observation i has variance dispersion / w_i, as in
-  # lm()). Binomial / Poisson weights (trials, exposure) are unaffected.
+  # weight_type: n under precision weights (the default; observation i has
+  # variance dispersion / w_i, as in lm()), sum(weights) under frequency
+  # weights. Binomial / Poisson weights (trials, exposure) are unaffected.
   if (is.null(weights)) {
     n_effective <- n_obs
   } else if (family$family %in% c("gaussian", "Gamma")) {
@@ -1080,6 +1080,18 @@ if (!is.null(sd)) {
   }
   if (!is.null(Sigma_0_out) && is.matrix(Sigma_0_out)) {
     Sigma_0_out <- (Sigma_0_out + t(Sigma_0_out)) / 2
+  }
+
+  ## Provenance for the values that depend on how the weights are read (see
+  ## .glmbayes_tag_weight_type()): only with non-unit weights, and only for
+  ## the dispersion families.
+  if (!is.null(weights) && any(as.numeric(weights) != 1) &&
+      family$family %in% c("gaussian", "Gamma")) {
+    dispersion <- .glmbayes_tag_weight_type(dispersion, weight_type)
+    shape      <- .glmbayes_tag_weight_type(shape, weight_type)
+    shape_ING  <- .glmbayes_tag_weight_type(shape_ING, weight_type)
+    rate       <- .glmbayes_tag_weight_type(rate, weight_type)
+    rate_gamma <- .glmbayes_tag_weight_type(rate_gamma, weight_type)
   }
 
   prior_list <- list(

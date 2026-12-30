@@ -13,17 +13,26 @@
 ##   - Gamma: glmer reports a moment-type dispersion that it does not use in
 ##     its own conditional modes, while glmmTMB estimates it by maximum
 ##     likelihood and uses it consistently.
-## Gaussian models keep lme4::lmer() (REML), which is exact there.
+## Gaussian models keep lme4::lmer() (REML), which is exact there, except
+## under frequency weights with non-unit weights: lmer() reads weights as
+## precision weights, while glmmTMB's own 'weights' are frequency weights, so
+## glmmTMB with weights = w is then the reference (equal to the fit on the data
+## with each row repeated w_i times).
 
 ## Families whose prior calibration uses a glmmTMB reference fit even with a
 ## pooled dispformula (~1).
 #' @noRd
 .lmebayes_glmmtmb_reference_families <- function() c("binomial", "poisson", "Gamma")
 
-## Does this family / dispformula combination calibrate from glmmTMB?
+## Does this family / dispformula / weight convention calibrate from glmmTMB?
 #' @noRd
-.lmebayes_uses_glmmtmb_reference <- function(family, dispformula_kind) {
-  (identical(family$family, "gaussian") && identical(dispformula_kind, "group")) ||
+.lmebayes_uses_glmmtmb_reference <- function(family, dispformula_kind,
+                                             weight_type = "precision",
+                                             weights = NULL) {
+  gaussian <- identical(family$family, "gaussian")
+  freq_w <- identical(weight_type, "frequency") && !is.null(weights) &&
+    any(as.numeric(weights) != 1)
+  (gaussian && (identical(dispformula_kind, "group") || freq_w)) ||
     family$family %in% .lmebayes_glmmtmb_reference_families()
 }
 

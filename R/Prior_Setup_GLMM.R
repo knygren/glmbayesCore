@@ -847,12 +847,17 @@ Prior_Setup_GLMM <- function(formula,
   ## inst/DGAMMA_LIST_MARGINAL_AND_BOUNDS.md.
   calibration_source <- "lme4"
   group_dispersion_ref   <- NULL
-  if (.lmebayes_uses_glmmtmb_reference(family, dispformula_kind)) {
-    ## glmmTMB reference: per-group Gaussian dispersion, or a non-Gaussian
-    ## model (see .lmebayes_uses_glmmtmb_reference()).
+  wt_type_design <- .lmebayes_design_weight_type(design)
+  if (.lmebayes_uses_glmmtmb_reference(family, dispformula_kind,
+                                       wt_type_design, design$weights)) {
+    ## glmmTMB reference: per-group Gaussian dispersion, Gaussian frequency
+    ## weights, or a non-Gaussian model (see
+    ## .lmebayes_uses_glmmtmb_reference()).
     per_group <- identical(dispformula_kind, "group")
     tmb_why <- if (per_group) {
       paste0("for dispformula = ~", design$group_name)
+    } else if (is_gaussian) {
+      "for weight_type = \"frequency\""
     } else {
       paste0("for family = ", family$family, "()")
     }
@@ -1073,7 +1078,8 @@ Prior_Setup_GLMM <- function(formula,
             data        = data,
             family      = family,
             dispformula = dispformula,
-            REML        = REML
+            REML        = REML,
+            weight_type = .lmebayes_design_weight_type(design)
           ),
           null_opt
         )
@@ -1590,6 +1596,22 @@ Prior_Setup_GLMM <- function(formula,
     )
     names(group_dispersion) <- group_levels
     attr(group_dispersion, "source") <- "per-group S_marg (A12 3.3.4)"
+  }
+
+  ## Provenance for the dispersion values that depend on how the weights are
+  ## read (see .glmbayes_tag_weight_type()): only with non-unit weights.
+  if (!is.null(design$weights) && any(as.numeric(design$weights) != 1) &&
+      family$family %in% c("gaussian", "Gamma")) {
+    wt_type_out <- .lmebayes_design_weight_type(design)
+    group_dispersion <- .glmbayes_tag_weight_type(group_dispersion, wt_type_out)
+    if (!is.null(ing_prior_measurement)) {
+      ing_prior_measurement$shape <- .glmbayes_tag_weight_type(
+        ing_prior_measurement$shape, wt_type_out)
+      ing_prior_measurement$rate <- .glmbayes_tag_weight_type(
+        ing_prior_measurement$rate, wt_type_out)
+      ing_prior_measurement <- .glmbayes_tag_weight_type(
+        ing_prior_measurement, wt_type_out)
+    }
   }
 
   structure(

@@ -454,7 +454,8 @@
     group_name = group_name,
     ## resolved prior weights and offset (see .lmebayes_resolve_offset_weights)
     weights = inp$weights,
-    offset = inp$offset
+    offset = inp$offset,
+    weight_type = if (is.null(inp$weight_type)) "precision" else inp$weight_type
   )
   pre <- .lmm_pooled_sigma2_prepare(
     design, pfamily_list, ing_prior_list$shape, ing_prior_list$rate

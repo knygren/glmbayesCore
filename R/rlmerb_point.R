@@ -23,6 +23,13 @@
     )
   }
 
+  ## A dispersion prior from Prior_Setup_GLMM() records the weight
+  ## convention it was calibrated under (non-unit weights only).
+  .glmbayes_message_weight_type_mismatch(
+    .glmbayes_weight_type_of(dispprior_list),
+    .lmebayes_design_weight_type(design), design$weights, paste0(fn_name, "()")
+  )
+
   group.dispersion <- .lmebayes_dispprior_list_as_group_dispersion(dispprior_list)
   prior <- .priors_from_pfamily_list(
     pfamily_list     = pfamily_list,

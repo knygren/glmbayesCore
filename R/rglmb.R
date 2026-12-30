@@ -270,6 +270,10 @@ rglmb<-function(n=1,y,x,family=gaussian(),pfamily,offset=NULL,
     sim_args$weight_type <- weight_type
     simfun_args$weight_type <- weight_type  # recorded for simfunction()
   }
+  .glmbayes_message_weight_type_mismatch(
+    attr(pfamily, "glmbayes_weight_type", exact = TRUE), weight_type, weights,
+    "rglmb()"
+  )
   outlist <- do.call(simfun, sim_args)
   outlist$weight_type <- weight_type
   ## Under frequency weights, the log-likelihood used by DIC, logLik() and

@@ -591,7 +591,29 @@ Unchanged and left as is: Pearson residuals (sqrt(w) r / sigma, the
 precision form), the Gamma identity-link sampler with a known shape (its
 weights multiply the log-likelihood), Poisson and binomial.
 
-Remaining: step 4 (frequency path for mixed models; non-Gaussian mixed
-weights and offsets), a precision version of the Gamma dGamma() sampler,
-the provenance message (prior type vs fit type).
+### 11.9 Step 4 (Gaussian) and the provenance message (29 Dec)
+
+- **Frequency weights, Gaussian mixed models.** `model_setup()` fits glmmTMB
+  with plain `weights = w` (glmmTMB's own frequency reading) whenever the
+  design has frequency and non-unit weights, and takes `Psi`, `varcorr` and
+  (pooled) `dispersion` from it; `design$lmer` stays as a comparison fit.
+  `.lmebayes_uses_glmmtmb_reference()` makes it the calibration reference
+  in `Prior_Setup_GLMM()` (including the null-intercept fit). The pooled
+  sigma^2 route counts sum(w) through `design$weight_type`, now also passed
+  by `rlmerb()` to `rLMMindepNormalGamma_reg*()` (new `weight_type`
+  argument). Fixed-sigma^2 routes need nothing (beta, u | sigma^2 is the
+  same under both conventions). lmebayes: `fit$glmmTMB` is the glmmTMB
+  reference, used by `print()` and `summary()`. Tests compare with the
+  replicated rows (reference fit, calibrated priors, posterior).
+  Non-Gaussian frequency weights stop (`.lmebayes_stop_frequency_non_gaussian()`).
+- **Provenance.** `Prior_Setup()` / `Prior_Setup_GLMM()` set the attribute
+  `glmbayes_weight_type` on the dispersion values they calibrate (non-unit
+  weights only); `dNormal()`, `dGamma()`, `dNormal_Gamma()` and
+  `dIndependent_Normal_Gamma()` carry it onto the pfamily object;
+  `rglmb()`, `rlmb()` and `rlmerb()` (via `.rlmerb_prepare_prior()`) give a
+  message on a mismatch. No new arguments; hand-built priors carry nothing.
+  `as.numeric()` drops the attribute, which only silences the message.
+
+Remaining: weights and offsets in non-Gaussian mixed models (and their
+frequency path), a precision version of the Gamma dGamma() sampler.
 

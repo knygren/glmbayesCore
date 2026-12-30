@@ -823,6 +823,11 @@ matrix_args_lmm <- function(
     offset_missing = offset_missing,
     weights_missing = weights_missing
   )
+  ## The weight convention of the design, for the routes whose dispersion
+  ## depends on it (pooled dGamma() sigma^2).
+  if ("weight_type" %in% names(formals(route$export_fn))) {
+    args$weight_type <- .lmebayes_design_weight_type(design)
+  }
   out <- do.call(route$export_fn, args)
   if (is.null(out$convergence_info$sim_method_used)) {
     out$convergence_info$sim_method_used <- "TWO_BLOCK_GIBBS"

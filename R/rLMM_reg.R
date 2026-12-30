@@ -211,6 +211,14 @@
 #'   Theorem~3 at the ICM population start; pilot chain counts likewise.
 #' @param progbar Show a text progress bar during sampling.
 #' @param verbose Print convergence calibration / ICM lines.
+#' @param weight_type How prior \code{weights} are read for a pooled
+#'   \code{dGamma()} \eqn{\sigma^2} (\code{rLMMindepNormalGamma_reg()} and
+#'   \code{rLMMindepNormalGamma_reg_known_vcov()}): \code{"precision"}
+#'   (default; observation \eqn{i} has variance \eqn{\sigma^2 / w_i}, as in
+#'   \code{lmer()}; \eqn{\sigma^2}'s shape gains \eqn{n/2}) or
+#'   \code{"frequency"} (observation \eqn{i} counts as \eqn{w_i}
+#'   observations; the shape gains \eqn{\sum_i w_i / 2}). Taken from the
+#'   design by \code{\link{rlmerb}}.
 #'
 #' @return An object of class \code{c("<route>", "<parent>", "list")}, where
 #'   \code{<route>} is the specific export that ran (e.g.
@@ -2837,7 +2845,8 @@ rLMMindepNormalGamma_reg <- function(
     icm_maxit       = 200L,
     tv_tol          = 0.01,
     progbar         = TRUE,
-    verbose         = FALSE
+    verbose         = FALSE,
+    weight_type     = "precision"
 ) {
   cl <- match.call()
   fn_name <- "rLMMindepNormalGamma_reg"
@@ -2904,10 +2913,12 @@ rLMMindepNormalGamma_reg_known_vcov <- function(
     icm_maxit       = 200L,
     tv_tol          = 0.01,
     progbar         = TRUE,
-    verbose         = FALSE
+    verbose         = FALSE,
+    weight_type     = "precision"
 ) {
   cl <- match.call()
   fn_name <- "rLMMindepNormalGamma_reg_known_vcov"
+  weight_type <- .glmbayes_check_weight_type(weight_type, paste0(fn_name, "()"))
 
   group_name <- .lmebayes_resolve_group_name(
     group, substitute(group), fn_name = fn_name
@@ -2919,6 +2930,7 @@ rLMMindepNormalGamma_reg_known_vcov <- function(
   )
   inp$offset <- offset
   inp$weights <- weights
+  inp$weight_type <- weight_type
 
   pfamily_list <- .two_block_validate_pfamily_list(
     pfamily_list, inp$re_names, J = length(inp$group_levels)

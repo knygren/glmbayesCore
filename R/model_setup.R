@@ -281,14 +281,6 @@ model_setup <- function(
 ) {
   cl <- match.call()
   weight_type <- .glmbayes_check_weight_type(weight_type, "model_setup()")
-  if (identical(weight_type, "frequency")) {
-    stop(
-      "model_setup(): weight_type = \"frequency\" is not available for mixed ",
-      "models yet (the reference fits and the samplers use precision weights, ",
-      "as lmer() does).",
-      call. = FALSE
-    )
-  }
   ## As in lmer(): weights and offset are looked up in 'data' first, then in
   ## the caller's environment (subset is handled the same way below).
   if (!missing(weights)) {
@@ -299,6 +291,11 @@ model_setup <- function(
   }
   family <- .lmebayes_normalize_family(family)
   is_gaussian <- identical(family$family, "gaussian")
+  ## Frequency weights: Gaussian models only for now (the non-Gaussian
+  ## samplers do not use weights yet). Unit weights are the same under both.
+  .lmebayes_stop_frequency_non_gaussian(weight_type, family,
+                                        if (!missing(weights)) weights,
+                                        "model_setup()")
   user_control <- control
   if (is.null(control) && is_gaussian) {
     control <- lme4::lmerControl()
@@ -459,7 +456,8 @@ model_setup <- function(
     ## (lmebayes) reuse this as their calibration reference instead of
     ## fitting glmmTMB a second time; see
     ## inst/DGAMMA_LIST_MARGINAL_AND_BOUNDS.md.
-    if (.lmebayes_uses_glmmtmb_reference(family, dispformula_kind)) {
+    if (.lmebayes_uses_glmmtmb_reference(family, dispformula_kind,
+                                         weight_type, design$weights)) {
       design$glmmTMB_fit <- do.call(
         .lmebayes_fit_glmmtmb_reference,
         c(
@@ -468,13 +466,28 @@ model_setup <- function(
             data        = data,
             family      = family,
             dispformula = dispformula,
-            REML        = REML
+            REML        = REML,
+            weight_type = weight_type
           ),
           ## frame_args already carries weights/offset (and subset,
           ## na.action, contrasts); adding them again passed them twice.
           frame_args
         )
       )
+      ## Gaussian, frequency weights: lmer() above read the weights as
+      ## precision weights, so the design's variance components come from
+      ## the glmmTMB fit (frequency weights, as on the replicated rows).
+      ## design$lmer is kept for comparison.
+      if (is_gaussian && identical(weight_type, "frequency")) {
+        vc_tmb <- extract_glmmtmb_variance_components(
+          design$glmmTMB_fit, design$groupef.names, design$group_name
+        )
+        design$varcorr <- vc_tmb$varcorr
+        design$Psi <- vc_tmb$Psi
+        if (identical(dispformula_kind, "pooled")) {
+          design$dispersion <- stats::sigma(design$glmmTMB_fit)^2
+        }
+      }
     }
   }
 
@@ -678,10 +691,9 @@ model_setup <- function(
                                                     offset_missing,
                                                     weights_missing, where) {
   .glmbayes_check_positive_weights(design$weights, where)
-  if (identical(.lmebayes_design_weight_type(design), "frequency")) {
-    stop(where, ": weight_type = \"frequency\" is not available for mixed ",
-         "models yet.", call. = FALSE)
-  }
+  .lmebayes_stop_frequency_non_gaussian(
+    .lmebayes_design_weight_type(design), design$family, design$weights, where
+  )
   n <- length(design$y)
   full <- function(v, default) {
     if (is.null(v)) return(rep(default, n))
@@ -879,4 +891,18 @@ print.model_setup <- function(x, ...) {
   }
 
   invisible(x)
+}
+
+#' Frequency weights are available for Gaussian mixed models only (the
+#' non-Gaussian samplers do not use prior weights yet). Unit weights are the
+#' same under both conventions and pass.
+#' @noRd
+.lmebayes_stop_frequency_non_gaussian <- function(weight_type, family, weights,
+                                                  where) {
+  if (!identical(weight_type, "frequency")) return(invisible(NULL))
+  fam <- if (is.null(family)) "gaussian" else family$family
+  if (identical(fam, "gaussian")) return(invisible(NULL))
+  if (is.null(weights) || all(as.numeric(weights) == 1)) return(invisible(NULL))
+  stop(where, ": weight_type = \"frequency\" is available for Gaussian mixed ",
+       "models only for now (family = ", fam, "()).", call. = FALSE)
 }

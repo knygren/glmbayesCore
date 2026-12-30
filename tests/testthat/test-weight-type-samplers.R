@@ -147,22 +147,21 @@ test_that("per-group sigma^2 calibration: frequency weights = replicated rows", 
 
 ## ---- 1d-iii: where the type lives ------------------------------------------
 
-test_that("model_setup() / Prior_Setup_GLMM() record precision; frequency is gated", {
+test_that("model_setup() / Prior_Setup_GLMM() record the weight type", {
   dm <- lme4::sleepstudy
   form <- Reaction ~ Days + (Days || Subject)
   d <- suppressMessages(model_setup(form, data = dm))
   expect_identical(d$weight_type, "precision")
-  expect_error(suppressMessages(model_setup(form, data = dm, weight_type = "frequency")),
-               "not available for mixed models")
+  ## Gaussian models accept frequency weights (see
+  ## test-weight-type-mixed-frequency.R); without weights nothing changes
+  d_f <- suppressMessages(model_setup(form, data = dm, weight_type = "frequency"))
+  expect_identical(d_f$weight_type, "frequency")
+  expect_null(d_f$glmmTMB_fit)
+  expect_equal(d_f$Psi, d$Psi)
   expect_error(suppressMessages(model_setup(form, data = dm, weight_type = "case")),
                "precision")
   ps <- suppressMessages(Prior_Setup_GLMM(form, data = dm))
   expect_identical(ps$weight_type, "precision")
-  ## hand-edited designs are gated in the samplers too
-  d$weight_type <- "frequency"
-  expect_error(rlmerb(n = 5, design = d, pfamily_list = pfamily_list(ps),
-                      dispprior_list = list(dispersion = ps$group.dispersion)),
-               "not available for mixed models")
 })
 
 test_that("rlmb() / rglmb() pass weight_type to the samplers that use it", {

@@ -1,5 +1,19 @@
 # glmbayesCore 0.7.0 (development version)
 
+* **Frequency weights for Gaussian mixed models**: `model_setup()`,
+  `Prior_Setup_GLMM()`, `rlmerb()` and the `rLMMindepNormalGamma_reg*()`
+  engines accept `weight_type = "frequency"` (each row counts as w_i
+  identical rows). The reference fit is then glmmTMB with `weights = w`
+  (lmer() reads weights as precision weights; the lmer fit is kept for
+  comparison), the priors are calibrated on that scale, and a pooled
+  `dGamma()` sigma^2 counts sum(w) observations. Fits and priors match the
+  same model on the replicated rows. Non-Gaussian mixed models still refuse
+  frequency weights.
+* `Prior_Setup()` and `Prior_Setup_GLMM()` record the weight convention on
+  the dispersion values they calibrate (attribute `glmbayes_weight_type`,
+  non-unit weights only); the pfamily constructors carry it, and `rglmb()`,
+  `rlmb()` and `rlmerb()` give a message when it differs from the fit's
+  `weight_type`. Hand-built priors are never checked.
 * **Single-level models now default to precision weights** (`weight_type =
   "precision"`, as in `lm()` and `glm()`), in `rglmb()`, `rlmb()`,
   `Prior_Setup()`, `rNormalGamma_reg()`, `rindepNormalGamma_reg()`,

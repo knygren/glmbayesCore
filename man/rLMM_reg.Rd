@@ -94,7 +94,8 @@ rLMMindepNormalGamma_reg(
   icm_maxit = 200L,
   tv_tol = 0.01,
   progbar = TRUE,
-  verbose = FALSE
+  verbose = FALSE,
+  weight_type = "precision"
 )
 
 rLMMindepNormalGamma_reg_known_vcov(
@@ -111,7 +112,8 @@ rLMMindepNormalGamma_reg_known_vcov(
   icm_maxit = 200L,
   tv_tol = 0.01,
   progbar = TRUE,
-  verbose = FALSE
+  verbose = FALSE,
+  weight_type = "precision"
 )
 }
 \arguments{
@@ -200,6 +202,15 @@ Theorem~3 at the ICM population start; pilot chain counts likewise.}
 \code{\link{rLMMNormal_reg_known_vcov_iid}}) or
 \code{"TWO_BLOCK_GIBBS"} (two-block Gibbs sweeps, see
 \code{\link{rLMMNormal_reg_known_vcov_two_bg}}).}
+
+\item{weight_type}{How prior \code{weights} are read for a pooled
+\code{dGamma()} \eqn{\sigma^2} (\code{rLMMindepNormalGamma_reg()} and
+\code{rLMMindepNormalGamma_reg_known_vcov()}): \code{"precision"}
+(default; observation \eqn{i} has variance \eqn{\sigma^2 / w_i}, as in
+\code{lmer()}; \eqn{\sigma^2}'s shape gains \eqn{n/2}) or
+\code{"frequency"} (observation \eqn{i} counts as \eqn{w_i}
+observations; the shape gains \eqn{\sum_i w_i / 2}). Taken from the
+design by \code{\link{rlmerb}}.}
 }
 \value{
 An object of class \code{c("<route>", "<parent>", "list")}, where

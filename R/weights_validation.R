@@ -64,3 +64,61 @@
   wt <- design$weight_type
   if (is.null(wt)) "precision" else wt
 }
+
+## ---- Prior provenance: which weight convention a prior was built under ----
+##
+## Prior_Setup() and Prior_Setup_GLMM() calibrate the dispersion prior (and,
+## for Gaussian models, the dispersion estimate) differently under precision
+## and frequency weights. When they saw non-unit weights they attach the
+## convention as the attribute "glmbayes_weight_type" to those values; the
+## pfamily constructors carry it into the pfamily object, and the fitting
+## functions give a message when it differs from their own weight_type.
+## Hand-built priors carry no attribute and are never checked, and nothing
+## is required of the user. Unit weights are the same under both conventions,
+## so they are never tagged.
+
+#' @noRd
+.glmbayes_tag_weight_type <- function(x, weight_type) {
+  if (!is.null(x)) attr(x, "glmbayes_weight_type") <- weight_type
+  x
+}
+
+#' The recorded convention of the first argument that carries one (also
+#' looking one level into lists, e.g. list(dispersion = x)), or NULL.
+#' @noRd
+.glmbayes_weight_type_of <- function(...) {
+  for (x in list(...)) {
+    if (is.null(x)) next
+    a <- attr(x, "glmbayes_weight_type", exact = TRUE)
+    if (!is.null(a)) return(a)
+    if (is.list(x) && !is.data.frame(x)) {
+      for (el in x) {
+        if (is.null(el) || is.function(el)) next
+        a <- attr(el, "glmbayes_weight_type", exact = TRUE)
+        if (!is.null(a)) return(a)
+      }
+    }
+  }
+  NULL
+}
+
+#' Message (not an error) when a prior's recorded convention differs from the
+#' fit's, for non-unit weights.
+#' @noRd
+.glmbayes_message_weight_type_mismatch <- function(prior_type, weight_type,
+                                                   weights, where) {
+  if (is.null(prior_type) || identical(prior_type, weight_type)) {
+    return(invisible(FALSE))
+  }
+  if (is.null(weights) || all(as.numeric(weights) == 1)) {
+    return(invisible(FALSE))
+  }
+  message(
+    where, ": the prior was set up with weight_type = \"", prior_type,
+    "\", but this fit uses weight_type = \"", weight_type, "\". The ",
+    "dispersion prior (and Prior_Setup()'s dispersion estimate) depend on ",
+    "how the weights are read; use the same weight_type in both unless the ",
+    "difference is intended."
+  )
+  invisible(TRUE)
+}

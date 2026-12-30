@@ -303,6 +303,8 @@ dNormal<-function(mu,Sigma,dispersion=NULL){
   simfun=rNormal_reg,
   pfun=rNormal_prior)
   attr(outlist,"Prior Type")="dNormal"             
+  ## Weight convention recorded by Prior_Setup() (see .glmbayes_tag_weight_type()).
+  attr(outlist, "glmbayes_weight_type") <- .glmbayes_weight_type_of(dispersion)
   class(outlist)="pfamily"
   outlist$call<-match.call()
   return(outlist)
@@ -418,6 +420,8 @@ dGamma <- function(shape, rate, beta,
     attr(outlist, "Prior Type") <- "dGamma"
   }
 
+  ## Weight convention recorded by Prior_Setup() (see .glmbayes_tag_weight_type()).
+  attr(outlist, "glmbayes_weight_type") <- .glmbayes_weight_type_of(shape, rate)
   class(outlist) <- "pfamily"
   outlist$call   <- match.call()
   return(outlist)
@@ -596,6 +600,8 @@ dNormal_Gamma <- function(mu, Sigma_0, shape, rate) {
     pfun=rNormal_Gamma_prior)
   
   attr(outlist,"Prior Type")="dNormal_Gamma"             
+  ## Weight convention recorded by Prior_Setup() (see .glmbayes_tag_weight_type()).
+  attr(outlist, "glmbayes_weight_type") <- .glmbayes_weight_type_of(shape, rate)
   class(outlist)="pfamily"
   outlist$call<-match.call()
   
@@ -669,6 +675,8 @@ dIndependent_Normal_Gamma <- function(mu, Sigma, shape, rate, max_disp_perc = 1,
                pfun=rIndependent_Normal_Gamma_prior)
   
   attr(outlist,"Prior Type")="dIndependent_Normal_Gamma"             
+  ## Weight convention recorded by Prior_Setup() (see .glmbayes_tag_weight_type()).
+  attr(outlist, "glmbayes_weight_type") <- .glmbayes_weight_type_of(shape, rate)
   class(outlist)="pfamily"
   outlist$call<-match.call()
   
