@@ -77,6 +77,21 @@
 #'   \code{\link{model_setup}} (as in \code{lmer}).  Applied to both design
 #'   extraction and the reference fit so factor coding in \code{W} matches
 #'   \code{fixef}/\code{vcov}.
+#' @param commonef.pwt,commonef.nprior Prior weight for the common effects
+#'   (fixed effects without a matching random effect, Gaussian models; see
+#'   \code{\link{model_setup}}): \code{commonef.pwt} in (0, 1), or an
+#'   effective prior sample size \code{commonef.nprior} (giving
+#'   \code{pwt = nprior / (nprior + n)}, n the number of observations on the
+#'   weight convention's scale); scalar or one value per common effect. At most
+#'   one of the two. Default (\code{NULL}): \code{pop.pwt_default_low} below 14
+#'   common effects, \code{pop.pwt_default_high} from 14, as for
+#'   \code{Prior_Setup()}. The prior is \code{dNormal}: mean 0 under
+#'   \code{pop.effects_source = "null_effects"} (default) or the reference
+#'   fit's estimate under \code{"full_model"}, covariance the reference fit's
+#'   \code{vcov()} block scaled by \code{(1 - pwt) / pwt}. Returned as
+#'   \code{commonef.prior_list}, \code{commonef.pwt} and
+#'   \code{commonef.nprior}, and as the \code{".commonef"} element of
+#'   \code{pfamily_list()}.
 #' @param weight_type How prior weights are read: \code{"precision"} (default,
 #'   as in \code{lmer()} and \code{glm()}) or \code{"frequency"} (each row
 #'   counts as \eqn{w_i} identical rows; with non-unit weights the priors are
@@ -397,6 +412,13 @@
 #'       (\code{glmmTMB::predict(fit_ref, type = "disp")}, aggregated by
 #'       group). Diagnostic only -- not the value fed to the sampler; compare
 #'       against \code{group.ing_prior}'s \code{sigma2_hat}.}
+#'     \item{\code{commonef.prior_list}, \code{commonef.pwt},
+#'       \code{commonef.nprior}}{Common effects (Gaussian models with
+#'       fixed effects without a matching random effect): the \code{dNormal}
+#'       prior's \code{mu} and \code{Sigma}, and the weights used (see the
+#'       arguments). \code{NULL} when the model has none. The per-group
+#'       \eqn{\sigma^2} calibrations treat the reference fit's
+#'       \eqn{X\hat\alpha} as an offset.}
 #'     \item{\code{calibration_source}}{\code{"lme4"} or \code{"glmmTMB"};
 #'       which reference fit produced \code{fit_ref} (and therefore
 #'       \code{pop.prior_list}, \code{pop.ing_prior}, \code{group.tau_sd}, and
@@ -607,6 +629,8 @@ Prior_Setup_GLMM <- function(formula,
                                  group.dispersion.nprior = NULL,
                                  group.alpha_target = 0.01,
                                  group.max_disp_perc = 0.99,
+                                 commonef.pwt = NULL,
+                                 commonef.nprior = NULL,
                                  weight_type = "precision") {
 
   intercept_source <- match.arg(pop.intercept_source)
@@ -922,6 +946,24 @@ Prior_Setup_GLMM <- function(formula,
   V_fe <- vcov_check$V
   vcov_check$V <- NULL
 
+  ## Common effects (within-group covariates without a random slope, Gaussian
+  ## only): prior from the reference fit, and a calibration copy of the
+  ## design whose offset carries X_common %*% alpha_hat, so the per-group
+  ## sigma^2 calibrations below stay regressions on D_j alone.
+  commonef <- .lmebayes_commonef_prior(
+    design          = design,
+    fe              = fe,
+    V_fe            = V_fe,
+    effects_source  = effects_source,
+    intercept_source = intercept_source,
+    commonef.pwt    = commonef.pwt,
+    commonef.nprior = commonef.nprior,
+    pwt_default_low  = pop.pwt_default_low,
+    pwt_default_high = pop.pwt_default_high,
+    ref_label       = ref_label
+  )
+  design_cal <- commonef$design_cal
+
   fe_name_for <- function(k, col) {
     if (k == "(Intercept)") {
       if (col %in% names(fe)) col else NA_character_
@@ -1041,7 +1083,10 @@ Prior_Setup_GLMM <- function(formula,
 
   # ---- null intercept model for global intercept prior mean ----------------
   fe_null <- fe
-  if (intercept_source == "null_model") {
+  ## The y ~ 1 + (1 | group) null model sets the random intercept's mean;
+  ## without a random intercept there is none (the common-effect intercept
+  ## uses lm(y ~ 1), see .lmebayes_commonef_prior()).
+  if (intercept_source == "null_model" && "(Intercept)" %in% re_names) {
     resp_nm  <- all.vars(formula)[1L]
     grp_nm   <- design$group_name
     null_formula <- stats::as.formula(
@@ -1411,7 +1456,7 @@ Prior_Setup_GLMM <- function(formula,
       ## Aggregate per-group S_marg,j (A12 §3.3.4 + Part VI).
       classical_sigma2 <- as.numeric(group_dispersion)
       smarg_pool <- .lmebayes_pooled_measurement_smarg_from_groups(
-        design           = design,
+        design           = design_cal,
         data             = data,
         block_formula    = block_formula,
         sd_tau           = group_tau_sd_out,
@@ -1425,7 +1470,7 @@ Prior_Setup_GLMM <- function(formula,
       attr(group_dispersion, "source") <- "pooled S_marg (A12 3.3.4)"
       attr(group_dispersion, "classical") <- classical_sigma2
       ing_prior_measurement <- .lmebayes_calibrate_ing_prior_measurement(
-        design           = design,
+        design           = design_cal,
         group.dispersion = group_dispersion,
         n_prior          = meas$n_prior_measurement,
         max_disp_perc    = mdp_measurement_pooled
@@ -1466,7 +1511,7 @@ Prior_Setup_GLMM <- function(formula,
 
   ing_prior_measurement_group <- if (is_gaussian && identical(dispformula_kind, "group")) {
     .lmebayes_calibrate_ing_prior_measurement_group(
-      design           = design,
+      design           = design_cal,
       data             = data,
       block_formula    = block_formula,
       sd_tau           = group_tau_sd_out,
@@ -1511,7 +1556,7 @@ Prior_Setup_GLMM <- function(formula,
     }
     calib <- .lmebayes_calibrate_pwt_measurement_group(
       fit_ref                     = fit_ref,
-      design                      = design,
+      design                      = design_cal,
       group_levels                = group_levels,
       groupef.names               = re_names,
       group.Sigma                 = group.Sigma,
@@ -1530,7 +1575,7 @@ Prior_Setup_GLMM <- function(formula,
       alpha_target_measurement
     )
     ing_prior_measurement_group <- .lmebayes_calibrate_ing_prior_measurement_group(
-      design           = design,
+      design           = design_cal,
       data             = data,
       block_formula    = block_formula,
       sd_tau           = group_tau_sd_out,
@@ -1637,6 +1682,10 @@ Prior_Setup_GLMM <- function(formula,
       dispformula              = dispformula,
       ## Provenance: the weight convention the priors were calibrated under.
       weight_type              = design$weight_type,
+      ## Common effects (NULL when the model has none).
+      commonef.prior_list      = commonef$prior_list,
+      commonef.pwt             = commonef$pwt,
+      commonef.nprior          = commonef$nprior,
       pop.intercept_source     = intercept_source,
       pop.effects_source       = effects_source,
       data                     = data,
@@ -2086,6 +2135,19 @@ print.Prior_Setup_GLMM <- function(x, digits = 4L, ...) {
     cat("  dispprior_list (rglmerb).\n")
   } else {
     cat("  No group-dispersion Gamma prior (non-Gaussian or not calibrated).\n")
+  }
+
+  ## ---- Common effects ------------------------------------------------------
+  if (!is.null(x$commonef.prior_list)) {
+    cp <- x$commonef.prior_list
+    cat("\n--- Common effects (same for every group; prior .commonef) ---\n")
+    tab <- data.frame(
+      mu   = signif(as.numeric(cp$mu), digits),
+      sd   = signif(sqrt(diag(as.matrix(cp$Sigma))), digits),
+      pwt  = signif(as.numeric(x$commonef.pwt), digits),
+      row.names = names(cp$mu)
+    )
+    print(tab)
   }
 
   ## ---- Design check --------------------------------------------------------

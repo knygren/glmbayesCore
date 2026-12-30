@@ -13,7 +13,8 @@ check_identifiability(
   group_name = attr(group, "group_name"),
   verbose = FALSE,
   weights = NULL,
-  offset = NULL
+  offset = NULL,
+  X_common = NULL
 )
 }
 \arguments{
@@ -60,6 +61,12 @@ weights.}
 \item{offset}{Optional offset, one per observation, used in the per-group
 \code{glm} fits. It does not change whether a maximum-likelihood
 estimate exists. \code{NULL} (default) means no offset.}
+
+\item{X_common}{Optional common-effects design (\code{design$X_common}): one
+row per observation, the fixed effects without a matching random effect.
+When it has columns, the rank conditions of the common effects are
+checked on the estimable groups and returned as the \code{commonef.*}
+fields.}
 }
 \value{
 A list with:
@@ -82,6 +89,13 @@ column rank when restricted to \code{groupef.estimable} groups.}
 \item{\code{group_levels}}{\code{levels(group)}, i.e. the exact
 names used on \code{groupef.rank}/\code{groupef.estimable}.}
 \item{\code{group_name}}{The resolved grouping-factor display name.}
+\item{\code{commonef.*}}{Common-effects checks (see \code{X_common}):
+\code{commonef.names}, \code{commonef.x_rank_ok} (columns of full
+rank on the estimable groups), \code{commonef.rank_ok} (not absorbed
+by the group effects), \code{commonef.within_rank},
+\code{commonef.col_groups}, and on failure
+\code{commonef.null_dirs} and \code{commonef.absorbing_groups}.
+Empty, with \code{TRUE} flags, when there are no common effects.}
 }
 }
 \description{

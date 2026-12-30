@@ -258,6 +258,10 @@
   slope_terms <- setdiff(groupef.names, "(Intercept)")
   rhs <- if (length(slope_terms) == 0L) {
     "1"
+  } else if (!("(Intercept)" %in% groupef.names)) {
+    ## No random intercept: the per-group regressions use the random slopes
+    ## only (the fixed intercept is a common effect, held in the offset).
+    paste(c("0", slope_terms), collapse = " + ")
   } else {
     paste(c("1", slope_terms), collapse = " + ")
   }
@@ -675,7 +679,9 @@
     }
   }
 
-  den <- sum(df_j)
+  ## Common effects (estimated once for all groups) use up their own degrees
+  ## of freedom; their fit enters through the design's offset.
+  den <- sum(df_j) - length(design$commonef.names)
   if (!is.finite(den) || den <= 0) {
     stop(
       "Pooled measurement S_marg aggregation produced a non-positive residual df.",

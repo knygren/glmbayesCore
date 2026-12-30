@@ -252,6 +252,23 @@
 #'       \code{popef.rank} entry is \code{TRUE}; required by
 #'       \code{\link{Prior_Setup_GLMM}} to derive default hyperpriors
 #'       automatically.}
+#'     \item{\code{X_common}, \code{commonef.names}}{Common effects:
+#'       coefficients that are the same for every group (Gaussian models
+#'       only). These are the within-group covariates without a random slope
+#'       and, when the model has no random intercept (for example
+#'       \code{(0 + x | g)}), the fixed intercept and the group-level main
+#'       effects. Formally group effects with zero between-group variance;
+#'       Gelman and Hill's non-varying coefficients.}
+#'     \item{\code{commonef.x_rank_ok}, \code{commonef.rank_ok}}{Whether the
+#'       common effects are identified: their columns have full rank on the
+#'       estimable groups, and they are not absorbed by the group effects
+#'       (the joint design with the group effects has full rank).}
+#'     \item{\code{commonef.within_rank}, \code{commonef.col_groups},
+#'       \code{commonef.null_dirs}, \code{commonef.absorbing_groups}}{Per
+#'       group, the rank of the common-effects columns after removing the
+#'       group effects; per column, the number of estimable groups in which
+#'       it varies after removing them; on failure, the unidentified
+#'       directions and the groups whose effects absorb them.}
 #'   }
 #' @seealso \code{\link{check_identifiability}},
 #'   \code{\link{extract_re_hyper_matrices}}
@@ -333,6 +350,20 @@ model_setup <- function(
     c(list(formula = formula, data = data), frame_args, list(...))
   )
   .glmbayes_check_positive_weights(design$weights, "model_setup()")
+  ## Common effects (within-group covariates without a random slope):
+  ## Gaussian models only (roadmap item 1); other families need new theory
+  ## (roadmap item 3).
+  if (length(design$commonef.names) && !is_gaussian) {
+    stop(
+      "model_setup(): fixed effects without a matching random effect ",
+      "(common effects: ", paste(design$commonef.names, collapse = ", "),
+      ") are supported for family = gaussian() only. For family = ",
+      family$family, "(), give each a random effect in ", design$group_name,
+      " (a random intercept for '(Intercept)' and group-level terms, a ",
+      "random slope for a covariate), or drop it.",
+      call. = FALSE
+    )
+  }
   design$weight_type <- weight_type
   design$call    <- cl
   design$formula <- formula
@@ -505,7 +536,8 @@ model_setup <- function(
     family     = family,
     group_name = design$group_name,
     weights    = design$weights,
-    offset     = design$offset
+    offset     = design$offset,
+    X_common   = design$X_common
   )
   design$groupef.rank      <- ident$groupef.rank
   design$groupef.estimable <- ident$groupef.estimable
@@ -513,6 +545,9 @@ model_setup <- function(
   design$popef.rank        <- ident$popef.rank
   design$popef.deficient   <- ident$popef.deficient
   design$popef.rank_ok     <- ident$popef.rank_ok
+  for (nm in grep("^commonef\\.", names(ident), value = TRUE)) {
+    if (!identical(nm, "commonef.names")) design[[nm]] <- ident[[nm]]
+  }
 
   design
 }
@@ -798,7 +833,11 @@ print.model_setup <- function(x, ...) {
 
   # ---- Section 1: Level 1 (within-group) ------------------------------------
   cat("--- Level 1 (Within-Group) ---\n")
-  cat(sprintf("  %s ~ %s\n\n", resp, paste(re_names, collapse = " + ")))
+  ## '0 +' marks a model without a random intercept (y ~ x would read as
+  ## having one); the fixed intercept is then a common effect.
+  lvl1_rhs <- paste(re_names, collapse = " + ")
+  if (!("(Intercept)" %in% re_names)) lvl1_rhs <- paste("0 +", lvl1_rhs)
+  cat(sprintf("  %s ~ %s\n\n", resp, lvl1_rhs))
   cat(sprintf("  Observations             : %d\n", n_obs))
   cat(sprintf("  Group-effect coefficients: %d\n", length(re_names)))
   cat(sprintf("  Group                    : %s  [%d levels]\n", grp, n_lev))
@@ -830,6 +869,27 @@ print.model_setup <- function(x, ...) {
     }
   }
   cat("\n")
+
+  # ---- Common effects (coefficients without a group distribution) -----------
+  if (length(x$commonef.names)) {
+    cat("--- Common Effects (same for every group) ---\n")
+    cat(sprintf("  %s\n", paste(x$commonef.names, collapse = " + ")))
+    if (length(x$commonef.col_groups)) {
+      n_est <- if (!is.null(x$groupef.estimable)) sum(x$groupef.estimable) else NA
+      for (nm in names(x$commonef.col_groups)) {
+        cat(sprintf("  %s: not absorbed by the group effects in %d of %s estimable %s\n", nm,
+                    x$commonef.col_groups[[nm]], format(n_est), grp))
+      }
+    }
+    status <- if (isTRUE(x$commonef.rank_ok)) {
+      "identified"
+    } else if (isFALSE(x$commonef.x_rank_ok)) {
+      "NOT identified (collinear columns)"
+    } else if (isFALSE(x$commonef.rank_ok)) {
+      "NOT identified (absorbed by the group effects)"
+    } else "unknown"
+    cat(sprintf("  Status: %s\n\n", status))
+  }
 
   # ---- Section 2: Level 2 (across-group) ------------------------------------
   cat("--- Level 2 (Across-Group) ---\n")

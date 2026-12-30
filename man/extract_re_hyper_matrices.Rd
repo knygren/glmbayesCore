@@ -34,6 +34,11 @@ vector (columns \code{groupef.names}).}
 \item{\code{W}}{Named list of matrices (one row per group level),
 keyed by \code{groupef.names}.}
 \item{\code{popef.moderation}}{Cross-level moderation metadata.}
+\item{\code{X_common}}{Common-effects design (\code{n_obs} x
+\code{p_common}): the columns of lme4's fixed-effects matrix that vary
+within groups and are neither a random slope's population mean nor a
+cross-level moderation (no columns when there are none).}
+\item{\code{commonef.names}}{Column names of \code{X_common}.}
 }
 }
 \description{

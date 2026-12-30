@@ -34,6 +34,8 @@ Prior_Setup_GLMM(
   group.dispersion.nprior = NULL,
   group.alpha_target = 0.01,
   group.max_disp_perc = 0.99,
+  commonef.pwt = NULL,
+  commonef.nprior = NULL,
   weight_type = "precision"
 )
 
@@ -322,6 +324,22 @@ widen the window.  Passed to \code{\link[glmbayesCore]{dGamma}()} as
 \code{max_disp_perc}.  A per-group vector lets outlier groups be given a
 tighter (or looser) window than the rest; see \code{dGamma_list()}.}
 
+\item{commonef.pwt, commonef.nprior}{Prior weight for the common effects
+(fixed effects without a matching random effect, Gaussian models; see
+\code{\link{model_setup}}): \code{commonef.pwt} in (0, 1), or an
+effective prior sample size \code{commonef.nprior} (giving
+\code{pwt = nprior / (nprior + n)}, n the number of observations on the
+weight convention's scale); scalar or one value per common effect. At most
+one of the two. Default (\code{NULL}): \code{pop.pwt_default_low} below 14
+common effects, \code{pop.pwt_default_high} from 14, as for
+\code{Prior_Setup()}. The prior is \code{dNormal}: mean 0 under
+\code{pop.effects_source = "null_effects"} (default) or the reference
+fit's estimate under \code{"full_model"}, covariance the reference fit's
+\code{vcov()} block scaled by \code{(1 - pwt) / pwt}. Returned as
+\code{commonef.prior_list}, \code{commonef.pwt} and
+\code{commonef.nprior}, and as the \code{".commonef"} element of
+\code{pfamily_list()}.}
+
 \item{weight_type}{How prior weights are read: \code{"precision"} (default,
 as in \code{lmer()} and \code{glm()}) or \code{"frequency"} (each row
 counts as \eqn{w_i} identical rows; with non-unit weights the priors are
@@ -440,6 +458,13 @@ dispersion read from \code{fit_ref}'s dispersion linear predictor
 (\code{glmmTMB::predict(fit_ref, type = "disp")}, aggregated by
 group). Diagnostic only -- not the value fed to the sampler; compare
 against \code{group.ing_prior}'s \code{sigma2_hat}.}
+\item{\code{commonef.prior_list}, \code{commonef.pwt},
+\code{commonef.nprior}}{Common effects (Gaussian models with
+fixed effects without a matching random effect): the \code{dNormal}
+prior's \code{mu} and \code{Sigma}, and the weights used (see the
+arguments). \code{NULL} when the model has none. The per-group
+\eqn{\sigma^2} calibrations treat the reference fit's
+\eqn{X\hat\alpha} as an offset.}
 \item{\code{calibration_source}}{\code{"lme4"} or \code{"glmmTMB"};
 which reference fit produced \code{fit_ref} (and therefore
 \code{pop.prior_list}, \code{pop.ing_prior}, \code{group.tau_sd}, and

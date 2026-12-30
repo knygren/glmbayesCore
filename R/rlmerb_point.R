@@ -15,6 +15,9 @@
   if (!inherits(design, "model_setup")) {
     stop("'design' must be a model_setup object.", call. = FALSE)
   }
+  ## Common effects: model_setup() and Prior_Setup_GLMM() handle them; the
+  ## samplers do not yet (PLAN_likelihood_fixed_effects_gaussian.md, round 2).
+  .lmebayes_stop_if_commonef(design, paste0(fn_name, "()"))
   if (is.null(pfamily_list)) {
     stop(
       "'pfamily_list' is required for ", fn_name, "() (named Block~2 pfamily ",

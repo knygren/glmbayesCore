@@ -51,3 +51,5 @@
 ^ROADMAP_certified_extensions\.md$
 ^DESIGN_obsef_identifiability\.md$
 ^DESIGN_weights_conventions\.md$
+^DESIGN_model_comparison\.md$
+^PLAN_likelihood_fixed_effects_gaussian\.md$

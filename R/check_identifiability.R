@@ -298,6 +298,11 @@
 #'   the per-group rank and estimability checks, and the per-group
 #'   \code{glm} fits use the weights. \code{NULL} (default) means unit
 #'   weights.
+#' @param X_common Optional common-effects design (\code{design$X_common}): one
+#'   row per observation, the fixed effects without a matching random effect.
+#'   When it has columns, the rank conditions of the common effects are
+#'   checked on the estimable groups and returned as the \code{commonef.*}
+#'   fields.
 #' @param offset Optional offset, one per observation, used in the per-group
 #'   \code{glm} fits. It does not change whether a maximum-likelihood
 #'   estimate exists. \code{NULL} (default) means no offset.
@@ -321,6 +326,13 @@
 #'     \item{\code{group_levels}}{\code{levels(group)}, i.e. the exact
 #'       names used on \code{groupef.rank}/\code{groupef.estimable}.}
 #'     \item{\code{group_name}}{The resolved grouping-factor display name.}
+#'     \item{\code{commonef.*}}{Common-effects checks (see \code{X_common}):
+#'       \code{commonef.names}, \code{commonef.x_rank_ok} (columns of full
+#'       rank on the estimable groups), \code{commonef.rank_ok} (not absorbed
+#'       by the group effects), \code{commonef.within_rank},
+#'       \code{commonef.col_groups}, and on failure
+#'       \code{commonef.null_dirs} and \code{commonef.absorbing_groups}.
+#'       Empty, with \code{TRUE} flags, when there are no common effects.}
 #'   }
 #' @seealso \code{\link{model_setup}},
 #'   \samp{rLMM_reg()},
@@ -353,7 +365,8 @@ check_identifiability <- function(
     group_name = attr(group, "group_name"),
     verbose = FALSE,
     weights = NULL,
-    offset = NULL
+    offset = NULL,
+    X_common = NULL
 ) {
   family <- .lmebayes_normalize_family(family)
 
@@ -517,14 +530,197 @@ check_identifiability <- function(
     }
   }
 
+  ## Common effects (likelihood fixed effects): steps 2 and 3 of
+  ## DESIGN_obsef_identifiability.md (rank part), on the estimable groups.
+  common <- .lmebayes_commonef_identifiability(
+    X_common  = X_common,
+    D         = D,
+    group     = group,
+    estimable = groupef.estimable,
+    weights   = weights
+  )
+  if (isTRUE(verbose) && length(common$commonef.names)) {
+    message(sprintf(
+      "check_identifiability: common effects (%s) -- %s.",
+      paste(common$commonef.names, collapse = ", "),
+      if (isTRUE(common$commonef.rank_ok)) "identified" else "NOT identified"
+    ))
+  }
+
+  c(
+    list(
+      groupef.rank      = groupef.rank,
+      groupef.estimable = groupef.estimable,
+      groupef.glm_check = groupef.glm_check,
+      popef.rank        = popef.rank,
+      popef.deficient   = popef.deficient,
+      popef.rank_ok     = popef.rank_ok,
+      group_levels      = g_levs,
+      group_name        = group_name
+    ),
+    common
+  )
+}
+
+#' Identifiability of the common effects (Gaussian rank part)
+#'
+#' Steps 2 and 3 of \code{DESIGN_obsef_identifiability.md}, on the estimable
+#' groups G* (step 1): (2) X_common restricted to G* has full column rank;
+#' (3) the joint design \code{cbind(X, blockdiag(D_j))} has full column rank, checked
+#' without forming it: with R_j = (I - P_{D_j}) X_j (sqrt(w)-scaled rows), the
+#' joint rank is full exactly when the stacked R_j have rank p_common. The
+#' stack is reduced group by group to small triangular factors and ranked
+#' once (tall-skinny QR), never through sum R_j' R_j.
+#' @return A list with \code{commonef.names}, \code{commonef.x_rank_ok}
+#'   (step 2), \code{commonef.rank_ok} (step 3), \code{commonef.within_rank}
+#'   (rank of R_j per estimable group; \code{NA} otherwise),
+#'   \code{commonef.col_groups} (per column, the number of estimable groups
+#'   in which it varies after removing the group effects), and on failure
+#'   \code{commonef.null_dirs} (unidentified directions, one column each) and
+#'   \code{commonef.absorbing_groups} (groups whose effects trade off against
+#'   them). With no common effects every field is empty and the rank flags
+#'   are \code{TRUE}.
+#' @noRd
+.lmebayes_commonef_identifiability <- function(X_common, D, group, estimable,
+                                               weights = NULL,
+                                               tol = sqrt(.Machine$double.eps)) {
+  g_levs <- levels(group)
+  empty <- list(
+    commonef.names            = character(0),
+    commonef.x_rank_ok        = TRUE,
+    commonef.rank_ok          = TRUE,
+    commonef.within_rank      = stats::setNames(rep(NA_integer_, length(g_levs)), g_levs),
+    commonef.col_groups       = integer(0),
+    commonef.null_dirs        = NULL,
+    commonef.absorbing_groups = character(0)
+  )
+  if (is.null(X_common) || NCOL(X_common) == 0L) return(empty)
+
+  X <- as.matrix(X_common)
+  D <- as.matrix(D)
+  n <- nrow(D)
+  p <- ncol(X)
+  q <- ncol(D)
+  nms <- colnames(X)
+  if (is.null(nms)) nms <- paste0("common", seq_len(p))
+  w <- if (is.null(weights)) rep(1, n) else rep_len(as.numeric(weights), n)
+  sw <- sqrt(pmax(w, 0))
+  g_chr <- as.character(group)
+  est_levs <- g_levs[as.logical(estimable)]
+  rows_star <- which(g_chr %in% est_levs & w > 0)
+
+  ## Ranks are judged against a fixed scale: the size of X itself on G*
+  ## (sqrt(w)-scaled). A residual part R_j that is rounding noise must count
+  ## as rank 0, which a tolerance relative to R_j's own largest singular value
+  ## would not do.
+  X_star <- X[rows_star, , drop = FALSE] * sw[rows_star]
+  x_scale <- if (length(X_star)) max(svd(X_star, nu = 0L, nv = 0L)$d, 0) else 0
+  rank_of <- function(M, scale = x_scale) {
+    if (!length(M) || nrow(M) == 0L || scale <= 0) return(0L)
+    s <- svd(M, nu = 0L, nv = 0L)$d
+    sum(s > tol * scale * max(dim(M), 1L))
+  }
+
+  ## Step 2: X on the observations of G*.
+  x_rank_ok <- rank_of(X_star) == p
+
+  ## Step 3: per group, R_j = (I - P_{D_j}) X_j; reduce to its small R factor.
+  within_rank <- empty$commonef.within_rank
+  col_groups <- stats::setNames(integer(p), nms)
+  R_stack <- matrix(0, 0L, p)
+  Dj_list <- list()
+  for (lev in est_levs) {
+    rows <- which(g_chr == lev & w > 0)
+    if (!length(rows)) next
+    Dj <- D[rows, , drop = FALSE] * sw[rows]
+    Xj <- X[rows, , drop = FALSE] * sw[rows]
+    qd <- qr(Dj)
+    Rj <- Xj - qr.fitted(qd, Xj)
+    within_rank[[lev]] <- rank_of(Rj)
+    col_groups <- col_groups +
+      as.integer(sqrt(colSums(Rj^2)) > tol * x_scale * max(nrow(Rj), 1L))
+    small <- if (nrow(Rj) > p) qr.R(qr(Rj))[seq_len(p), , drop = FALSE] else Rj
+    R_stack <- rbind(R_stack, small)
+    Dj_list[[lev]] <- list(qd = qd, Xj = Xj)
+  }
+  rank_R <- if (nrow(R_stack)) rank_of(R_stack) else 0L
+  rank_ok <- isTRUE(x_rank_ok) && rank_R == p
+
+  null_dirs <- NULL
+  absorbing <- character(0)
+  if (!rank_ok && nrow(R_stack) > 0L) {
+    sv <- svd(R_stack, nu = 0L, nv = p)
+    d <- c(sv$d, rep(0, p - length(sv$d)))
+    small_dir <- d <= tol * x_scale * max(dim(R_stack))
+    if (any(small_dir)) {
+      null_dirs <- sv$v[, small_dir, drop = FALSE]
+      dimnames(null_dirs) <- list(nms, paste0("dir", seq_len(ncol(null_dirs))))
+      for (lev in names(Dj_list)) {
+        piece <- Dj_list[[lev]]
+        ## b_j = -(D_j' D_j)^{-1} D_j' X_j a: compare D_j b_j with X_j a's size.
+        fj <- qr.fitted(piece$qd, piece$Xj %*% null_dirs)
+        if (any(sqrt(colSums(fj^2)) > tol * x_scale * max(nrow(fj), 1L))) {
+          absorbing <- c(absorbing, lev)
+        }
+      }
+    }
+  } else if (!rank_ok) {
+    null_dirs <- diag(p)
+    dimnames(null_dirs) <- list(nms, paste0("dir", seq_len(p)))
+  }
+
   list(
-    groupef.rank      = groupef.rank,
-    groupef.estimable = groupef.estimable,
-    groupef.glm_check = groupef.glm_check,
-    popef.rank        = popef.rank,
-    popef.deficient   = popef.deficient,
-    popef.rank_ok     = popef.rank_ok,
-    group_levels      = g_levs,
-    group_name        = group_name
+    commonef.names            = nms,
+    commonef.x_rank_ok        = x_rank_ok,
+    commonef.rank_ok          = rank_ok,
+    commonef.within_rank      = within_rank,
+    commonef.col_groups       = col_groups,
+    commonef.null_dirs        = null_dirs,
+    commonef.absorbing_groups = absorbing
+  )
+}
+
+#' Message for an unidentified common-effects design (step 2 or step 3).
+#' @noRd
+.lmebayes_commonef_identifiability_message <- function(design, where) {
+  nms <- design$commonef.names
+  if (!isTRUE(design$commonef.x_rank_ok)) {
+    return(paste0(
+      where, ": the common effects (", paste(nms, collapse = ", "),
+      ") are collinear on the estimable groups (their columns do not have ",
+      "full rank), so they are not identified."
+    ))
+  }
+  nd <- design$commonef.null_dirs
+  cols <- if (!is.null(nd)) {
+    rownames(nd)[apply(abs(nd) > 1e-6, 1L, any)]
+  } else nms
+  ab <- design$commonef.absorbing_groups
+  ab_txt <- if (length(ab)) {
+    shown <- ab[seq_len(min(10L, length(ab)))]
+    paste0(" They trade off against the group effects of ",
+           paste(shown, collapse = ", "),
+           if (length(ab) > 10L) sprintf(", ... (%d groups in all)", length(ab)) else "",
+           ".")
+  } else ""
+  cg <- design$commonef.col_groups
+  none_vary <- length(cg) && all(cg[intersect(cols, names(cg))] == 0L)
+  what <- if (none_vary) {
+    paste0(" do not vary within any group after removing the group effects, ",
+           "so they are not identified separately from the group effects.")
+  } else {
+    dir_txt <- if (!is.null(nd)) {
+      a <- nd[, 1L]
+      a <- a[abs(a) > 1e-6]
+      paste0(" (direction: ", gsub("+ -", "- ", paste(sprintf("%.3g %s", a, names(a)),
+                                                  collapse = " + "), fixed = TRUE), ")")
+    } else ""
+    paste0(" are collinear within groups after removing the group effects",
+           dir_txt, ", so they are not identified separately from each other ",
+           "and the group effects.")
+  }
+  paste0(
+    where, ": the common effect(s) ", paste(cols, collapse = ", "), what,
+    ab_txt, " Give them a random slope, or drop them."
   )
 }

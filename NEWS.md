@@ -1,5 +1,26 @@
 # glmbayesCore 0.7.0 (development version)
 
+* **Common effects in Gaussian mixed models (part 1 of 3)**: a level-1
+  covariate without a random slope (for example `Days` in
+  `Reaction ~ Days + (1 | Subject)`) is now a *common effect*, a coefficient
+  shared by every group, instead of an error in `model_setup()`. So are the
+  fixed intercept and group-level main effects of a model without a random
+  intercept (for example `Reaction ~ Days + (0 + Days | Subject)`); before,
+  `model_setup()` silently dropped them, so the model had no intercept
+  although lme4 estimates one. The design
+  carries `X_common` and `commonef.names`; `check_identifiability()` checks
+  that these columns are identified after the group effects are removed (a
+  covariate that is constant within every group, or collinear with others
+  within groups, is reported with the absorbing groups), and
+  `print.model_setup()` shows the result. `Prior_Setup_GLMM()` builds a
+  `dNormal()` prior for them from the reference fit (new `commonef.pwt` and
+  `commonef.nprior` arguments; the intercept's mean follows
+  `pop.intercept_source`, from the null model `lm(y ~ 1)` by default, and the
+  other columns' follow `pop.effects_source`, 0 by default), calibrates sigma^2 and tau^2 with the common effects held
+  at their reference values, and `pfamily_list()` returns it as the element
+  `.commonef`. Non-Gaussian families stop. The samplers (`rlmerb()`,
+  `rglmerb()` and their point-estimate paths) stop with a clear message until
+  part 2.
 * glmmTMB reference fits honour `subset`: glmmTMB() has no such argument, so
   the subset is now applied to the data (and to full-length weights and
   offset) before the fit. Before, `model_setup()` with a subset failed

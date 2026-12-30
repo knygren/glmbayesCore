@@ -244,6 +244,23 @@ estimable (family-specific MLE/dispersion check); see
 \code{popef.rank} entry is \code{TRUE}; required by
 \code{\link{Prior_Setup_GLMM}} to derive default hyperpriors
 automatically.}
+\item{\code{X_common}, \code{commonef.names}}{Common effects:
+coefficients that are the same for every group (Gaussian models
+only). These are the within-group covariates without a random slope
+and, when the model has no random intercept (for example
+\code{(0 + x | g)}), the fixed intercept and the group-level main
+effects. Formally group effects with zero between-group variance;
+Gelman and Hill's non-varying coefficients.}
+\item{\code{commonef.x_rank_ok}, \code{commonef.rank_ok}}{Whether the
+common effects are identified: their columns have full rank on the
+estimable groups, and they are not absorbed by the group effects
+(the joint design with the group effects has full rank).}
+\item{\code{commonef.within_rank}, \code{commonef.col_groups},
+\code{commonef.null_dirs}, \code{commonef.absorbing_groups}}{Per
+group, the rank of the common-effects columns after removing the
+group effects; per column, the number of estimable groups in which
+it varies after removing them; on failure, the unidentified
+directions and the groups whose effects absorb them.}
 }
 }
 \description{

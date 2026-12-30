@@ -65,6 +65,11 @@ posterior window stored on \code{pop.ing_prior}; see
 \code{inst/ING_TRUNCATION_WINDOW.md}.
 }
 
+When the model has common effects (fixed effects without a matching
+random effect; see \code{\link{model_setup}}), the list has one more
+element, \code{".commonef"}: \code{dNormal(mu, Sigma)} over those
+columns, from \code{object$commonef.prior_list}.
+
 This is separate from observation-level \eqn{\sigma^2} priors: those
 use \code{\link{dGamma_list}} (per-group \code{dispformula}) or a
 single \code{\link[glmbayesCore]{dGamma}} built from

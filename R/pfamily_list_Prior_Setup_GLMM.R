@@ -27,6 +27,11 @@
 #'     \code{inst/ING_TRUNCATION_WINDOW.md}.
 #' }
 #'
+#' When the model has common effects (fixed effects without a matching
+#' random effect; see \code{\link{model_setup}}), the list has one more
+#' element, \code{".commonef"}: \code{dNormal(mu, Sigma)} over those
+#' columns, from \code{object$commonef.prior_list}.
+#'
 #' This is separate from observation-level \eqn{\sigma^2} priors: those
 #' use \code{\link{dGamma_list}} (per-group \code{dispformula}) or a
 #' single \code{\link[glmbayesCore]{dGamma}} built from
@@ -162,6 +167,14 @@ pfamily_list.Prior_Setup_GLMM <- function(object,
         )
       }
     )
+  }
+
+  ## Common effects: a dNormal prior over the X_common columns, as the
+  ## element ".commonef" (consumers that loop over the group-effect
+  ## components skip it).
+  if (!is.null(object$commonef.prior_list)) {
+    cp <- object$commonef.prior_list
+    out[[".commonef"]] <- dNormal(mu = cp$mu, Sigma = cp$Sigma)
   }
 
   attr(out, "ptypes") <- ptypes

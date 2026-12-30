@@ -1,5 +1,12 @@
 # Identifiability with fixed effects in the likelihood
 
+> **Naming (30 Dec 2026):** the likelihood fixed effects are now called
+> **`commonef`** (common effects). The provisional `obsef.*` field names below
+> become `commonef.*` (`commonef.within_rank`, `commonef.col_groups`,
+> `commonef.rank_ok`, `commonef.estimable`, `commonef.null_dirs`,
+> `commonef.absorbing_groups`), and the design matrix is `design$X_common`.
+> See `PLAN_likelihood_fixed_effects_gaussian.md`, decision 1.
+
 Design note for roadmap item 1 (fixed effects in the likelihood, Gaussian
 family), written so it also covers item 3 (non-Gaussian families). Not part
 of the package build.

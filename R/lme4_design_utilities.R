@@ -510,6 +510,11 @@ classify_crosslevel_re_moderation <- function(
 #'     \item{\code{W}}{Named list of matrices (one row per group level),
 #'       keyed by \code{groupef.names}.}
 #'     \item{\code{popef.moderation}}{Cross-level moderation metadata.}
+#'     \item{\code{X_common}}{Common-effects design (\code{n_obs} x
+#'       \code{p_common}): the columns of lme4's fixed-effects matrix that vary
+#'       within groups and are neither a random slope's population mean nor a
+#'       cross-level moderation (no columns when there are none).}
+#'     \item{\code{commonef.names}}{Column names of \code{X_common}.}
 #'   }
 #' @seealso \code{\link[lme4]{lFormula}}, \code{\link[reformulas]{findbars}},
 #'   \code{\link{model_setup}}
@@ -542,6 +547,14 @@ extract_re_hyper_matrices <- function(formula, data = NULL, ...) {
   )
 
   X_fixed <- parsed$X
+  ## Common effects (likelihood fixed effects): within-group covariates
+  ## without a random slope (and, below, the intercept and group-level main
+  ## effects when there is no random intercept), one coefficient shared by
+  ## every group
+  ## (PLAN_likelihood_fixed_effects_gaussian.md). They are kept as X_common
+  ## instead of being rejected; model_setup() allows them for Gaussian models
+  ## only.
+  commonef.names <- character(0)
   if (ncol(X_fixed) > 0L) {
     fixed_cls <- classify_lme4_fixed_columns(X_fixed, group_factor)
     if (length(fixed_cls$level1_cols) > 0L) {
@@ -554,17 +567,16 @@ extract_re_hyper_matrices <- function(formula, data = NULL, ...) {
       # slope_mean_cols (e.g. age_c alongside (1 + age_c || group)) are the
       # population mean slopes gamma_10; they are level-2 parameters estimated
       # as fixed effects and are allowed without changing X_hyper structure.
-      if (length(cross_cls$disallowed_level1_cols) > 0L) {
-        stop(
-          "Fixed effects must be constant within ", group_name,
-          " (level-2), a population mean slope (matching a random slope name),",
-          " or cross-level RE moderation (moderator:random_slope); ",
-          "not allowed: ",
-          paste(cross_cls$disallowed_level1_cols, collapse = ", "),
-          call. = FALSE
-        )
-      }
+      commonef.names <- cross_cls$disallowed_level1_cols
     }
+    ## Without a random intercept, the fixed intercept and the group-level
+    ## main effects have no group distribution to sit in: they are common
+    ## effects too (lme4 fits them as ordinary fixed effects). Cross-level
+    ## interactions with a random slope stay in that slope's W.
+    if (!("(Intercept)" %in% groupef.names)) {
+      commonef.names <- c(commonef.names, fixed_cls$level2_cols)
+    }
+    commonef.names <- intersect(colnames(X_fixed), commonef.names)
   }
 
   comps <- get_lme4_components(formula = formula, data = data, ...)
@@ -619,6 +631,9 @@ extract_re_hyper_matrices <- function(formula, data = NULL, ...) {
     )
   }
   wo <- .lmebayes_weights_offset_from_frame(parsed$fr, length(y))
+  X_common <- X_fixed[, commonef.names, drop = FALSE]
+  attr(X_common, "assign") <- NULL
+  attr(X_common, "contrasts") <- NULL
 
   structure(
     list(
@@ -630,7 +645,9 @@ extract_re_hyper_matrices <- function(formula, data = NULL, ...) {
       offset = wo$offset,
       D = Z,
       W = X_hyper,
-      popef.moderation = popef.moderation
+      popef.moderation = popef.moderation,
+      X_common = X_common,
+      commonef.names = commonef.names
     ),
     class = "model_setup"
   )
@@ -686,6 +703,11 @@ lmerb_default_vcov_formula <- function(formula, data = NULL, ...) {
   re_terms <- ifelse(groupef.names == "(Intercept)", "1", groupef.names)
   if (length(groupef.names) == 1L && identical(groupef.names, "(Intercept)")) {
     random_chr <- paste0("(1 | ", group_name, ")")
+  } else if (!("(Intercept)" %in% groupef.names)) {
+    ## No random intercept: '(x || g)' would add one back.
+    random_chr <- paste0(
+      "(0 + ", paste(re_terms, collapse = " + "), " || ", group_name, ")"
+    )
   } else {
     random_chr <- paste0(
       "(", paste(re_terms, collapse = " + "), " || ", group_name, ")"
