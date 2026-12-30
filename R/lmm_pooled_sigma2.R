@@ -76,17 +76,13 @@
     return(list(log_lik = -Inf, system = NULL, fixef = NULL, b = NULL))
   }
 
+  ## theta = (gamma_full, alpha): alpha is empty without common effects.
   re_names <- pre$re_names
-  fixef <- stats::setNames(
-    lapply(re_names, function(k) {
-      g <- gamma_full[system$idx[[k]]]
-      names(g) <- colnames(pre$design$W[[k]])
-      g
-    }),
-    re_names
-  )
+  parts <- .lmerb_split_theta(system, pre$design, gamma_full)
+  fixef <- parts$fixef
+  alpha <- parts$alpha
   binfo <- tryCatch(
-    .lmerb_posterior_b_given_gamma(system, pre$design, fixef),
+    .lmerb_posterior_b_given_gamma(system, pre$design, fixef, alpha),
     error = function(e) NULL
   )
   if (is.null(binfo) || any(!is.finite(binfo$b))) {
@@ -95,6 +91,9 @@
 
   wo <- .lmm_pooled_weights_offset(pre$design)
   y <- pre$design$y - wo$o
+  if (!is.null(alpha)) {
+    y <- y - as.vector(as.matrix(pre$design$X_common) %*% alpha)
+  }
   D <- pre$design$D
   g_chr <- as.character(pre$design$group)
   rss <- 0
@@ -129,6 +128,14 @@
       0.5 * logdet_k -
       0.5 * .lmm_pooled_quad(dev, P_k)
   }
+  if (!is.null(alpha)) {
+    cp <- pre$mpl$commonef.prior
+    Sigma_a <- as.matrix(cp$Sigma)
+    log_prior_g <- log_prior_g -
+      0.5 * length(alpha) * log(2 * pi) -
+      0.5 * .lmm_pooled_logdet(Sigma_a) -
+      0.5 * .lmm_pooled_quad(alpha - as.numeric(cp$mu), solve(Sigma_a))
+  }
 
   ## n is the count for sigma^2's shape (pre$n_obs: n under precision
   ## weights, sum(w) under frequency weights); the constant 0.5 * sum(log(w))
@@ -141,7 +148,7 @@
   for (lev in pre$group_levels) {
     logdet_post <- logdet_post + .lmm_pooled_logdet(system$post_P_j_list[[lev]])
   }
-  dim_theta <- system$P_total + pre$J * p_re
+  dim_theta <- system$P_theta + pre$J * p_re
   log_post <- -0.5 * dim_theta * log(2 * pi) + 0.5 * logdet_post
 
   log_lik <- log_lik_y + log_prior_b + log_prior_g - log_post
@@ -151,6 +158,7 @@
     log_lik = log_lik,
     system = system,
     fixef = fixef,
+    commonef = alpha,
     b = binfo$b,
     gamma_full = gamma_full
   )
@@ -181,6 +189,34 @@
 .lmm_pooled_sigma2_rss_min <- function(design) {
   wo <- .lmm_pooled_weights_offset(design)
   g_chr <- as.character(design$group)
+  X_c <- design$X_common
+  p_alpha <- if (is.null(X_c)) 0L else NCOL(X_c)
+  if (p_alpha > 0L) {
+    ## Minimum over the joint design [blockdiag(D_j) | X_common]: residualise
+    ## y and X_common on D_j within each group (weighted), then regress the
+    ## stacked residuals of y on those of X_common. The stacked design is
+    ## never formed.
+    X_c <- as.matrix(X_c)
+    ry <- numeric(0)
+    rX <- matrix(0, 0, p_alpha)
+    ww <- numeric(0)
+    for (lev in levels(design$group)) {
+      rows <- which(g_chr == lev & wo$w > 0)
+      if (!length(rows)) next
+      Z <- design$D[rows, , drop = FALSE]
+      wj <- wo$w[rows]
+      yy <- design$y[rows] - wo$o[rows]
+      ry <- c(ry, stats::lm.wfit(Z, yy, w = wj)$residuals)
+      rX <- rbind(rX, matrix(
+        stats::lm.wfit(Z, X_c[rows, , drop = FALSE], w = wj)$residuals,
+        ncol = p_alpha
+      ))
+      ww <- c(ww, wj)
+    }
+    if (!length(ry)) return(0)
+    fit <- stats::lm.wfit(as.matrix(rX), ry, w = ww)
+    return(sum(ww * fit$residuals^2))
+  }
   rss <- 0
   for (lev in levels(design$group)) {
     rows <- which(g_chr == lev & wo$w > 0)
@@ -193,7 +229,8 @@
   rss
 }
 
-.lmm_pooled_sigma2_prepare <- function(design, pfamily_list, shape, rate) {
+.lmm_pooled_sigma2_prepare <- function(design, pfamily_list, shape, rate,
+                                       commonef_prior = NULL) {
   re_names <- design$groupef.names
   group_levels <- levels(design$group)
   P <- .rLMM_P_from_pfamily_list(pfamily_list, re_names)
@@ -209,6 +246,8 @@
     x_hyper = design$W,
     family = gaussian()
   )
+  ## Common effects (design$X_common): prior list(mu, Sigma), or NULL.
+  mpl$commonef.prior <- commonef_prior
   pre <- list(
     design = design,
     mpl = mpl,
@@ -244,7 +283,9 @@
 ## single-level independent Normal-Gamma problem solved by phi1d, so the
 ## sigma^2 marginal and its proven envelope (Core-05) carry over. The
 ## statistics are built group by group; the stacked design is never formed.
-## Coefficients are index (j, k) -> (j - 1) * q + k.
+## Coefficients are index (j, k) -> (j - 1) * q + k; common effects alpha
+## (design$X_common), when present, follow at J * q + 1, ..., J * q + p_alpha
+## with their own independent dNormal() prior.
 ##
 ## The shape count N is pre$n_obs: n under precision weights (as in lmer():
 ## observation i has variance sigma^2 / w_i), sum(w) under frequency weights.
@@ -281,8 +322,25 @@
   }
   S <- 0.5 * (S + t(S))
 
-  A <- matrix(0, Jq, Jq)
-  xtwr0 <- numeric(Jq)
+  ## Common effects alpha ~ N(mu_alpha, Sigma_alpha), independent of the
+  ## group coefficients a priori: the stacked vector becomes
+  ## (beta_1, ..., beta_J, alpha) and the design [blockdiag(D_j) | X_common].
+  X_c <- design$X_common
+  p_alpha <- if (is.null(X_c)) 0L else NCOL(X_c)
+  dim_all <- Jq + p_alpha
+  ia <- Jq + seq_len(p_alpha)
+  if (p_alpha > 0L) {
+    X_c <- as.matrix(X_c)
+    cp <- pre$mpl$commonef.prior
+    m <- c(m, as.numeric(cp$mu))
+    S_all <- matrix(0, dim_all, dim_all)
+    S_all[seq_len(Jq), seq_len(Jq)] <- S
+    S_all[ia, ia] <- as.matrix(cp$Sigma)
+    S <- 0.5 * (S_all + t(S_all))
+  }
+
+  A <- matrix(0, dim_all, dim_all)
+  xtwr0 <- numeric(dim_all)
   g_chr <- as.character(design$group)
   r_all <- design$y - wo$o
   for (j in seq_len(J)) {
@@ -293,6 +351,14 @@
     wj <- wo$w[rows]
     A[ij, ij] <- crossprod(Dj, wj * Dj)
     rj0 <- r_all[rows] - as.vector(Dj %*% m[ij])
+    if (p_alpha > 0L) {
+      Xj <- X_c[rows, , drop = FALSE]
+      rj0 <- rj0 - as.vector(Xj %*% m[ia])
+      A[ij, ia] <- crossprod(Dj, wj * Xj)
+      A[ia, ij] <- t(A[ij, ia])
+      A[ia, ia] <- A[ia, ia] + crossprod(Xj, wj * Xj)
+      xtwr0[ia] <- xtwr0[ia] + as.vector(crossprod(Xj, wj * rj0))
+    }
     xtwr0[ij] <- as.vector(crossprod(Dj, wj * rj0))
   }
 
@@ -300,7 +366,7 @@
   if (R0 < 1e-10 * sum(wo$w * r_all^2)) R0 <- 0
 
   list(A = A, xtwr0 = xtwr0, R0 = R0, N = pre$n_obs, mu = m, Sigma = S,
-       J = J, q = q)
+       J = J, q = q, p_alpha = p_alpha)
 }
 
 #' phi1d problem for the pooled sigma^2 marginal (no truncation window).
@@ -311,9 +377,10 @@
     sprintf(paste0(
       "pooled sigma^2: need shape + (n - r)/2 > 0, where n = %g ",
       "observations (effective count) and r = %d is the rank of the stacked ",
-      "group design (%d groups x %d group effects); got %.4g (shape = %.4g). ",
+      "group design (%d groups x %d group effects, plus %d common effects); ",
+      "got %.4g (shape = %.4g). ",
       "Use a larger prior shape or more observations per group."),
-      N, rank, st$J, st$q, shape_floor, shape)
+      N, rank, st$J, st$q, st$p_alpha, shape_floor, shape)
   }
   .ing_phi1d_prepare_stats(
     A = st$A, xtwr0 = st$xtwr0, R0 = st$R0, N = st$N,
@@ -455,11 +522,14 @@
     ## resolved prior weights and offset (see .lmebayes_resolve_offset_weights)
     weights = inp$weights,
     offset = inp$offset,
-    weight_type = if (is.null(inp$weight_type)) "precision" else inp$weight_type
+    weight_type = if (is.null(inp$weight_type)) "precision" else inp$weight_type,
+    X_common = inp$X_common
   )
   pre <- .lmm_pooled_sigma2_prepare(
-    design, pfamily_list, ing_prior_list$shape, ing_prior_list$rate
+    design, pfamily_list, ing_prior_list$shape, ing_prior_list$rate,
+    commonef_prior = inp$commonef_prior
   )
+  p_alpha <- if (is.null(inp$X_common)) 0L else ncol(inp$X_common)
 
   if (isTRUE(verbose)) {
     message(engine_label, ": drawing pooled sigma^2 from its exact marginal (phi1d), then ",
@@ -484,6 +554,12 @@
     re_names
   )
   b_arr <- array(NA_real_, dim = c(J, p_re, n))
+  commonef_draws <- if (p_alpha > 0L) {
+    matrix(NA_real_, nrow = n, ncol = p_alpha,
+           dimnames = list(NULL, colnames(inp$X_common)))
+  } else {
+    NULL
+  }
   tau2 <- vapply(re_names, function(k) {
     as.numeric(pre$mpl$pop.prior_list[[k]]$dispersion)
   }, numeric(1L))
@@ -494,6 +570,7 @@
       fixef_draws[[k]][i, ] <- one$fixef[[k]]
     }
     b_arr[, , i] <- one$b
+    if (p_alpha > 0L) commonef_draws[i, ] <- one$commonef
   }
 
   coef_cols <- c("draw", group_name, re_names)
@@ -551,10 +628,16 @@
       eigenvalues = NULL,
       sigma2_mode = sigma_draw$sigma2_mode
     ),
-    pfamily_list = pfamily_list,
+    pfamily_list = if (p_alpha > 0L) {
+      c(pfamily_list, list(.commonef = inp$commonef_pfamily))
+    } else {
+      pfamily_list
+    },
     dispprior_list = ing_prior_list,
     family = gaussian(),
     groupef.mode = mode_factor$b_mean,
+    commonef = commonef_draws,
+    commonef.mode = mode_factor$commonef_mean,
     any_non_normal = FALSE,
     design = design,
     result_class = result_class,

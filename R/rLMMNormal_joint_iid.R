@@ -54,6 +54,12 @@
 #'   observation, as in \code{lmer()}: observation \eqn{i} has variance
 #'   \eqn{\sigma^2 / w_i}, and the offset is subtracted from the response.
 #'   \code{NULL} (default) means no offset and unit weights.
+#' @param x_common Optional common-effects design: one row per observation,
+#'   columns whose coefficients \eqn{\alpha} are shared by every group
+#'   (\code{design$X_common} of \code{\link{model_setup}}). Their prior is the
+#'   \code{.commonef} element of \code{pfamily_list}, a \code{dNormal()}.
+#'   \eqn{\alpha} is drawn jointly with \eqn{\gamma}. \code{NULL} (default)
+#'   means none.
 #' @return Object of class \code{"rLMMNormal_joint_iid"}, a list with
 #'   components \code{fixef_draws}, \code{coefficients}, \code{fixef_last},
 #'   \code{b_last}, \code{mu_all_last}, \code{dispersion_fixef_draws},
@@ -68,7 +74,8 @@
 #'   group-\eqn{b_j} analogue of \code{fixef_mean}. Unlike \code{b_last}
 #'   (the random effects from the final stored draw only), \code{b_mean} is
 #'   a stable point estimate: it is computed once, directly from
-#'   \code{fixef_mean}, with no Monte Carlo noise.
+#'   \code{fixef_mean}, with no Monte Carlo noise. With common effects, also
+#'   \code{commonef_draws} (\code{n x p_alpha}) and \code{commonef_mean}.
 #' @seealso \code{\link{lmerb_posterior_mean}},
 #'   \code{\link{lmerb_posterior_covariance}},
 #'   \code{\link{rLMMNormal_reg_known_vcov}}.
@@ -86,7 +93,8 @@ rLMMNormal_joint_iid <- function(
     progbar       = TRUE,
     verbose       = FALSE,
     offset        = NULL,
-    weights       = NULL
+    weights       = NULL,
+    x_common      = NULL
 ) {
   cl <- match.call()
 
@@ -149,6 +157,11 @@ rLMMNormal_joint_iid <- function(
   x_hyper <- x_hyper[re_names]
   x_hyper <- lapply(x_hyper, as.matrix)
 
+  ## Common effects: X_common and the .commonef prior, kept apart from the
+  ## group-effect priors.
+  ce <- .rLMM_split_commonef(pfamily_list, x_common, l2, "rLMMNormal_joint_iid")
+  pfamily_list <- ce$pfamily_list
+
   pfamily_list <- .two_block_validate_pfamily_list(
     pfamily_list, re_names,
     J = J
@@ -200,7 +213,8 @@ rLMMNormal_joint_iid <- function(
     groupef.names = re_names,
     group_name    = group_name,
     weights       = weights,
-    offset        = offset
+    offset        = offset,
+    X_common      = ce$X_common
   )
 
   measurement_prior_list <- .two_block_measurement_prior_list(
@@ -210,6 +224,7 @@ rLMMNormal_joint_iid <- function(
     x_hyper           = x_hyper,
     family            = gaussian()
   )
+  measurement_prior_list$commonef.prior <- ce$prior
 
   ## Dispersion is fixed on this route, so the Gaussian system and its
   ## Cholesky factors are built once. The pooled dGamma() route rebuilds
@@ -233,6 +248,12 @@ rLMMNormal_joint_iid <- function(
     re_names
   )
   b_arr <- array(NA_real_, dim = c(J, p_re, n))
+  commonef_draws <- if (ce$p > 0L) {
+    matrix(NA_real_, nrow = n, ncol = ce$p,
+           dimnames = list(NULL, colnames(ce$X_common)))
+  } else {
+    NULL
+  }
 
   if (isTRUE(progbar) && n > 1L) {
     pb <- utils::txtProgressBar(min = 0, max = n, style = 3)
@@ -249,6 +270,7 @@ rLMMNormal_joint_iid <- function(
       fixef_draws[[k]][i, ] <- fixef_i[[k]]
     }
     b_arr[, , i] <- one$b
+    if (ce$p > 0L) commonef_draws[i, ] <- one$commonef
 
     if (isTRUE(progbar) && n > 1L) utils::setTxtProgressBar(pb, i)
   }
@@ -284,7 +306,7 @@ rLMMNormal_joint_iid <- function(
   rownames(coefficients) <- NULL
   coefficients <- coefficients[, coef_cols, drop = FALSE]
 
-  structure(
+  out <- structure(
     list(
       fixef_draws            = fixef_draws,
       coefficients           = coefficients,
@@ -308,6 +330,12 @@ rLMMNormal_joint_iid <- function(
     ),
     class = c("rLMMNormal_joint_iid", "list")
   )
+  if (ce$p > 0L) {
+    out$commonef_draws <- commonef_draws
+    out$commonef_mean <- factored$commonef_mean
+    out$pfamily_list <- c(pfamily_list, list(.commonef = ce$pfamily))
+  }
+  out
 }
 
 #' Factor the known-dispersion Gaussian posterior for one or more draws
@@ -322,15 +350,10 @@ rLMMNormal_joint_iid <- function(
   re_names <- system$re_names
   group_levels <- system$group_levels
 
+  ## theta = (gamma_full, alpha); alpha is empty without common effects.
   gamma_mean <- as.vector(solve(system$M, system$v))
-  fixef_mean <- stats::setNames(
-    lapply(re_names, function(k) {
-      g <- gamma_mean[system$idx[[k]]]
-      names(g) <- colnames(design$W[[k]])
-      g
-    }),
-    re_names
-  )
+  parts <- .lmerb_split_theta(system, design, gamma_mean)
+  fixef_mean <- parts$fixef
 
   mu_all_mean <- as.matrix(
     build_mu_all(design, fixef_mean, group_levels = group_levels)$mu_all
@@ -342,7 +365,7 @@ rLMMNormal_joint_iid <- function(
   for (jj in seq_len(system$J)) {
     lev <- group_levels[jj]
     mu_j <- mu_all_mean[, jj]
-    post_v_j <- system$Zty_scaled[[lev]] + system$P_b %*% mu_j
+    post_v_j <- .lmerb_post_v_j(system, lev, mu_j, parts$alpha)
     b_mean[jj, ] <- as.numeric(solve(system$post_P_j_list[[lev]], post_v_j))
   }
 
@@ -351,13 +374,15 @@ rLMMNormal_joint_iid <- function(
     chol_sys = chol_sys,
     gamma_mean = gamma_mean,
     fixef_mean = fixef_mean,
+    commonef_mean = parts$alpha,
     b_mean = b_mean
   )
 }
 
-#' One exact Gaussian draw of gamma and the group coefficients
+#' One exact Gaussian draw of gamma, the common effects and the group coefficients
 #'
-#' Uses a system already factored by \code{.rLMMNormal_factor_system()}.
+#' Uses a system already factored by \code{.rLMMNormal_factor_system()}:
+#' theta = (gamma, alpha) from its Gaussian, then each beta_j given theta.
 #' @noRd
 .rLMMNormal_draw_from_factor <- function(design, factored) {
   system <- factored$system
@@ -366,16 +391,10 @@ rLMMNormal_joint_iid <- function(
   group_levels <- system$group_levels
   p_re <- system$p_re
 
-  z_gamma <- stats::rnorm(system$P_total)
-  gamma_full <- factored$gamma_mean + backsolve(chol_sys$R_M, z_gamma)
-  fixef <- stats::setNames(
-    lapply(re_names, function(k) {
-      g <- gamma_full[system$idx[[k]]]
-      names(g) <- colnames(design$W[[k]])
-      g
-    }),
-    re_names
-  )
+  z_theta <- stats::rnorm(nrow(chol_sys$R_M))
+  theta <- factored$gamma_mean + backsolve(chol_sys$R_M, z_theta)
+  parts <- .lmerb_split_theta(system, design, theta)
+  fixef <- parts$fixef
 
   mu_all <- as.matrix(
     build_mu_all(design, fixef, group_levels = group_levels)$mu_all
@@ -387,13 +406,13 @@ rLMMNormal_joint_iid <- function(
   for (jj in seq_len(system$J)) {
     lev <- group_levels[jj]
     mu_j <- mu_all[, jj]
-    post_v_j <- system$Zty_scaled[[lev]] + system$P_b %*% mu_j
+    post_v_j <- .lmerb_post_v_j(system, lev, mu_j, parts$alpha)
     mean_j <- solve(system$post_P_j_list[[lev]], post_v_j)
     z_j <- stats::rnorm(p_re)
     b[jj, ] <- as.numeric(mean_j) + backsolve(chol_sys$R_j_list[[lev]], z_j)
   }
 
-  list(fixef = fixef, b = b, mu_all = mu_all)
+  list(fixef = fixef, commonef = parts$alpha, b = b, mu_all = mu_all)
 }
 
 #' Rebuild the Gaussian system at one residual variance and draw once

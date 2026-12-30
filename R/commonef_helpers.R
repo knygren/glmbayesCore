@@ -132,7 +132,8 @@
   unname(stats::lm.wfit(matrix(1, n, 1L), y - o, w)$coefficients[1L])
 }
 
-#' Stop when a design has common effects and the sampler does not use them yet.
+#' Stop when a design has common effects and the sampler does not use them yet
+#' (rglmerb(); rlmerb() uses them on its exact Gaussian routes).
 #' @noRd
 .lmebayes_stop_if_commonef <- function(design, where) {
   nms <- design$commonef.names
@@ -140,11 +141,109 @@
     stop(
       where, ": common effects (fixed effects without a matching random ",
       "effect: ", paste(nms, collapse = ", "), ") are supported by ",
-      "model_setup() and Prior_Setup_GLMM(), but not by the samplers yet. ",
-      "Give each a random effect (a random intercept for '(Intercept)' and ",
-      "group-level terms, a random slope for a covariate), or drop it.",
+      "rlmerb() for Gaussian models, but not by this sampler yet. ",
+      "Use rlmerb(), or give each a random effect (a random intercept for ",
+      "'(Intercept)' and group-level terms, a random slope for a covariate), ",
+      "or drop it.",
       call. = FALSE
     )
   }
   invisible(NULL)
+}
+
+#' Separate and check the common effects of a matrix-engine call
+#'
+#' The rLMM* engines take the common-effects design as \code{X_common} (one
+#' row per observation) and its prior as the \code{.commonef} element of
+#' \code{pfamily_list} (a \code{dNormal()}). Returns the group-effect
+#' \code{pfamily_list} without \code{.commonef}, the checked \code{X_common}
+#' (\code{NULL} when it has no columns), the prior as \code{list(mu, Sigma)}
+#' in \code{X_common}'s column order, and the \code{.commonef} pfamily itself.
+#' @noRd
+.rLMM_split_commonef <- function(pfamily_list, X_common, n_obs, fn_name) {
+  has_pf <- is.list(pfamily_list) && !inherits(pfamily_list, "pfamily") &&
+    ".commonef" %in% names(pfamily_list)
+  pf_c <- if (has_pf) pfamily_list[[".commonef"]] else NULL
+  if (has_pf) {
+    pfamily_list <- pfamily_list[setdiff(names(pfamily_list), ".commonef")]
+  }
+  p <- if (is.null(X_common)) 0L else NCOL(X_common)
+  if (p == 0L) {
+    if (has_pf) {
+      stop(fn_name, "(): 'pfamily_list' has a '.commonef' element, but there ",
+           "are no common effects ('X_common' is NULL or has no columns).",
+           call. = FALSE)
+    }
+    return(list(pfamily_list = pfamily_list, X_common = NULL, prior = NULL,
+                pfamily = NULL, p = 0L))
+  }
+  X <- as.matrix(X_common)
+  cn <- colnames(X)
+  if (!is.numeric(X) || nrow(X) != n_obs || any(!is.finite(X))) {
+    stop(fn_name, "(): 'X_common' must be a finite numeric matrix with one ",
+         "row per observation (", n_obs, ").", call. = FALSE)
+  }
+  if (is.null(cn) || anyNA(cn) || any(!nzchar(cn)) || anyDuplicated(cn)) {
+    stop(fn_name, "(): 'X_common' must have unique, non-empty column names.",
+         call. = FALSE)
+  }
+  if (!has_pf) {
+    stop(fn_name, "(): there are common effects (", paste(cn, collapse = ", "),
+         ") but 'pfamily_list' has no '.commonef' element for their prior. ",
+         "Use pfamily_list(Prior_Setup_GLMM(...)), or add ",
+         "'.commonef' = dNormal(mu, Sigma).", call. = FALSE)
+  }
+  if (!inherits(pf_c, "pfamily") || !identical(pf_c$pfamily, "dNormal")) {
+    stop(fn_name, "(): pfamily_list$.commonef must be a dNormal() prior.",
+         call. = FALSE)
+  }
+  mu <- pf_c$prior_list$mu
+  mu_nms <- if (is.matrix(mu)) rownames(mu) else names(mu)
+  mu <- as.numeric(mu)
+  Sigma <- as.matrix(pf_c$prior_list$Sigma)
+  if (length(mu) != p || !identical(dim(Sigma), c(p, p))) {
+    stop(fn_name, "(): pfamily_list$.commonef must have a mean of length ", p,
+         " and a ", p, " x ", p, " covariance (one per common effect: ",
+         paste(cn, collapse = ", "), ").", call. = FALSE)
+  }
+  if (!is.null(mu_nms) && all(nzchar(mu_nms))) {
+    if (!setequal(mu_nms, cn)) {
+      stop(fn_name, "(): the names of pfamily_list$.commonef (",
+           paste(mu_nms, collapse = ", "), ") do not match the common effects (",
+           paste(cn, collapse = ", "), ").", call. = FALSE)
+    }
+    ord <- match(cn, mu_nms)
+    mu <- mu[ord]
+    Sigma <- Sigma[ord, ord, drop = FALSE]
+  }
+  Sigma <- 0.5 * (Sigma + t(Sigma))
+  if (inherits(try(chol(Sigma), silent = TRUE), "try-error")) {
+    stop(fn_name, "(): the covariance of pfamily_list$.commonef must be ",
+         "positive definite.", call. = FALSE)
+  }
+  names(mu) <- cn
+  dimnames(Sigma) <- list(cn, cn)
+  pf_c$prior_list$mu <- matrix(mu, ncol = 1L, dimnames = list(cn, NULL))
+  pf_c$prior_list$Sigma <- Sigma
+  list(pfamily_list = pfamily_list, X_common = X,
+       prior = list(mu = mu, Sigma = Sigma), pfamily = pf_c, p = p)
+}
+
+#' Stop on a route that does not use the common effects yet
+#' @noRd
+.rLMM_stop_commonef_route <- function(fn_name, route) {
+  stop(fn_name, "(): common effects are supported by the exact Gaussian ",
+       "routes (fixed sigma^2 with sim_method = \"DEFAULT\", and a pooled ",
+       "dGamma() sigma^2), not by ", route, " yet.", call. = FALSE)
+}
+
+#' Record the checked common effects on an engine's input list
+#' @noRd
+.rLMM_attach_commonef <- function(inp, ce) {
+  if (ce$p > 0L) {
+    inp$X_common <- ce$X_common
+    inp$commonef_prior <- ce$prior
+    inp$commonef_pfamily <- ce$pfamily
+  }
+  inp
 }

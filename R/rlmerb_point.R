@@ -15,9 +15,11 @@
   if (!inherits(design, "model_setup")) {
     stop("'design' must be a model_setup object.", call. = FALSE)
   }
-  ## Common effects: model_setup() and Prior_Setup_GLMM() handle them; the
-  ## samplers do not yet (PLAN_likelihood_fixed_effects_gaussian.md, round 2).
-  .lmebayes_stop_if_commonef(design, paste0(fn_name, "()"))
+  ## Common effects: the exact Gaussian routes of rlmerb() use them (the
+  ## two-block route stops in its engine); rglmerb() does not yet.
+  if (!identical(fn_name, "rlmerb")) {
+    .lmebayes_stop_if_commonef(design, paste0(fn_name, "()"))
+  }
   if (is.null(pfamily_list)) {
     stop(
       "'pfamily_list' is required for ", fn_name, "() (named Block~2 pfamily ",
@@ -74,7 +76,8 @@
 .rlmerb_thin_Prior <- function(prior, disp_info, block1_prior) {
   list(
     block1_prior          = block1_prior,
-    pfamily_list          = prior$pfamily_list,
+    pfamily_list          = if (is.null(prior$commonef.pfamily)) prior$pfamily_list else
+      c(prior$pfamily_list, list(.commonef = prior$commonef.pfamily)),
     group.dispersion      = disp_info$dispersion_fix,
     dispersion_mode       = disp_info$mode,
     dispersion_pfamily    = disp_info$dispersion_pfamily,
@@ -94,7 +97,8 @@
   measurement_prior_list <- list(
     group.Sigma      = prior$group.Sigma,
     pop.prior_list   = prior$pop.prior_list,
-    group.dispersion = prior$group.dispersion
+    group.dispersion = prior$group.dispersion,
+    commonef.prior   = prior$commonef.prior
   )
   re_names <- design$groupef.names
   is_gaussian <- identical(family$family, "gaussian")
@@ -124,6 +128,7 @@
   )
   list(
     fixef      = pm$fixef,
+    commonef   = pm$commonef,
     fixef_init = fixef_init,
     b_mean     = pm$b_mean,
     icm_info   = list(
@@ -246,6 +251,7 @@ rlmerb_point <- function(
     call                  = cl,
     popef.mode            = icm$fixef,
     popef.init            = icm$fixef_init,
+    commonef.mode         = icm$commonef,
     groupef.mode          = icm$b_mean,
     popef.means           = NULL,
     popef                 = NULL,

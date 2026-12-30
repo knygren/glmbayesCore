@@ -34,7 +34,9 @@
 #' @return A list with components \code{fixef}, \code{b_mean}, \code{converged},
 #'   \code{iterations}, and \code{delta} (the Mahalanobis-distance stopping
 #'   statistic described under \code{tol}; always \code{0} for
-#'   \code{lmerb_posterior_mean()}).
+#'   \code{lmerb_posterior_mean()}). When the design has common effects
+#'   (\code{design$X_common}, prior \code{measurement_prior_list$commonef.prior}),
+#'   also \code{commonef}, their posterior mean.
 #' @seealso \code{\link{build_mu_all}}
 #' @name lmebayes_posterior_icm
 #' @aliases lmerb_posterior_mean
@@ -75,26 +77,20 @@ lmerb_posterior_mean <- function(design,
   }
 
   system <- .lmerb_posterior_normal_system(design, measurement_prior_list)
-  gamma_full <- as.vector(solve(system$M, system$v))
+  theta <- as.vector(solve(system$M, system$v))
+  parts <- .lmerb_split_theta(system, design, theta)
 
-  fixef <- stats::setNames(
-    lapply(system$re_names, function(k) {
-      g <- gamma_full[system$idx[[k]]]
-      names(g) <- colnames(design$W[[k]])
-      g
-    }),
-    system$re_names
-  )
+  b <- .lmerb_posterior_b_given_gamma(system, design, parts$fixef, parts$alpha)
 
-  b <- .lmerb_posterior_b_given_gamma(system, design, fixef)
-
-  list(
-    fixef      = fixef,
+  out <- list(
+    fixef      = parts$fixef,
     b_mean     = b$b,
     converged  = TRUE,
     iterations = 1L,
     delta      = 0
   )
+  if (!is.null(parts$alpha)) out$commonef <- parts$alpha
+  out
 }
 
 #' Exact posterior covariance of the stacked Block~2 hyperparameter vector
@@ -125,6 +121,8 @@ lmerb_posterior_mean <- function(design,
 #'   total Block~2 hyperparameter count, summed over RE components), dimnamed
 #'   \code{"re_component | covariate"} in the same stacking order as the
 #'   package-internal \code{.two_block_snapshot_fixef_cov()}'s \code{coef_index}.
+#'   When the design has common effects, they follow as rows and columns
+#'   \code{".commonef | name"} (the joint covariance of both).
 #' @seealso \code{\link{lmerb_posterior_mean}},
 #'   \code{\link{plot_var_convergence}}, \code{\link{rLMMNormal_joint_iid}}.
 #'
@@ -140,6 +138,9 @@ lmerb_posterior_covariance <- function(design, measurement_prior_list) {
   lbl <- unlist(lapply(system$re_names, function(k) {
     paste(k, colnames(design$W[[k]]), sep = " | ")
   }), use.names = FALSE)
+  if (isTRUE(system$p_alpha > 0L)) {
+    lbl <- c(lbl, paste(".commonef", system$commonef.names, sep = " | "))
+  }
   dimnames(Sigma) <- list(lbl, lbl)
   Sigma
 }
@@ -315,12 +316,71 @@ lmerb_posterior_covariance <- function(design, measurement_prior_list) {
     }
   }
 
+  ## --- Common effects alpha (y_j = o_j + X_j alpha + Z_j b_j + e_j).
+  ##
+  ## theta = (gamma_full, alpha). Eliminating b_j from the joint precision
+  ## (Schur complement with S_j = post_P_j^{-1}, B_j = Z_j' W_j X_j / sigma_j^2,
+  ## and H_j the map gamma_full -> mu_j(gamma)) adds
+  ##   alpha-alpha: sum_j X_j' W_j X_j / sigma_j^2 - B_j' S_j B_j + Sigma_alpha^{-1}
+  ##   alpha-gamma: sum_j B_j' S_j P_b H_j  (= B_j' D_j H_j, D_j = S_j P_b)
+  ##   rhs alpha:   sum_j X_j' W_j y_j / sigma_j^2 - B_j' a_j + Sigma_alpha^{-1} mu_alpha
+  ## and leaves the gamma-gamma block and the gamma part of v unchanged, so
+  ## p_alpha = 0 gives exactly the system above. b_j given theta then uses
+  ## Zty_scaled_j - B_j alpha in place of Zty_scaled_j.
+  ce <- .lmerb_commonef_inputs(design, measurement_prior_list)
+  p_alpha <- ce$p_alpha
+  ZtX_scaled <- NULL
+  idx_alpha <- integer(0)
+  if (p_alpha > 0L) {
+    X_c <- ce$X
+    P_alpha <- solve(ce$Sigma)
+    ZtX_scaled <- stats::setNames(vector("list", J), group_levels)
+    Q_aa <- P_alpha
+    l_a  <- as.vector(P_alpha %*% ce$mu)
+    Q_ag <- matrix(0.0, p_alpha, P_total)
+    for (jj in seq_len(J)) {
+      lev  <- group_levels[jj]
+      rows <- which(g_chr == lev)
+      sigma2_j <- if (length(sigma2) > 1L) sigma2[[jj]] else sigma2
+      X_j <- X_c[rows, , drop = FALSE]
+      Z_j <- design$D[rows, , drop = FALSE]
+      w_j <- w_obs[rows]
+      y_j <- design$y[rows] - o_obs[rows]
+      B_j <- crossprod(Z_j, X_j * w_j) / sigma2_j            # q x p_alpha
+      ZtX_scaled[[lev]] <- B_j
+      SB_j <- solve(post_P_j_list[[lev]], B_j)
+      Q_aa <- Q_aa + crossprod(X_j, X_j * w_j) / sigma2_j - crossprod(B_j, SB_j)
+      l_a  <- l_a + as.vector(crossprod(X_j, y_j * w_j)) / sigma2_j -
+        as.vector(crossprod(B_j, a_list[[lev]]))
+      BD_j <- crossprod(B_j, D_list[[lev]])                  # p_alpha x q
+      for (ik2 in seq_len(p_re)) {
+        k2 <- re_names[[ik2]]
+        Q_ag[, idx[[k2]]] <- Q_ag[, idx[[k2]]] +
+          outer(BD_j[, ik2], as.numeric(design$W[[k2]][jj, ]))
+      }
+    }
+    Q_aa <- 0.5 * (Q_aa + t(Q_aa))
+    idx_alpha <- P_total + seq_len(p_alpha)
+    M_ext <- matrix(0.0, P_total + p_alpha, P_total + p_alpha)
+    M_ext[seq_len(P_total), seq_len(P_total)] <- M
+    M_ext[idx_alpha, seq_len(P_total)] <- Q_ag
+    M_ext[seq_len(P_total), idx_alpha] <- t(Q_ag)
+    M_ext[idx_alpha, idx_alpha] <- Q_aa
+    M <- M_ext
+    v <- c(v, l_a)
+  }
+
   list(
     M             = M,
     v             = v,
     idx           = idx,
     p_k           = p_k,
     P_total       = P_total,
+    p_alpha       = p_alpha,
+    idx_alpha     = idx_alpha,
+    P_theta       = P_total + p_alpha,
+    commonef.names = ce$names,
+    ZtX_scaled    = ZtX_scaled,
     post_P_j_list = post_P_j_list,
     Zty_scaled    = Zty_scaled,
     P_b           = P_b,
@@ -329,6 +389,70 @@ lmerb_posterior_covariance <- function(design, measurement_prior_list) {
     J             = J,
     p_re          = p_re
   )
+}
+
+#' Common-effects design and prior for the Gaussian system
+#'
+#' Reads \code{design$X_common} and \code{measurement_prior_list$commonef.prior}
+#' (\code{list(mu, Sigma)}, from the \code{.commonef} element of
+#' \code{pfamily_list}). Returns \code{p_alpha = 0} when the design has no
+#' common effects; errors when one is present without the other.
+#' @noRd
+.lmerb_commonef_inputs <- function(design, measurement_prior_list) {
+  X <- design$X_common
+  cp <- measurement_prior_list$commonef.prior
+  p <- if (is.null(X)) 0L else ncol(as.matrix(X))
+  if (p == 0L) {
+    if (!is.null(cp)) {
+      stop("A common-effects prior (.commonef) was supplied, but the design ",
+           "has no common effects (X_common).", call. = FALSE)
+    }
+    return(list(p_alpha = 0L, names = character(0)))
+  }
+  if (is.null(cp)) {
+    stop("The design has common effects (",
+         paste(colnames(X), collapse = ", "), ") but no prior for them: ",
+         "add the '.commonef' element of pfamily_list(Prior_Setup_GLMM(...)).",
+         call. = FALSE)
+  }
+  X <- as.matrix(X)
+  list(
+    p_alpha = p,
+    names   = colnames(X),
+    X       = X,
+    mu      = as.numeric(cp$mu),
+    Sigma   = as.matrix(cp$Sigma)
+  )
+}
+
+#' Split a solved or drawn theta = (gamma_full, alpha) into named pieces
+#' @noRd
+.lmerb_split_theta <- function(system, design, theta) {
+  theta <- as.numeric(theta)
+  fixef <- stats::setNames(
+    lapply(system$re_names, function(k) {
+      g <- theta[system$idx[[k]]]
+      names(g) <- colnames(design$W[[k]])
+      g
+    }),
+    system$re_names
+  )
+  alpha <- if (isTRUE(system$p_alpha > 0L)) {
+    stats::setNames(theta[system$idx_alpha], system$commonef.names)
+  } else {
+    NULL
+  }
+  list(fixef = fixef, alpha = alpha)
+}
+
+#' Right-hand side of b_j | (gamma, alpha): Zty_j - B_j alpha + P_b mu_j
+#' @noRd
+.lmerb_post_v_j <- function(system, lev, mu_j, alpha = NULL) {
+  out <- system$Zty_scaled[[lev]] + system$P_b %*% mu_j
+  if (!is.null(alpha) && isTRUE(system$p_alpha > 0L)) {
+    out <- out - system$ZtX_scaled[[lev]] %*% alpha
+  }
+  out
 }
 
 #' Block~1 conditional mean given a Block~2 hyperparameter vector
@@ -341,7 +465,7 @@ lmerb_posterior_covariance <- function(design, measurement_prior_list) {
 #' every group \eqn{j}, using the \code{post_P_j} / \code{Zty_scaled} /
 #' \code{P_b} already built by \code{.lmerb_posterior_normal_system()}.
 #' @noRd
-.lmerb_posterior_b_given_gamma <- function(system, design, fixef) {
+.lmerb_posterior_b_given_gamma <- function(system, design, fixef, alpha = NULL) {
   group_levels <- system$group_levels
   J    <- system$J
   p_re <- system$p_re
@@ -356,7 +480,7 @@ lmerb_posterior_covariance <- function(design, measurement_prior_list) {
   for (jj in seq_len(J)) {
     lev      <- group_levels[jj]
     mu_j     <- mu_all[, jj]
-    post_v_j <- system$Zty_scaled[[lev]] + system$P_b %*% mu_j
+    post_v_j <- .lmerb_post_v_j(system, lev, mu_j, alpha)
     b[jj, ]  <- solve(system$post_P_j_list[[lev]], post_v_j)
   }
 

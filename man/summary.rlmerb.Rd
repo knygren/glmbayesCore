@@ -72,6 +72,10 @@ across groups, per component.}
 \item{any_non_normal}{\code{TRUE} when any Block~2 component uses a
 non-\code{dNormal} prior. Mixed-model fits from this package keep
 this \code{FALSE}.}
+\item{commonef}{For a Gaussian fit with common effects
+(\code{design$X_common}): a list with \code{coefficients0} (prior and
+reference-fit columns), \code{coefficients} and \code{Percentiles},
+laid out like the population effects; \code{NULL} otherwise.}
 \item{ridge_weights, weighting}{For an \code{rglmerb} fit summarized with
 importance weights: the weighting mode (\code{"psis"}, \code{"raw"}
 or \code{"none"}) and a list describing the weights (\code{mode},

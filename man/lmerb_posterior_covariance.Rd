@@ -20,6 +20,8 @@ A \code{P_total x P_total} covariance matrix (\code{P_total} = the
 total Block~2 hyperparameter count, summed over RE components), dimnamed
 \code{"re_component | covariate"} in the same stacking order as the
 package-internal \code{.two_block_snapshot_fixef_cov()}'s \code{coef_index}.
+When the design has common effects, they follow as rows and columns
+\code{".commonef | name"} (the joint covariance of both).
 }
 \description{
 Companion to \code{\link{lmerb_posterior_mean}}: instead of solving for the

@@ -1,7 +1,8 @@
 ## Common effects (fixed effects without a matching random effect, one
 ## coefficient shared by every group), round 1: design extraction,
-## identifiability, the prior from Prior_Setup_GLMM(), and a clear stop in the
-## samplers (PLAN_likelihood_fixed_effects_gaussian.md). Example: Days in
+## identifiability, and the prior from Prior_Setup_GLMM()
+## (PLAN_likelihood_fixed_effects_gaussian.md); the samplers are tested in
+## test-commonef-samplers.R. Example: Days in
 ## Reaction ~ Days + (1 | Subject) on lme4::sleepstudy.
 
 ce_form <- Reaction ~ Days + (1 | Subject)
@@ -144,13 +145,11 @@ test_that("no random intercept: the fixed intercept is a common effect", {
   expect_equal(unname(ps_w$commonef.prior_list$mu),
                stats::weighted.mean(dat$Reaction - dat$o, dat$w))
 
-  ## the samplers stop
-  expect_error(
-    rlmerb(n = 5, design = d, pfamily_list = pfamily_list(ps),
-           dispprior_list = list(dispersion = ps$group.dispersion),
-           progbar = FALSE, verbose = FALSE),
-    "not by the samplers yet", fixed = TRUE
-  )
+  ## rlmerb() uses it (round 2)
+  pt <- rlmerb(design = d, pfamily_list = pfamily_list(ps),
+               dispprior_list = list(dispersion = ps$group.dispersion),
+               simulate = FALSE, verbose = FALSE, print_icm_table = FALSE)
+  expect_identical(names(pt$commonef.mode), "(Intercept)")
 })
 
 test_that("no random intercept: intercept, a level-1 covariate and a group-level term together", {
@@ -189,20 +188,20 @@ test_that("no random intercept: intercept, a level-1 covariate and a group-level
   expect_identical(colnames(d1$W[["(Intercept)"]]), c("(Intercept)", "a"))
 })
 
-test_that("the samplers stop clearly while common effects are not supported there", {
+test_that("rglmerb() stops clearly while common effects are not supported there", {
   dat <- lme4::sleepstudy
   d <- suppressMessages(model_setup(ce_form, data = dat))
   ps <- suppressMessages(Prior_Setup_GLMM(ce_form, data = dat))
   expect_error(
-    rlmerb(n = 5, design = d, pfamily_list = pfamily_list(ps),
-           dispprior_list = list(dispersion = ps$group.dispersion),
-           progbar = FALSE, verbose = FALSE),
-    "not by the samplers yet", fixed = TRUE
+    .rlmerb_prepare_prior(design = d, pfamily_list = pfamily_list(ps),
+                          dispprior_list = list(dispersion = ps$group.dispersion),
+                          family = stats::gaussian(), fn_name = "rglmerb"),
+    "not by this sampler yet", fixed = TRUE
   )
-  expect_error(
-    rlmerb(n = 5, design = d, pfamily_list = pfamily_list(ps),
-           dispprior_list = list(dispersion = ps$group.dispersion), simulate = FALSE,
-           verbose = FALSE),
-    "not by the samplers yet", fixed = TRUE
-  )
+  ## rlmerb() runs
+  set.seed(3)
+  fit <- rlmerb(n = 5, design = d, pfamily_list = pfamily_list(ps),
+                dispprior_list = list(dispersion = ps$group.dispersion),
+                progbar = FALSE, verbose = FALSE, print_icm_table = FALSE)
+  expect_equal(dim(fit$commonef), c(5L, 1L))
 })

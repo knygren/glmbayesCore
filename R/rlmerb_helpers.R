@@ -367,6 +367,12 @@
   )
   group.dispersion <- disp_res$dispersion_fix
 
+  ## --- common effects: '.commonef' element, checked against X_common --------
+  ce <- .rLMM_split_commonef(
+    pfamily_list, design$X_common, length(design$y), fn_name
+  )
+  pfamily_list <- ce$pfamily_list
+
   ## --- pfamily_list ---------------------------------------------------------
   if (!is.list(pfamily_list) || length(pfamily_list) != p_re) {
     stop(
@@ -502,6 +508,8 @@
     window_diagnostics    = disp_res$window_diagnostics,
     group.Sigma           = group.Sigma,
     pop.prior_list        = prior_list,
+    commonef.prior        = ce$prior,
+    commonef.pfamily      = ce$pfamily,
     ptypes         = ptypes,
     any_non_normal = any(ptypes != "dNormal")
   )
@@ -741,13 +749,20 @@ matrix_args_lmm <- function(
     D             = design$D,
     group         = grp,
     W             = design$W,
-    pfamily_list  = prior$pfamily_list,
+    pfamily_list  = if (is.null(prior$commonef.pfamily)) prior$pfamily_list else
+      c(prior$pfamily_list, list(.commonef = prior$commonef.pfamily)),
     offset        = ow$offset,
     weights       = ow$weights,
     tv_tol        = tv_tol,
     progbar       = progbar,
     verbose       = verbose
   )
+
+  ## Common effects (Gaussian): their design; the prior travels as the
+  ## '.commonef' element of pfamily_list.
+  if (!is.null(prior$commonef.pfamily)) {
+    args$X_common <- design$X_common
+  }
 
   if (identical(disp_info$mode, "gamma")) {
     args$dispprior_list <- .lmebayes_ing_measurement_prior_list(
@@ -926,6 +941,9 @@ matrix_args_lmm <- function(
 .lmebayes_add_popef_summaries <- function(x) {
   if (!is.null(x$popef)) {
     x$popef.means <- lapply(x$popef, colMeans)
+  }
+  if (!is.null(x$commonef)) {
+    x$commonef.means <- colMeans(x$commonef)
   }
   if (!is.null(x$popef.dispersion)) {
     x$popef.dispersion.mean <- colMeans(x$popef.dispersion)

@@ -59,6 +59,11 @@
   if (.lmebayes_popef_present(x$popef)) {
     cat("Simulated Population Coefficients:\n")
     .lmebayes_print_popef_blocks(x$popef, digits = digits, as_draws = TRUE)
+    if (!is.null(x$commonef)) {
+      cat("\nSimulated Common Effects (same for every group):\n")
+      .lmebayes_print_popef_blocks(list(x$commonef), digits = digits,
+                                   as_draws = TRUE)
+    }
     if (!is.null(x$groupef)) {
       cat(
         "\nGroup draws are in $groupef. Use print_groupef() to display them.\n\n",
@@ -70,6 +75,11 @@
   } else if (.lmebayes_popef_present(x$popef.mode)) {
     cat("Population Modes:\n")
     .lmebayes_print_popef_blocks(x$popef.mode, digits = digits, as_draws = FALSE)
+    if (!is.null(x$commonef.mode)) {
+      cat("\nCommon Effects (same for every group):\n")
+      .lmebayes_print_popef_blocks(list(x$commonef.mode), digits = digits,
+                                   as_draws = FALSE)
+    }
     cat("\nNo simulated draws\n\n")
   } else {
     cat("No coefficients\n\n")

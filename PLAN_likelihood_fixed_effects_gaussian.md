@@ -155,6 +155,21 @@ joint-existence LP is for non-Gaussian families, item 3):
 
 ## 4. Round 2: the exact samplers (glmbayesCore)
 
+**Progress (30 Dec 2026):** implemented; awaiting the user's document/check/
+install round. Tests in `tests/testthat/test-commonef-samplers.R` (brute-force
+joint posterior to 1e-10, iid draws, pooled sigma^2 marginal against the
+dense Gaussian density, stacked phi1d form, joint `rss_min`, weights/offset/
+replication, flat-prior recovery of `lmer`'s `fixef()` with and without a
+random intercept) pass in a workspace R-only build. Notes on the
+implementation: the alpha prior reaches the engines as the `.commonef`
+element of `pfamily_list` with the design as `X_common` (a new argument of the
+rLMM* exports and `rLMMNormal_joint_iid()`); `.priors_from_pfamily_list()`
+splits it off (`prior$commonef.prior`, `prior$commonef.pfamily`), so
+`.two_block_validate_pfamily_list()` still sees group effects only. The
+two-block route and the per-group dispersion branch stop.
+`.lmebayes_design_reference()` needed no change: the summary looks the
+common effects up in the reference fit's `fixef()`/`vcov()` by name.
+
 ### 4.1 The joint Gaussian system (`R/lmebayes_posterior_icm.R`)
 
 `.lmerb_posterior_normal_system()` eliminates each beta_j and solves one

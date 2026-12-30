@@ -1,5 +1,16 @@
 # glmbayesCore 0.7.0 (development version)
 
+* **Common effects in Gaussian mixed models (part 2 of 3)**: `rlmerb()` now
+  samples them. The exact Gaussian system behind the fixed-sigma^2 iid route,
+  the pooled `dGamma()` sigma^2 route and `rlmerb(simulate = FALSE)` works in
+  (gamma, alpha), with each group's coefficients eliminated as before, so the
+  common effects alpha are drawn jointly with gamma and the draws stay exact.
+  Fits gain `commonef`, `commonef.mode` and `commonef.means`, shown by
+  `print()` and `summary()` (with the reference fit's estimate). The matrix
+  engines (`rLMMNormal_reg*()`, `rLMMindepNormalGamma_reg*()`) take the
+  design as a new `X_common` argument and its prior as the `.commonef`
+  element of `pfamily_list`. The two-block Gibbs route
+  (`sim_method = "TWO_BLOCK_GIBBS"`) and `rglmerb()` stop with common effects.
 * **Common effects in Gaussian mixed models (part 1 of 3)**: a level-1
   covariate without a random slope (for example `Days` in
   `Reaction ~ Days + (1 | Subject)`) is now a *common effect*, a coefficient

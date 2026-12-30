@@ -26,7 +26,9 @@ and \code{delta = 0}. Default \code{1e-10}.}
 A list with components \code{fixef}, \code{b_mean}, \code{converged},
 \code{iterations}, and \code{delta} (the Mahalanobis-distance stopping
 statistic described under \code{tol}; always \code{0} for
-\code{lmerb_posterior_mean()}).
+\code{lmerb_posterior_mean()}). When the design has common effects
+(\code{design$X_common}, prior \code{measurement_prior_list$commonef.prior}),
+also \code{commonef}, their posterior mean.
 }
 \description{
 \code{lmerb_posterior_mean()} solves for the exact joint Gaussian

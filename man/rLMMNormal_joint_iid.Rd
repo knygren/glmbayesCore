@@ -15,7 +15,8 @@ rLMMNormal_joint_iid(
   progbar = TRUE,
   verbose = FALSE,
   offset = NULL,
-  weights = NULL
+  weights = NULL,
+  x_common = NULL
 )
 }
 \arguments{
@@ -48,6 +49,13 @@ flag they pass to \code{\link{rLMMNormal_reg_known_vcov}}.}
 observation, as in \code{lmer()}: observation \eqn{i} has variance
 \eqn{\sigma^2 / w_i}, and the offset is subtracted from the response.
 \code{NULL} (default) means no offset and unit weights.}
+
+\item{x_common}{Optional common-effects design: one row per observation,
+columns whose coefficients \eqn{\alpha} are shared by every group
+(\code{design$X_common} of \code{\link{model_setup}}). Their prior is the
+\code{.commonef} element of \code{pfamily_list}, a \code{dNormal()}.
+\eqn{\alpha} is drawn jointly with \eqn{\gamma}. \code{NULL} (default)
+means none.}
 }
 \value{
 Object of class \code{"rLMMNormal_joint_iid"}, a list with
@@ -64,7 +72,8 @@ posterior mean that every draw is centered on (what
 group-\eqn{b_j} analogue of \code{fixef_mean}. Unlike \code{b_last}
 (the random effects from the final stored draw only), \code{b_mean} is
 a stable point estimate: it is computed once, directly from
-\code{fixef_mean}, with no Monte Carlo noise.
+\code{fixef_mean}, with no Monte Carlo noise. With common effects, also
+\code{commonef_draws} (\code{n x p_alpha}) and \code{commonef_mean}.
 }
 \description{
 Exact iid simulation for the known-variance Gaussian LMM, restricted to

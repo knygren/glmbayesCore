@@ -30,7 +30,9 @@
     pilot_ub          = NULL,
     tv_tol            = NULL,
     offset            = NULL,
-    weights           = 1
+    weights           = 1,
+    commonef          = NULL,
+    commonef.mode     = NULL
 ) {
   if (!is.list(convergence_info)) {
     convergence_info <- list()
@@ -87,6 +89,12 @@
   }
   if (!is.null(staged$popef.iters)) {
     out$popef.iters <- staged$popef.iters
+  }
+  ## Common effects (one coefficient per column of design$X_common, shared
+  ## by every group): draws n x p_alpha and the mode.
+  if (!is.null(commonef)) {
+    out$commonef <- commonef
+    out$commonef.mode <- commonef.mode
   }
   if (!is.null(staged[["group.dispersion"]])) {
     out[["group.dispersion"]] <- staged[["group.dispersion"]]

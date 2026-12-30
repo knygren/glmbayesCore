@@ -25,7 +25,8 @@ rLMMNormal_reg(
   tv_tol = 0.01,
   progbar = TRUE,
   verbose = FALSE,
-  sim_method = "DEFAULT"
+  sim_method = "DEFAULT",
+  X_common = NULL
 )
 
 rLMMNormal_reg_known_vcov(
@@ -43,7 +44,8 @@ rLMMNormal_reg_known_vcov(
   tv_tol = 0.01,
   progbar = TRUE,
   verbose = FALSE,
-  sim_method = "DEFAULT"
+  sim_method = "DEFAULT",
+  X_common = NULL
 )
 
 rLMMNormal_reg_known_vcov_iid(
@@ -60,7 +62,8 @@ rLMMNormal_reg_known_vcov_iid(
   icm_maxit = 200L,
   tv_tol = 0.01,
   progbar = TRUE,
-  verbose = FALSE
+  verbose = FALSE,
+  X_common = NULL
 )
 
 rLMMNormal_reg_known_vcov_two_bg(
@@ -77,7 +80,8 @@ rLMMNormal_reg_known_vcov_two_bg(
   icm_maxit = 200L,
   tv_tol = 0.01,
   progbar = TRUE,
-  verbose = FALSE
+  verbose = FALSE,
+  X_common = NULL
 )
 
 rLMMindepNormalGamma_reg(
@@ -95,7 +99,8 @@ rLMMindepNormalGamma_reg(
   tv_tol = 0.01,
   progbar = TRUE,
   verbose = FALSE,
-  weight_type = "precision"
+  weight_type = "precision",
+  X_common = NULL
 )
 
 rLMMindepNormalGamma_reg_known_vcov(
@@ -113,7 +118,8 @@ rLMMindepNormalGamma_reg_known_vcov(
   tv_tol = 0.01,
   progbar = TRUE,
   verbose = FALSE,
-  weight_type = "precision"
+  weight_type = "precision",
+  X_common = NULL
 )
 }
 \arguments{
@@ -203,6 +209,17 @@ Theorem~3 at the ICM population start; pilot chain counts likewise.}
 \code{"TWO_BLOCK_GIBBS"} (two-block Gibbs sweeps, see
 \code{\link{rLMMNormal_reg_known_vcov_two_bg}}).}
 
+\item{X_common}{Optional common-effects design: one row per observation,
+with unique column names; the coefficients \eqn{\alpha} of its columns
+are shared by every group (\code{design$X_common} of
+\code{\link{model_setup}}, Gaussian models only). Their prior is the
+\code{.commonef} element of \code{pfamily_list}, a
+\code{\link[glmbayesCore]{dNormal}()}; \code{pfamily_list(Prior_Setup_GLMM(...))}
+adds it. Used by the exact routes (fixed \eqn{\sigma^2} with
+\code{sim_method = "DEFAULT"}, and a pooled \code{dGamma()}
+\eqn{\sigma^2}), which draw \eqn{\alpha} jointly with \eqn{\gamma};
+the two-block Gibbs route stops. \code{NULL} (default) means none.}
+
 \item{weight_type}{How prior \code{weights} are read for a pooled
 \code{dGamma()} \eqn{\sigma^2} (\code{rLMMindepNormalGamma_reg()} and
 \code{rLMMindepNormalGamma_reg_known_vcov()}): \code{"precision"}
@@ -237,6 +254,10 @@ coefficient draws \eqn{\gamma_k}.}
 point estimates and main-stage starts.}
 \item{\code{popef.dispersion}, \code{popef.iters}}{Optional population
 per-draw diagnostics when produced by the sampler.}
+\item{\code{commonef}, \code{commonef.mode}}{With \code{X_common}:
+\code{n x p_alpha} draws of the common effects and their exact
+posterior mean (at \eqn{\sigma^2}'s plug-in under a pooled
+\code{dGamma()}).}
 \item{\code{group.dispersion}}{Observation residual variance
 \eqn{\sigma^2}/\eqn{\sigma^2_j} when present (fixed scalar/vector or
 draws under a Gamma measurement prior). Optional

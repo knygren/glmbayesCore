@@ -111,6 +111,10 @@
 #'   \item{any_non_normal}{\code{TRUE} when any Block~2 component uses a
 #'     non-\code{dNormal} prior. Mixed-model fits from this package keep
 #'     this \code{FALSE}.}
+#'   \item{commonef}{For a Gaussian fit with common effects
+#'     (\code{design$X_common}): a list with \code{coefficients0} (prior and
+#'     reference-fit columns), \code{coefficients} and \code{Percentiles},
+#'     laid out like the population effects; \code{NULL} otherwise.}
 #'   \item{ridge_weights, weighting}{For an \code{rglmerb} fit summarized with
 #'     importance weights: the weighting mode (\code{"psis"}, \code{"raw"}
 #'     or \code{"none"}) and a list describing the weights (\code{mode},
@@ -201,6 +205,8 @@ summary.rlmerb <- function(object, groups = NULL, ...) {
                                                                     w = w),
     sigma2_group_overview     = .lmebayes_sigma2_group_overview(object, w = w),
 
+    commonef         = .lmebayes_commonef_summary(object, n_draws = n_draws,
+                                                  w = w),
     groupef_overview = .lmebayes_groupef_overview(object, w = w),
     ridge_weights    = if (!is.null(weighting)) weighting$mode else NULL,
     weighting        = weighting
@@ -221,6 +227,10 @@ summary.rlmerb <- function(object, groups = NULL, ...) {
     p$coefficients0 <- .lmebayes_relabel_reference(p$coefficients0, ref$label)
     p
   })
+  if (!is.null(res$commonef)) {
+    res$commonef$coefficients0 <-
+      .lmebayes_relabel_reference(res$commonef$coefficients0, ref$label)
+  }
 
   class(res) <- "summary.rlmerb"
   res
@@ -369,6 +379,19 @@ print.summary.rlmerb <- function(x, digits = max(3, getOption("digits") - 3),
   cat("\nDistribution Percentiles\n\n")
   stats::printCoefmat(x$popef_percentiles_overview, digits = digits,
                       quote = FALSE)
+
+  if (!is.null(x$commonef)) {
+    cat("\n=== Common effects (same for every group) ===\n")
+    cat("\nPrior Estimates with Standard Deviations\n\n")
+    stats::printCoefmat(x$commonef$coefficients0, digits = digits,
+                        quote = FALSE, na.print = "NA")
+    cat("\nBayesian Estimates Based on", x$n, "draws\n\n")
+    stats::printCoefmat(x$commonef$coefficients, digits = digits,
+                        quote = FALSE, signif.stars = FALSE)
+    cat("\nDistribution Percentiles\n\n")
+    stats::printCoefmat(x$commonef$Percentiles, digits = digits,
+                        quote = FALSE)
+  }
 
   cat("\n=== Block 1 group effects ===\n")
   cat("\nDistribution of posterior modes across groups\n\n")
@@ -530,6 +553,75 @@ print.summary.rlmerb <- function(x, digits = max(3, getOption("digits") - 3),
 
   pct <- t(apply(draws, 2L, .lmebayes_wquantile,
                  probs = c(0.01, 0.025, 0.05, 0.5, 0.95, 0.975, 0.99), w = w))
+  colnames(pct) <- c("1.0%", "2.5%", "5.0%", "Median",
+                     "95.0%", "97.5%", "99.0%")
+  rownames(pct) <- par
+
+  list(coefficients0 = Tab0, coefficients = TAB, Percentiles = pct)
+}
+
+## Common effects (design$X_common): prior, reference-fit estimate, and
+## posterior tables in the layout of the population effects. NULL when the
+## fit has none.
+#' @noRd
+.lmebayes_commonef_summary <- function(object, n_draws, w = NULL) {
+  draws <- object$commonef
+  cp <- object$prior$commonef.prior
+  if (is.null(draws) || is.null(cp)) {
+    return(NULL)
+  }
+  par <- colnames(draws)
+  prior_mean <- as.numeric(cp$mu[par])
+  prior_sd <- sqrt(diag(as.matrix(cp$Sigma))[par])
+
+  fit <- .lmebayes_design_reference(object$design)$fit
+  fe <- if (is.null(fit)) NULL else
+    tryCatch(.lmebayes_reference_fixef(fit), error = function(e) NULL)
+  V <- if (is.null(fit)) NULL else
+    tryCatch(.lmebayes_reference_vcov(fit), error = function(e) NULL)
+  ref_est <- vapply(par, function(nm) {
+    if (!is.null(fe) && nm %in% names(fe)) unname(fe[[nm]]) else NA_real_
+  }, numeric(1))
+  ref_se <- vapply(par, function(nm) {
+    if (!is.null(V) && nm %in% rownames(V)) sqrt(V[nm, nm]) else NA_real_
+  }, numeric(1))
+
+  Tab0 <- cbind(
+    "Prior Mean" = prior_mean,
+    "Prior.sd"   = prior_sd,
+    "lmer"       = ref_est,
+    "lmer.se"    = ref_se
+  )
+  rownames(Tab0) <- par
+
+  post_sd <- apply(draws, 2L, .lmebayes_wsd, w = w)
+  pval2 <- vapply(seq_along(par), function(j) {
+    p1 <- .lmebayes_wprob_below(draws[, j], prior_mean[j], w = w)
+    min(p1, 1 - p1)
+  }, numeric(1))
+  post_mean <- if (is.null(w)) {
+    if (!is.null(object$commonef.means)) as.numeric(object$commonef.means[par])
+    else colMeans(draws)
+  } else {
+    as.numeric(.lmebayes_wcolmeans(draws, w))
+  }
+  mode <- object$commonef.mode
+  TAB <- cbind(
+    "Post.Mode"      = if (is.null(mode)) NA_real_ else as.numeric(mode[par]),
+    "Post.Mean"      = post_mean,
+    "Post.Sd"        = post_sd,
+    "MC Error"       = if (is.null(w)) {
+      post_sd / sqrt(n_draws)
+    } else {
+      apply(draws, 2L, .lmebayes_wmcse, w = w)
+    },
+    "Pr(Prior_tail)" = pval2
+  )
+  rownames(TAB) <- par
+
+  pct <- t(apply(draws, 2L, .lmebayes_wquantile,
+                 probs = c(0.01, 0.025, 0.05, 0.5, 0.95, 0.975, 0.99), w = w))
+  if (length(par) == 1L && nrow(pct) != 1L) pct <- t(pct)
   colnames(pct) <- c("1.0%", "2.5%", "5.0%", "Median",
                      "95.0%", "97.5%", "99.0%")
   rownames(pct) <- par

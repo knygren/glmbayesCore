@@ -219,6 +219,16 @@
 #'   \code{"frequency"} (observation \eqn{i} counts as \eqn{w_i}
 #'   observations; the shape gains \eqn{\sum_i w_i / 2}). Taken from the
 #'   design by \code{\link{rlmerb}}.
+#' @param X_common Optional common-effects design: one row per observation,
+#'   with unique column names; the coefficients \eqn{\alpha} of its columns
+#'   are shared by every group (\code{design$X_common} of
+#'   \code{\link{model_setup}}, Gaussian models only). Their prior is the
+#'   \code{.commonef} element of \code{pfamily_list}, a
+#'   \code{\link[glmbayesCore]{dNormal}()}; \code{pfamily_list(Prior_Setup_GLMM(...))}
+#'   adds it. Used by the exact routes (fixed \eqn{\sigma^2} with
+#'   \code{sim_method = "DEFAULT"}, and a pooled \code{dGamma()}
+#'   \eqn{\sigma^2}), which draw \eqn{\alpha} jointly with \eqn{\gamma};
+#'   the two-block Gibbs route stops. \code{NULL} (default) means none.
 #'
 #' @return An object of class \code{c("<route>", "<parent>", "list")}, where
 #'   \code{<route>} is the specific export that ran (e.g.
@@ -244,6 +254,10 @@
 #'       point estimates and main-stage starts.}
 #'     \item{\code{popef.dispersion}, \code{popef.iters}}{Optional population
 #'       per-draw diagnostics when produced by the sampler.}
+#'     \item{\code{commonef}, \code{commonef.mode}}{With \code{X_common}:
+#'       \code{n x p_alpha} draws of the common effects and their exact
+#'       posterior mean (at \eqn{\sigma^2}'s plug-in under a pooled
+#'       \code{dGamma()}).}
 #'     \item{\code{group.dispersion}}{Observation residual variance
 #'       \eqn{\sigma^2}/\eqn{\sigma^2_j} when present (fixed scalar/vector or
 #'       draws under a Gamma measurement prior). Optional
@@ -2540,12 +2554,14 @@ NULL
     group             = group,
     x_hyper           = inp$W,
     prior_list_block1 = prior_list_block1,
-    pfamily_list      = pfamily_list,
+    pfamily_list      = if (is.null(inp$X_common)) pfamily_list else
+      c(pfamily_list, list(.commonef = inp$commonef_pfamily)),
     progbar           = progbar,
     verbose           = verbose,
     offset            = inp$offset,
     weights           = if (length(inp$weights) <= 1L &&
-                            isTRUE(all(inp$weights == 1))) NULL else inp$weights
+                            isTRUE(all(inp$weights == 1))) NULL else inp$weights,
+    x_common          = inp$X_common
   )
 
   staged <- .rLMM_format_v2_out(
@@ -2568,10 +2584,12 @@ NULL
       lambda_star   = 0,
       eigenvalues   = NULL
     ),
-    pfamily_list     = pfamily_list,
+    pfamily_list     = out$pfamily_list,
     dispprior_list   = prior_list_block1,
     family           = gaussian(),
     groupef.mode     = out$b_mean,
+    commonef         = out$commonef_draws,
+    commonef.mode    = out$commonef_mean,
     any_non_normal   = FALSE,
     design           = list(
       y             = inp$y,
@@ -2579,7 +2597,8 @@ NULL
       group         = factor(group, levels = inp$group_levels),
       W             = inp$W,
       groupef.names = inp$re_names,
-      group_name    = inp$group_name
+      group_name    = inp$group_name,
+      X_common      = inp$X_common
     ),
     result_class     = result_class,
     parent_class     = "rLMMNormal_reg",
@@ -2615,7 +2634,8 @@ rLMMNormal_reg <- function(
     tv_tol          = 0.01,
     progbar         = TRUE,
     verbose         = FALSE,
-    sim_method      = "DEFAULT"
+    sim_method      = "DEFAULT",
+    X_common        = NULL
 ) {
   cl <- match.call()
 
@@ -2632,6 +2652,9 @@ rLMMNormal_reg <- function(
   dispersion <- .rLMM_validate_fixed_dispersion_prior_list(
     dispprior_list, group_levels = inp$group_levels
   )
+  pfamily_list <- .rLMM_split_commonef(
+    pfamily_list, X_common, length(inp$y), "rLMMNormal_reg"
+  )$pfamily_list
   pfamily_list <- .two_block_validate_pfamily_list(
     pfamily_list, inp$re_names, J = length(inp$group_levels)
   )
@@ -2675,7 +2698,8 @@ rLMMNormal_reg_known_vcov <- function(
     tv_tol          = 0.01,
     progbar         = TRUE,
     verbose         = FALSE,
-    sim_method      = "DEFAULT"
+    sim_method      = "DEFAULT",
+    X_common        = NULL
 ) {
   cl <- match.call()
   fn_name <- "rLMMNormal_reg_known_vcov"
@@ -2714,7 +2738,8 @@ rLMMNormal_reg_known_vcov_iid <- function(
     icm_maxit       = 200L,
     tv_tol          = 0.01,
     progbar         = TRUE,
-    verbose         = FALSE
+    verbose         = FALSE,
+    X_common        = NULL
 ) {
   cl <- match.call()
   fn_name <- "rLMMNormal_reg_known_vcov_iid"
@@ -2732,8 +2757,10 @@ rLMMNormal_reg_known_vcov_iid <- function(
   dispersion <- .rLMM_validate_fixed_dispersion_prior_list(
     dispprior_list, fn_name = fn_name, group_levels = inp$group_levels
   )
+  ce <- .rLMM_split_commonef(pfamily_list, X_common, length(inp$y), fn_name)
+  inp <- .rLMM_attach_commonef(inp, ce)
   pfamily_list <- .two_block_validate_pfamily_list(
-    pfamily_list, inp$re_names, J = length(inp$group_levels)
+    ce$pfamily_list, inp$re_names, J = length(inp$group_levels)
   )
   pf_summary <- .two_block_summarize_pfamily_list(pfamily_list)
   if (!pf_summary$all_dNormal) {
@@ -2777,7 +2804,8 @@ rLMMNormal_reg_known_vcov_two_bg <- function(
     icm_maxit       = 200L,
     tv_tol          = 0.01,
     progbar         = TRUE,
-    verbose         = FALSE
+    verbose         = FALSE,
+    X_common        = NULL
 ) {
   cl <- match.call()
   fn_name <- "rLMMNormal_reg_known_vcov_two_bg"
@@ -2795,8 +2823,12 @@ rLMMNormal_reg_known_vcov_two_bg <- function(
   dispersion <- .rLMM_validate_fixed_dispersion_prior_list(
     dispprior_list, fn_name = fn_name, group_levels = inp$group_levels
   )
+  ce <- .rLMM_split_commonef(pfamily_list, X_common, length(inp$y), fn_name)
+  if (ce$p > 0L) {
+    .rLMM_stop_commonef_route(fn_name, "the two-block Gibbs sampler")
+  }
   pfamily_list <- .two_block_validate_pfamily_list(
-    pfamily_list, inp$re_names, J = length(inp$group_levels)
+    ce$pfamily_list, inp$re_names, J = length(inp$group_levels)
   )
   P <- .rLMM_P_from_pfamily_list(pfamily_list, inp$re_names)
   pf_summary <- .two_block_summarize_pfamily_list(pfamily_list)
@@ -2846,7 +2878,8 @@ rLMMindepNormalGamma_reg <- function(
     tv_tol          = 0.01,
     progbar         = TRUE,
     verbose         = FALSE,
-    weight_type     = "precision"
+    weight_type     = "precision",
+    X_common        = NULL
 ) {
   cl <- match.call()
   fn_name <- "rLMMindepNormalGamma_reg"
@@ -2862,6 +2895,9 @@ rLMMindepNormalGamma_reg <- function(
   inp$offset <- offset
   inp$weights <- weights
 
+  pfamily_list <- .rLMM_split_commonef(
+    pfamily_list, X_common, length(inp$y), fn_name
+  )$pfamily_list
   pfamily_list <- .two_block_validate_pfamily_list(
     pfamily_list, inp$re_names, J = length(inp$group_levels)
   )
@@ -2914,7 +2950,8 @@ rLMMindepNormalGamma_reg_known_vcov <- function(
     tv_tol          = 0.01,
     progbar         = TRUE,
     verbose         = FALSE,
-    weight_type     = "precision"
+    weight_type     = "precision",
+    X_common        = NULL
 ) {
   cl <- match.call()
   fn_name <- "rLMMindepNormalGamma_reg_known_vcov"
@@ -2932,8 +2969,10 @@ rLMMindepNormalGamma_reg_known_vcov <- function(
   inp$weights <- weights
   inp$weight_type <- weight_type
 
+  ce <- .rLMM_split_commonef(pfamily_list, X_common, length(inp$y), fn_name)
+  inp <- .rLMM_attach_commonef(inp, ce)
   pfamily_list <- .two_block_validate_pfamily_list(
-    pfamily_list, inp$re_names, J = length(inp$group_levels)
+    ce$pfamily_list, inp$re_names, J = length(inp$group_levels)
   )
   P <- .rLMM_P_from_pfamily_list(pfamily_list, inp$re_names)
   pf_summary <- .two_block_summarize_pfamily_list(pfamily_list)
@@ -2966,6 +3005,9 @@ rLMMindepNormalGamma_reg_known_vcov <- function(
     ))
   }
 
+  if (ce$p > 0L) {
+    .rLMM_stop_commonef_route(fn_name, "the per-group dispersion sampler")
+  }
   ## The per-group (ING) branch does not use prior weights or an offset yet;
   ## the pooled dGamma() branch above does.
   .lmebayes_stop_if_nondefault_weights_offset(

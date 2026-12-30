@@ -100,7 +100,8 @@ burn-in); \code{"TWO_BLOCK_GIBBS"} forces two-block Gibbs sampling
 dispersion with all \code{dNormal} population priors uses the
 independent marginal sampler and ignores \code{sim_method}.
 Every population component must be \code{dNormal}. Estimated
-between-group variances are not supported yet.
+between-group variances are not supported yet. With common effects
+(\code{design$X_common}) only \code{"DEFAULT"} is available.
 Ignored when \code{simulate = FALSE}.}
 
 \item{simulate}{Logical (default \code{TRUE}). When \code{TRUE}, draw
@@ -128,6 +129,16 @@ draws, columns named by \code{colnames(design$W[[k]])}.}
 \item{\code{popef.means}, \code{popef.mode}}{Named lists in the same
 shape: the mean of the draws, and the posterior mode used to start
 every chain. \code{popef.init} records the starting values.}
+}
+
+\strong{Common effects} (\eqn{\alpha}: coefficients shared by every
+group, the columns of \code{design$X_common}; only when the design has
+them):
+\describe{
+\item{\code{commonef}}{\code{n} \eqn{\times p_\alpha} matrix of draws.}
+\item{\code{commonef.means}, \code{commonef.mode}}{The mean of the
+draws and the exact posterior mean (at \eqn{\sigma^2}'s plug-in
+under a pooled \code{dGamma()}).}
 }
 
 \strong{Group level} (\eqn{\beta_j}, one vector per group):
@@ -234,6 +245,23 @@ practical consequence is that \code{groupef} holds \eqn{\beta_j} directly
 \tau^2_{p_{re}})}, because \code{\link{model_setup}} accepts only
 uncorrelated (\code{||}) random-effect terms and a single grouping factor.
 There is no random-effect correlation parameter to estimate.
+}
+
+\subsection{Common effects}{
+
+A fixed effect without a matching random effect (a level-1 covariate
+without a random slope, or the intercept and group-level terms when there
+is no random intercept) has one coefficient shared by every group. The
+design keeps these columns as \code{design$X_common}, and the within-group
+line becomes
+\deqn{y_j \mid \beta_j, \alpha, \sigma^2_j \sim
+  N(X_j\alpha + D_j \beta_j,\; \sigma^2_j I_{n_j}),}
+with \eqn{\alpha \sim N(\mu_\alpha, \Sigma_\alpha)} from the
+\code{.commonef} element of \code{pfamily_list}. The model stays jointly
+Gaussian given the variance components, so the exact routes draw
+\eqn{\alpha} jointly with \eqn{\gamma}; the draws are in
+\code{commonef}. The two-block Gibbs route
+(\code{sim_method = "TWO_BLOCK_GIBBS"}) does not support them yet.
 }
 
 \subsection{What you supply}{
