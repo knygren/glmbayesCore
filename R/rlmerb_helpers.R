@@ -942,8 +942,8 @@ matrix_args_lmm <- function(
   if (!is.null(x$popef)) {
     x$popef.means <- lapply(x$popef, colMeans)
   }
-  if (!is.null(x$commonef)) {
-    x$commonef.means <- colMeans(x$commonef)
+  if (!is.null(x[["commonef"]])) {
+    x$commonef.means <- colMeans(x[["commonef"]])
   }
   if (!is.null(x$popef.dispersion)) {
     x$popef.dispersion.mean <- colMeans(x$popef.dispersion)

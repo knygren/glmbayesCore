@@ -133,6 +133,12 @@ rglmerb_combine <- function(...) {
   out$popef <- stats::setNames(lapply(names(out$popef), function(k) {
     do.call(rbind, lapply(fits, function(f) as.matrix(f$popef[[k]])))
   }), names(out$popef))
+  ## Common effects (Gaussian): draws n x p_alpha, stacked like popef.
+  if (!is.null(out[["commonef"]])) {
+    out[["commonef"]] <- do.call(rbind, lapply(fits, function(f) {
+      as.matrix(f[["commonef"]])
+    }))
+  }
   for (nm in c("popef.dispersion", "popef.iters", "group.dispersion.iters",
                "groupef.iters")) {
     if (!is.null(out[[nm]])) out[nm] <- list(stack(nm))
@@ -162,6 +168,9 @@ rglmerb_combine <- function(...) {
 
   if (!is.null(out$popef.means)) {
     out$popef.means <- lapply(out$popef, colMeans)
+  }
+  if (!is.null(out[["commonef"]])) {
+    out$commonef.means <- colMeans(out[["commonef"]])
   }
   if (!is.null(out$popef.dispersion.mean) && !is.null(out$popef.dispersion)) {
     out$popef.dispersion.mean <- colMeans(out$popef.dispersion)

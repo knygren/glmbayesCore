@@ -115,6 +115,7 @@ rglmerb_point <- function(
     family                = family,
     popef.mode            = icm$fixef,
     popef.init            = icm$fixef_init,
+    commonef.mode         = icm$commonef,
     groupef.mode          = icm$b_mean,
     popef.means           = NULL,
     popef                 = NULL,

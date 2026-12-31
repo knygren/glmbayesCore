@@ -67,7 +67,7 @@
 #' Gaussian given the variance components, so the exact routes draw
 #' \eqn{\alpha} jointly with \eqn{\gamma}; the draws are in
 #' \code{commonef}. The two-block Gibbs route
-#' (\code{sim_method = "TWO_BLOCK_GIBBS"}) does not support them yet.
+#' (\code{sim_method = "TWO_BLOCK_GIBBS"}) does not support them.
 #'
 #' ## What you supply
 #'

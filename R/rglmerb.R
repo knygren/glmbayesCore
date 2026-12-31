@@ -201,6 +201,11 @@
 #'       \code{n} \eqn{\times q_k} matrix per random-effect coefficient, on
 #'       the link scale. \code{popef.means} and \code{popef.mode} are the
 #'       draw mean and the posterior mode.}
+#'     \item{\code{commonef}, \code{commonef.mode},
+#'       \code{commonef.means}}{\code{family = gaussian()} with common
+#'       effects (fixed effects without a matching random effect; see
+#'       \code{\link{rlmerb}}): their draws, exact posterior mean and draw
+#'       mean. Other families stop when the design has common effects.}
 #'     \item{\code{groupef}}{Long-format data frame of group coefficients
 #'       \eqn{\beta_j} (\code{n} \eqn{\times J} rows: \code{draw}, the
 #'       grouping factor, then one column per coefficient), also on the link

@@ -15,9 +15,10 @@
   if (!inherits(design, "model_setup")) {
     stop("'design' must be a model_setup object.", call. = FALSE)
   }
-  ## Common effects: the exact Gaussian routes of rlmerb() use them (the
-  ## two-block route stops in its engine); rglmerb() does not yet.
-  if (!identical(fn_name, "rlmerb")) {
+  ## Common effects: the exact Gaussian routes use them, from rlmerb() and
+  ## from rglmerb(family = gaussian()) alike (the two-block route stops in
+  ## its engine); other families do not.
+  if (!identical(family$family, "gaussian")) {
     .lmebayes_stop_if_commonef(design, paste0(fn_name, "()"))
   }
   if (is.null(pfamily_list)) {

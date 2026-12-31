@@ -240,6 +240,11 @@ reference fit's alpha.
 - **No-alpha regression**: every existing test and
   `weights_reference("compare")` unchanged (p_alpha = 0 path identical).
 
+**Decision (30 Dec 2026):** the two-block route will not get common effects;
+it keeps a clear stop (`.rLMM_stop_commonef_route()`). Round 3 is the lmebayes
+interface (`lmerb()` fields, `print()`, `summary()`, `fixef()`, `coef()`) and
+the Chapter-02 vignette section; Core 27/28 docs remain open.
+
 ## 5. Round 3: lmebayes interface, two-block route, documentation
 
 ### 5.1 lmebayes

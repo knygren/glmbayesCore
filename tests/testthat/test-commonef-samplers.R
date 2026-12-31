@@ -340,3 +340,41 @@ test_that("no random intercept: the intercept as a common effect", {
   expect_equal(unname(pt$popef.mode$Days), unname(lme4::fixef(ref)["Days"]),
                tolerance = 1e-6)
 })
+
+test_that("rglmerb(family = gaussian()) matches rlmerb(), and combining pools the draws", {
+  dat <- lme4::sleepstudy
+  f <- Reaction ~ Days + (1 | Subject)
+  d <- suppressMessages(model_setup(f, data = dat))
+  ps <- suppressMessages(Prior_Setup_GLMM(f, data = dat))
+  pf <- pfamily_list(ps)
+  disp <- list(dispersion = ps$group.dispersion)
+
+  pt_l <- rlmerb(design = d, pfamily_list = pf, dispprior_list = disp,
+                 simulate = FALSE, verbose = FALSE, print_icm_table = FALSE)
+  pt_g <- suppressMessages(rglmerb(design = d, pfamily_list = pf,
+                                   family = stats::gaussian(),
+                                   dispprior_list = disp, simulate = FALSE,
+                                   verbose = FALSE))
+  expect_equal(pt_g$commonef.mode, pt_l$commonef.mode, tolerance = 1e-10)
+  expect_null(pt_g[["commonef"]])
+
+  set.seed(21)
+  fl <- rlmerb(n = 300, design = d, pfamily_list = pf, dispprior_list = disp,
+               progbar = FALSE, verbose = FALSE, print_icm_table = FALSE)
+  set.seed(21)
+  fg <- suppressMessages(rglmerb(n = 300, design = d, pfamily_list = pf,
+                                 family = stats::gaussian(), dispprior_list = disp,
+                                 progbar = FALSE, verbose = FALSE))
+  expect_equal(fg[["commonef"]], fl[["commonef"]])
+  expect_equal(fg$commonef.means, fl$commonef.means)
+  expect_equal(fg$commonef.mode, fl$commonef.mode, tolerance = 1e-10)
+
+  set.seed(22)
+  fg2 <- suppressMessages(rglmerb(n = 200, design = d, pfamily_list = pf,
+                                  family = stats::gaussian(), dispprior_list = disp,
+                                  progbar = FALSE, verbose = FALSE))
+  cb <- rglmerb_combine(fg, fg2)
+  expect_equal(dim(cb[["commonef"]]), c(500L, 1L))
+  expect_equal(cb[["commonef"]], rbind(fg[["commonef"]], fg2[["commonef"]]))
+  expect_equal(cb$commonef.means, colMeans(rbind(fg[["commonef"]], fg2[["commonef"]])))
+})

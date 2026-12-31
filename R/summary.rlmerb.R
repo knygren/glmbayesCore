@@ -565,7 +565,8 @@ print.summary.rlmerb <- function(x, digits = max(3, getOption("digits") - 3),
 ## fit has none.
 #' @noRd
 .lmebayes_commonef_summary <- function(object, n_draws, w = NULL) {
-  draws <- object$commonef
+  ## [[ ]]: $ would partial-match commonef.mode on fits without draws.
+  draws <- object[["commonef"]]
   cp <- object$prior$commonef.prior
   if (is.null(draws) || is.null(cp)) {
     return(NULL)

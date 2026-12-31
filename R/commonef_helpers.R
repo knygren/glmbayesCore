@@ -132,19 +132,18 @@
   unname(stats::lm.wfit(matrix(1, n, 1L), y - o, w)$coefficients[1L])
 }
 
-#' Stop when a design has common effects and the sampler does not use them yet
-#' (rglmerb(); rlmerb() uses them on its exact Gaussian routes).
+#' Stop when a design has common effects and the family is not Gaussian
+#' (rlmerb() and rglmerb(family = gaussian()) use them on the exact routes).
 #' @noRd
 .lmebayes_stop_if_commonef <- function(design, where) {
   nms <- design$commonef.names
   if (length(nms)) {
     stop(
       where, ": common effects (fixed effects without a matching random ",
-      "effect: ", paste(nms, collapse = ", "), ") are supported by ",
-      "rlmerb() for Gaussian models, but not by this sampler yet. ",
-      "Use rlmerb(), or give each a random effect (a random intercept for ",
-      "'(Intercept)' and group-level terms, a random slope for a covariate), ",
-      "or drop it.",
+      "effect: ", paste(nms, collapse = ", "), ") are supported for ",
+      "Gaussian models only. Give each a random effect (a random intercept ",
+      "for '(Intercept)' and group-level terms, a random slope for a ",
+      "covariate), or drop it.",
       call. = FALSE
     )
   }
@@ -229,12 +228,12 @@
        prior = list(mu = mu, Sigma = Sigma), pfamily = pf_c, p = p)
 }
 
-#' Stop on a route that does not use the common effects yet
+#' Stop on a route that does not use the common effects
 #' @noRd
 .rLMM_stop_commonef_route <- function(fn_name, route) {
   stop(fn_name, "(): common effects are supported by the exact Gaussian ",
        "routes (fixed sigma^2 with sim_method = \"DEFAULT\", and a pooled ",
-       "dGamma() sigma^2), not by ", route, " yet.", call. = FALSE)
+       "dGamma() sigma^2), not by ", route, ".", call. = FALSE)
 }
 
 #' Record the checked common effects on an engine's input list

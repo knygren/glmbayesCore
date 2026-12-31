@@ -59,9 +59,9 @@
   if (.lmebayes_popef_present(x$popef)) {
     cat("Simulated Population Coefficients:\n")
     .lmebayes_print_popef_blocks(x$popef, digits = digits, as_draws = TRUE)
-    if (!is.null(x$commonef)) {
+    if (!is.null(x[["commonef"]])) {
       cat("\nSimulated Common Effects (same for every group):\n")
-      .lmebayes_print_popef_blocks(list(x$commonef), digits = digits,
+      .lmebayes_print_popef_blocks(list(x[["commonef"]]), digits = digits,
                                    as_draws = TRUE)
     }
     if (!is.null(x$groupef)) {

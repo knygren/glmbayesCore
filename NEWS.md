@@ -9,8 +9,10 @@
   `print()` and `summary()` (with the reference fit's estimate). The matrix
   engines (`rLMMNormal_reg*()`, `rLMMindepNormalGamma_reg*()`) take the
   design as a new `X_common` argument and its prior as the `.commonef`
-  element of `pfamily_list`. The two-block Gibbs route
-  (`sim_method = "TWO_BLOCK_GIBBS"`) and `rglmerb()` stop with common effects.
+  element of `pfamily_list`. `rglmerb(family = gaussian())` uses the same
+  routes (and `rglmerb_combine()` pools the common-effect draws); other
+  families and the two-block Gibbs route (`sim_method = "TWO_BLOCK_GIBBS"`)
+  stop with common effects.
 * **Common effects in Gaussian mixed models (part 1 of 3)**: a level-1
   covariate without a random slope (for example `Days` in
   `Reaction ~ Days + (1 | Subject)`) is now a *common effect*, a coefficient

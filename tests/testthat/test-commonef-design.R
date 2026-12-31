@@ -188,15 +188,17 @@ test_that("no random intercept: intercept, a level-1 covariate and a group-level
   expect_identical(colnames(d1$W[["(Intercept)"]]), c("(Intercept)", "a"))
 })
 
-test_that("rglmerb() stops clearly while common effects are not supported there", {
+test_that("common effects stop for non-Gaussian families in the samplers", {
   dat <- lme4::sleepstudy
   d <- suppressMessages(model_setup(ce_form, data = dat))
   ps <- suppressMessages(Prior_Setup_GLMM(ce_form, data = dat))
+  ## model_setup() already refuses them for other families; the samplers'
+  ## own check covers a design passed with another family
   expect_error(
     .rlmerb_prepare_prior(design = d, pfamily_list = pfamily_list(ps),
                           dispprior_list = list(dispersion = ps$group.dispersion),
-                          family = stats::gaussian(), fn_name = "rglmerb"),
-    "not by this sampler yet", fixed = TRUE
+                          family = stats::poisson(), fn_name = "rglmerb"),
+    "Gaussian models only", fixed = TRUE
   )
   ## rlmerb() runs
   set.seed(3)
