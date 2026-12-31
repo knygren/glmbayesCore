@@ -246,3 +246,126 @@ extractAIC.rglmerb <- function(fit, scale = 0, k = 2,
   if (is.null(d)) return(NULL)
   c(pD = d$pD, DIC = d$DIC)
 }
+
+## ---------------------------------------------------------------------------
+## Pooled (single-level) fits: rlmb / rglmb, and lmb() / glmb() in glmbayes.
+## ---------------------------------------------------------------------------
+
+#' DIC of a pooled fit from its draws (rlmb / rglmb; lmb() / glmb())
+#'
+#' One entry point for the deviance and DIC of a single-level fit, in place of
+#' the per-caller branches around \code{DIC_Info()}: the offset (\code{NULL}
+#' means none), a fixed dispersion folded into the weights for Gaussian and
+#' Gamma models (\code{wt / dispersion}), and sampled dispersion draws (one per
+#' draw; plug-in at their mean). A fit with one fixed coefficient vector and
+#' dispersion draws (a \code{dGamma()} prior) is evaluated at that vector for
+#' every draw; \code{DIC_Info()} on its own used only the first draw there.
+#'
+#' \code{famfunc} is the fit's own (\code{object$famfunc}): it carries any
+#' likelihood shape, and \code{rglmb()} / \code{rlmb()} have already wrapped
+#' it for \code{weight_type = "frequency"}, so no frequency term is added
+#' here.
+#'
+#' @param coefficients Draws, one row per draw (or one row with dispersion
+#'   draws).
+#' @param y,x Response and design matrix.
+#' @param offset Offset, or \code{NULL}.
+#' @param famfunc The fit's family functions (\code{f1}, \code{f4}).
+#' @param family The family object (decides whether a fixed dispersion is
+#'   folded into the weights).
+#' @param wt Prior weights.
+#' @param dispersion Fixed dispersion (scalar) or one draw per draw.
+#' @return The list of \code{DIC_Info()}: \code{Deviance} (per draw),
+#'   \code{Dbar}, \code{Dthetabar}, \code{pD}, \code{DIC}.
+#' @noRd
+.glmbayes_pooled_dic <- function(coefficients, y, x, offset = NULL, famfunc,
+                                 family = NULL, wt = 1, dispersion = 1) {
+  coefficients <- as.matrix(coefficients)
+  alpha <- if (is.null(offset)) 0 else offset
+  dispersion <- as.numeric(dispersion)
+  if (length(dispersion) > 1L && nrow(coefficients) == 1L) {
+    coefficients <- coefficients[rep(1L, length(dispersion)), , drop = FALSE]
+  }
+  fam_name <- if (is.null(family)) NULL else family$family
+  if (length(dispersion) == 1L && !is.null(fam_name) &&
+      fam_name %in% c("gaussian", "Gamma")) {
+    ## DIC_Info() uses a dispersion only when it is a vector of draws; a fixed
+    ## Gaussian or Gamma dispersion belongs in the weights.
+    return(DIC_Info(coefficients, y = y, x = x, alpha = alpha,
+                    f1 = famfunc$f1, f4 = famfunc$f4,
+                    wt = wt / dispersion, dispersion = 1))
+  }
+  DIC_Info(coefficients, y = y, x = x, alpha = alpha,
+           f1 = famfunc$f1, f4 = famfunc$f4, wt = wt, dispersion = dispersion)
+}
+
+#' DIC of an rglmb / rlmb fit, from what the fit stores
+#' @noRd
+.rglmb_dic_info <- function(object) {
+  .glmbayes_pooled_dic(
+    object$coefficients, y = object$y, x = object$x,
+    offset = .rglmb_get_offset(object), famfunc = object$famfunc,
+    family = object$family, wt = object$prior.weights,
+    dispersion = object$dispersion
+  )
+}
+
+#' DIC and deviance for rglmb and rlmb fits
+#'
+#' Computed on demand from the stored draws, as in
+#' \code{\link{summary.rglmb}} (nothing is added to the samplers).
+#' \code{extractAIC()} returns \code{c(pD, DIC)}: the deviance is
+#' \eqn{-2} times the family's full log-likelihood, with prior weights (read
+#' under the fit's \code{weight_type}), the offset and the dispersion,
+#' \eqn{\bar D} its mean over the draws, \eqn{D(\bar\theta)} its value at the
+#' posterior means of the coefficients and of a sampled dispersion,
+#' \eqn{p_D = \bar D - D(\bar\theta)} and \eqn{\mathrm{DIC} = \bar D + p_D}.
+#' This is the observation-level deviance of \code{\link{extractAIC.rlmerb}},
+#' so DIC values of pooled and hierarchical fits to the same data can be
+#' compared. \code{deviance()} returns the residual deviance of each draw
+#' (one value per draw), as \code{\link{summary.rglmb}} stores it.
+#'
+#' Both also accept the \code{summary.rglmb} object and then return the
+#' values it holds.
+#'
+#' @param fit,object An \code{rglmb} or \code{rlmb} fit (or its summary).
+#' @param scale,k Ignored (present for consistency with
+#'   \code{\link[stats]{extractAIC}}).
+#' @param \ldots Ignored.
+#' @return \code{extractAIC()}: named numeric \code{c(pD, DIC)}.
+#'   \code{deviance()}: numeric vector, one deviance per draw.
+#' @seealso \code{\link{summary.rglmb}}, \code{\link{rglmb}}, \code{\link{rlmb}}.
+#' @importFrom stats extractAIC deviance
+#' @export
+#' @method extractAIC rglmb
+extractAIC.rglmb <- function(fit, scale = 0, k = 2, ...) {
+  if (inherits(fit, "summary.rglmb")) {
+    return(c(pD = fit$pD, DIC = fit$DIC))
+  }
+  d <- .rglmb_dic_info(fit)
+  c(pD = d$pD, DIC = d$DIC)
+}
+
+#' @rdname extractAIC.rglmb
+#' @export
+#' @method deviance rglmb
+deviance.rglmb <- function(object, ...) {
+  if (inherits(object, "summary.rglmb")) {
+    return(as.numeric(object$deviance))
+  }
+  as.numeric(.rglmb_dic_info(object)$Deviance)
+}
+
+#' @rdname extractAIC.rglmb
+#' @export
+#' @method extractAIC summary.rglmb
+extractAIC.summary.rglmb <- function(fit, scale = 0, k = 2, ...) {
+  c(pD = fit$pD, DIC = fit$DIC)
+}
+
+#' @rdname extractAIC.rglmb
+#' @export
+#' @method deviance summary.rglmb
+deviance.summary.rglmb <- function(object, ...) {
+  as.numeric(object$deviance)
+}

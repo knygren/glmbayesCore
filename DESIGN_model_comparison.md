@@ -249,9 +249,17 @@ Round 1 is split by package:
 - **1b (lmebayes):** `lmerb()` / `glmerb()` compute their DIC at fit time with
   `.lmebayes_hier_dic()`; `.glmerb_dic()` becomes a call to it; `extractAIC()`
   for `lmerb`; DIC in `lmerb`'s print / summary.
-- **1c (glmbayes + glmbayesCore):** `lmb` / `glmb` / `rlmb` / `rglmb` on the
-  engine, and `extractAIC.rglmb` / `deviance.rglmb` moved to glmbayesCore --
-  after the glmbayesCore CRAN resubmission, as it needs coordinated releases.
+- **1c, glmbayesCore part -- done** (so the next glmbayesCore release has
+  everything glmbayes needs): `.glmbayes_pooled_dic()` and
+  `.rglmb_dic_info()` in `R/obs_loglik.R` (`summary.rglmb()` uses them,
+  values unchanged), and `extractAIC.rglmb()` / `deviance.rglmb()` registered
+  in glmbayesCore. Found on the way: glmbayes's versions of both methods
+  recurse without end on `rglmb` / `rlmb` fits (the summary object is itself
+  class `rglmb`); and `DIC_Info()` with one coefficient row and dispersion
+  draws (`dGamma()` fits, `lmb()` / `glmb()`) used only the first draw -- the
+  new function replicates the row. Tests: `tests/testthat/test-dic-pooled.R`.
+- **1c, glmbayes part:** after the glmbayesCore CRAN release; the steps are in
+  glmbayes `TODO.md`.
 - **1d (blocks): no move to the engine.** `lmbBlock()` / `glmbBlock()`
   already sum per-block DICs from `lmb()` / `glmb()`, which equals the stacked
   observation-level DIC (the blocks are independent), so moving them changes

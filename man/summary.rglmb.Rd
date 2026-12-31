@@ -23,7 +23,8 @@ summary is desired.}
 \item{\ldots}{Additional optional arguments}
 }
 \value{
-\code{summary.rglmb} returns an object of class \code{"summary.rglmb"}, a
+\code{summary.rglmb} returns an object of class
+\code{c("summary.rglmb", "glm", "lm")}, a
 list with posterior summaries, DIC-related quantities, and tables suitable for
 \code{\link{print.summary.rglmb}}.
 }

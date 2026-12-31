@@ -1,5 +1,20 @@
 # glmbayesCore 0.7.0 (development version)
 
+* **`extractAIC()` and `deviance()` for `rglmb()` and `rlmb()` fits** are now
+  in glmbayesCore, computed from the fit's draws (or read from its
+  `summary()`). The versions glmbayes registered recursed without end on
+  these fits (they called `summary()`, whose result is also an `rglmb`
+  object). The DIC of pooled fits has one entry point shared with the mixed
+  models (`R/obs_loglik.R`); `summary.rglmb()` uses it and its values are
+  unchanged. A fit with one fixed coefficient vector and dispersion draws (a
+  `dGamma()` prior) is now evaluated at every dispersion draw: the previous
+  `DIC_Info()` call used only the first, so `extractAIC()` on such fits gives
+  the corrected value. `summary.rglmb()` objects now have class
+  `c("summary.rglmb", "glm", "lm")`, without `"rglmb"` (added when the
+  function moved from glmbayes in June 2026, where it was `"glmb"`): a
+  summary is not a fit, and the `rglmb` methods dispatched back to
+  themselves on it. `extractAIC()` and `deviance()` have methods for the
+  summary class.
 * **DIC for mixed models**: `summary()` of `rlmerb()` and `rglmerb()` fits
   now reports the DIC (expected deviance, pD, DIC), and `extractAIC()`
   returns `c(pD, DIC)` for both. The deviance is observation-level
