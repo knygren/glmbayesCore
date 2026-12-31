@@ -1,0 +1,449 @@
+# Core 27: formal verification (Lean)
+
+## Stage 1a: target results and assumptions
+
+Status: **draft for review** (31 Dec 2026), checked against
+`vignettes/Core-27.Rmd`. No Lean yet.
+
+### Scope
+
+This document covers the results of **Core 27**, the vignette reproducing
+Nygren (2020), *On the total variation distance between multivariate normal
+densities with applications to two-block Gibbs samplers*. It uses the
+vignette's own numbering.
+
+Core 27 is model-free, and so is this document. The package-specific
+claims of Core 28-S02 are in `lean/Core28-S02/ASSUMPTIONS.md`:
+
+- computing A without forming P₂₂;
+- `m_convergence = l + 1`;
+- the bound decreasing in l;
+- the run-length search;
+- D₀ from a pilot.
+
+Those results import the Core 27 theorems proved here.
+
+### Ground rules
+
+1. **Assumptions are cited standard results only.** Each assumption F*k* is
+   a standard result with a published reference, stated no more strongly
+   than its source.
+2. **No vignette result is ever assumed.** Every numbered result of Core 27
+   that the package relies on is a target. Another folder that needs one
+   imports the proved Lean theorem; it does not restate it as an
+   assumption.
+3. **Assumptions are explicit arguments in Lean.** Each F*k* is a named
+   `Prop` passed as an explicit argument, never an `axiom`. So
+   `#print axioms` shows only Lean's standard axioms, and every signature
+   shows which F*k* it relies on.
+4. **Corrected displays.** Where a display in Core 27 is wrong as written
+   (§4), the target is the corrected statement, which is the form the code
+   evaluates. The correction is recorded in the theorem's docstring.
+
+---
+
+## 1. Definitions
+
+These become Lean `def`s. They are not results.
+
+| Core 27 | Content | Lean |
+|---|---|---|
+| Definition 1 | erfₙ(x) = ∫₀ˣ e^{−u²}u^{n−1}du / ∫₀^∞ e^{−u²}u^{n−1}du (Brown 1963) | `erfN n x`, via `intervalIntegral` |
+| Definition 2 | ‖P, Q‖_TV = sup over measurable sets A of \|P(A) − Q(A)\| | `tv μ ν` |
+| Definition 4 | the two-block Gibbs kernel Q: x₂ updated first, x₁ second | a kernel built from the two Gaussian conditionals |
+| Definition 5 | the marginal kernel Q_{X₁}, and the conditional kernel for X₂ | `Kernel` composition and marginal |
+| Definition 6 | the l-step kernel Q^{(l)}_{X₁} | l-fold composition |
+| Definition 7 | geometric ergodicity for X₁ | `def GeomErgodic` |
+
+In Definition 7 the exponent should be t^l; the display has t^k.
+
+The notation is Core 27's:
+
+- the target is N(μ, Σ), with precision P = Σ⁻¹ split into blocks 1 and 2;
+- A = P₁₁^{−1/2}P₁₂P₂₂⁻¹P₂₁P₁₁^{−1/2} and T = P₁₁⁻¹P₁₂P₂₂⁻¹P₂₁;
+- aᵢ are the eigenvalues of A in ascending order, a₀ = 0, and
+  λ* = max aᵢ;
+- D₀ = (x₁⁽⁰⁾ − μ₁)ᵀΣ₁₁⁻¹(x₁⁽⁰⁾ − μ₁).
+
+---
+
+## 2. Target results
+
+The targets are in proof order. Each lists the results and assumptions it
+uses. "Used by" names the R code that relies on it; unless stated
+otherwise, that code is in `R/two_block_ergodicity.R`.
+
+### Part A: error functions
+
+**T-R2. Remark 2 (Lipschitz bound).** For n ≥ 1 and x₁ ≥ x₂ ≥ 0,
+
+    erfₙ(x₁) − erfₙ(x₂) ≤ (x₁ − x₂) cₙ,   and   erfₙ(x) ≤ x cₙ,
+
+where
+
+    cₙ = e^{−(n−1)/2} [√((n−1)/2)]^{n−1} / ∫₀^∞ e^{−u²}u^{n−1}du.
+
+- Proof: calculus. The integrand e^{−u²}u^{n−1} is largest at
+  u* = √((n−1)/2).
+- Uses: elementary facts only.
+- Used by: the Corollary 1 envelope. In the code the constant is `c_m`,
+  using ∫₀^∞ e^{−u²}u^m du = Γ((m+1)/2)/2.
+
+**T-R3. Remark 3 (the χ² form).** If x ~ N(μ, Σ) has dimension n, then
+
+    P( √((x−μ)ᵀΣ⁻¹(x−μ)) ≤ α ) = erfₙ(α/√2).
+
+Equivalently, erfₙ(x) = P(χ²ₙ ≤ 2x²).
+
+- Uses: F5 (standardization), then F7 (‖Z‖² ~ χ²ₙ) with a change of
+  variables in Definition 1's integral.
+- Used by: `.two_block_erfn()`, which computes `pchisq(2 x^2, df = n)`.
+
+**T-R1. Remark 1 (closed forms).** Optional. Only the vignette's numerical
+check uses it; the package does not.
+
+### Part B: total variation between normal densities
+
+**T-L1. Lemma 1 (same covariance).**
+
+    ‖N(μ₁, Σ), N(μ₂, Σ)‖_TV = erf₁( ½ √((μ₂−μ₁)ᵀΣ⁻¹(μ₂−μ₁)) / √2 ).
+
+Proof, as in Core 27:
+
+1. Write δ = √((μ₂−μ₁)ᵀP(μ₂−μ₁)) and
+   w = (x−μ₁)ᵀP(μ₂−μ₁)/δ.
+2. The set where the first density is at least the second is the
+   half-space {w ≤ δ/2}.
+3. Under the two laws, w ~ N(0, 1) and w ~ N(δ, 1).
+4. By Scheffé, the distance is Φ(δ/2) − Φ(−δ/2). By T-R3 with n = 1, this
+   equals the right-hand side.
+
+- Uses: F2, F5 (a linear functional of a normal is normal), F9, T-R3.
+- Used by: the mean term of `.two_block_tv_bound_one()`.
+
+**T-R4. Remark 4, with Remark 2 applied at index 1.** The erf₁ term of
+Lemma 1 is at most its argument times c₁ = 2/√π.
+
+Remark 4 applies Remark 2 to erf₁, so Remark 2's index is 1. The display
+keeps the letter n, which in Lemma 1 is the dimension of the normals. Read
+literally it is false for n ≥ 2, since cₙ < c₁ there: for example
+erf₁(0.1) = 0.1125 > c₂ · 0.1 = 0.0858. c₁ is also the smallest constant
+that works, because erf₁ is concave on [0, ∞) with erf₁′(0) = c₁. See §4.
+
+- Uses: T-R2 with index 1.
+
+**T-L2. Lemma 2 (same mean, ordered precisions).** Suppose
+Σ₁⁻¹ − Σ₂⁻¹ ⪰ 0. Let 1 ≤ k₁ ≤ … ≤ kₙ be the eigenvalues of
+Σ₂^{1/2}Σ₁⁻¹Σ₂^{1/2}, with k₀ = 1 and rᵢ = kᵢ/kᵢ₋₁. Define dᵢ as in
+Core 27:
+
+    dᵢ = erf_{n+1−i}(√(rᵢ/(rᵢ−1) · (n+1−i) ln rᵢ / 2))
+         − erf_{n+1−i}(√(1/(rᵢ−1) · (n+1−i) ln rᵢ / 2))   if rᵢ > 1,
+    dᵢ = 0                                                 otherwise.
+
+Then ‖N(μ, Σ₁), N(μ, Σ₂)‖_TV ≤ Σᵢ dᵢ.
+
+Proof, as in Core 27:
+
+1. Whiten by Σ₂^{−1/2} and rotate by the eigenvectors C. The distance
+   becomes ‖N(μ̃, Aₙ⁻¹), N(μ̃, A₀⁻¹)‖, where A₀ = I and Aᵢ is diagonal
+   with entries kⱼ for j ≤ i and kᵢ for j ≥ i.
+2. By the triangle inequality, the distance is at most
+   Σᵢ ‖N(μ̃, Aᵢ⁻¹), N(μ̃, Aᵢ₋₁⁻¹)‖.
+3. For each i, one density exceeds the other exactly when
+   Σ_{j≥i} kᵢ₋₁(xⱼ − μ̃ⱼ)² ≤ (n+1−i) ln rᵢ / (rᵢ − 1). Equivalently, with
+   kᵢ on the left, the bound is multiplied by rᵢ.
+4. Under each law, the left-hand side is χ²_{n+1−i} after
+   standardization. Scheffé and T-R3 then give dᵢ exactly.
+
+- Uses: F1, F2, F3 (whitening and rotation are bijections), F5 (marginals
+  of a normal), F8, T-R3.
+- Used by: the variance term of `.two_block_tv_bound_one()`. It sorts the
+  eigenvalues in ascending order, as Lemma 2 requires.
+
+**T-R5. Remark 5 (envelope for dᵢ).** For rᵢ > 1,
+
+    dᵢ ≤ erf_{n+1−i}(√(rᵢ(n+1−i)/2)) − erf_{n+1−i}(√((n+1−i)/(2rᵢ)))
+       ≤ (√rᵢ − 1/√rᵢ) √((n+1−i)/2) c_{n+1−i}.
+
+- Uses: 1 − 1/r ≤ ln r ≤ r − 1 (elementary, in Mathlib), monotonicity of
+  erfₙ, and T-R2.
+
+**T-T2. Theorem 2 (combined bound).** Under Lemma 2's hypotheses,
+
+    ‖N(μ₁, Σ₁), N(μ₂, Σ₂)‖ ≤ Σᵢ dᵢ + erf₁( ½ √((μ₂−μ₁)ᵀΣ₂⁻¹(μ₂−μ₁)) / √2 ).
+
+- Proof: pass through N(μ₁, Σ₂). Lemma 2 bounds the first step, and
+  Lemma 1 with Σ₂ the second.
+- Uses: F1, T-L1, T-L2.
+
+**Out of scope**, because the package does not use them:
+
+- Theorem 1 (Pinsker) and Claim 1 (the KL divergence between normals),
+  which are cited only.
+- Remark 6. Its mean-term constant needs Remark 2 at index 1, as do
+  Remarks 4, 16 and 18 and Corollary 1 (§4).
+
+### Part C: the two-block Gibbs sampler
+
+**T-SP. The spectrum of A.** Core 27 uses this implicitly ("A is a
+convergent matrix", in the proof of Claim 3), and Core 28-S02 states it.
+
+If P ≻ 0, then:
+
+- A is symmetric positive semidefinite;
+- its eigenvalues lie in [0, 1);
+- I − A = P₁₁^{−1/2} Σ₁₁⁻¹ P₁₁^{−1/2}.
+
+Uses: F8 (spectral theorem), the Schur complement, T-R12.
+
+**T-R12. Remark 12 (block-inverse identities).** Pure linear algebra:
+
+- Σ₁₁⁻¹ = P₁₁ − P₁₂P₂₂⁻¹P₂₁;
+- Σ₂₂⁻¹ = P₂₂ − P₂₁P₁₁⁻¹P₁₂;
+- Σ₁₂Σ₂₂⁻¹ = −P₁₁⁻¹P₁₂;
+- Σ₂₁Σ₁₁⁻¹ = −P₂₂⁻¹P₂₁.
+
+**T-R14. Remark 14 (conditional means).** E[x₁ | x₂] and E[x₂ | x₁] are
+given by the standard formulas.
+
+- Uses: F6.
+
+**T-R7. Remark 7 (the l-step kernel is normal).** Q^{(l)}_{X₁}(x₁⁽⁰⁾, ·)
+is multivariate normal, with mean E[x₁⁽ˡ⁾ | x₁⁽⁰⁾] and covariance Σ₁₁⁽ˡ⁾.
+
+- Proof: induction on l, using F6 (Gaussian conditionals, and the fact
+  that a normal law pushed through a linear-Gaussian kernel is normal).
+
+**T-C2 / T-C4. Claims 2 and 4 (mean recursion).**
+
+    E[x₁⁽ˡ⁾ | x₁⁽⁰⁾] − μ₁ = T(E[x₁⁽ˡ⁻¹⁾ | x₁⁽⁰⁾] − μ₁) = Tˡ(x₁⁽⁰⁾ − μ₁).
+
+Its squared Σ₁₁⁻¹-norm is at most (λ*)^{2l} D₀.
+
+- Uses: T-R14, T-R12, T-R8, T-SP.
+
+**T-R8. Remark 8 (computable rate).** The eigenvalues of
+Σ₁₁^{−1/2}Σ₁₂Σ₂₂⁻¹Σ₂₁Σ₁₁^{−1/2} are those of A.
+
+- Uses: T-R12 and similarity.
+- Used by: `two_block_rate()`, which uses only the blocks of P.
+
+**T-R13. Remark 13 (variance recursion).**
+
+    Σ₁₁⁽ˡ⁾ = P₁₁⁻¹ + P₁₁⁻¹P₁₂P₂₂⁻¹P₂₁P₁₁⁻¹
+             + P₁₁⁻¹P₁₂P₂₂⁻¹P₂₁ Σ₁₁⁽ˡ⁻¹⁾ P₁₂P₂₂⁻¹P₂₁P₁₁⁻¹.
+
+- Uses: F6 (the law of total variance for linear-Gaussian kernels),
+  T-R12.
+
+**T-C3. Claim 3 (variance after l sweeps).**
+
+    Σ₁₁⁽ˡ⁾ = P₁₁^{−1/2} (Σ_{i=1}^{2l} A^{i−1}) P₁₁^{−1/2},
+    Σ₁₁^{−1/2} Σ₁₁⁽ˡ⁾ Σ₁₁^{−1/2} = I − A^{2l}.
+
+- Proof, as in Core 27: induction on l with T-R13, then T-SP for the
+  second identity.
+
+**T-R11. Remarks 11 and 17 (the ratios after l sweeps).** With
+kᵢ⁽ˡ⁾ = 1/(1 − aᵢ^{2l}),
+
+    rᵢ⁽ˡ⁾ = (1 − aᵢ₋₁^{2l}) / (1 − aᵢ^{2l}).
+
+For l ≥ 1,
+
+    √rᵢ⁽ˡ⁾ − 1/√rᵢ⁽ˡ⁾ = (aᵢ^{2l} − aᵢ₋₁^{2l}) / (√(1−aᵢ^{2l}) √(1−aᵢ₋₁^{2l}))
+                      ≤ aᵢ^{2l} / (√(1−aᵢ²) √(1−aᵢ₋₁²)).
+
+- Uses: T-C3, T-SP, elementary facts (aᵢ^{2l} ≤ aᵢ² for l ≥ 1).
+
+**T-T3. Theorem 3 (TV bound after l sweeps).**
+
+    ‖Q^{(l)}_{X₁}(x₁⁽⁰⁾, ·), N(μ₁, Σ₁₁)‖ ≤ Σᵢ dᵢ⁽ˡ⁾ + erf₁( ½ (λ*)ˡ √D₀ / √2 ),
+
+with rᵢ⁽ˡ⁾ as in T-R11.
+
+- Proof, as in Core 27: T-R7, then T-T2 with Σ₁ = Σ₁₁⁽ˡ⁾ and Σ₂ = Σ₁₁,
+  then T-C3, T-R11 and T-C2. The ordering hypothesis holds because
+  I − A^{2l} ⪯ I.
+- Used by: `two_block_tv_bound(method = "theorem3")`.
+
+**T-R18. Remark 18 (envelope for the mean term), at index 1.**
+
+    erf₁( ½ (λ*)ˡ √D₀ / √2 ) ≤ (λ*)ˡ √(D₀/(2π)).
+
+The manuscript's constant is 1/∫₀^∞ e^{−u²}u^{n−1}du. With index 1 that is
+1/∫₀^∞ e^{−u²}du = 2/√π = c₁, which gives the form above. Core 27's notes
+on the implementation already read it this way, and so does the code.
+
+- Uses: T-R4, which is T-R2 with index 1.
+
+**T-Cor1. Corollary 1, as implemented.** For l ≥ 1,
+
+    TV ≤ (λ*)ˡ √(D₀/(2π))
+         + Σᵢ [ aᵢ^{2l} / (√(1−aᵢ²) √(1−aᵢ₋₁²)) ] √((n+1−i)/2) c_{n+1−i}.
+
+Hence the sampler is geometrically ergodic for X₁, in the sense of
+Definition 7 with t = λ*.
+
+- Uses: T-T3, T-R5, T-R11, T-R18.
+- Used by: `two_block_tv_bound(method = "corollary1")`.
+- This form differs from the display in two places: the mean term uses
+  Remark 2 at index 1, and the variance term includes Remark 5's
+  √((n+1−i)/2) (§4).
+
+---
+
+## 3. Assumptions
+
+Each assumption is stated at the strength used. The references are at
+chapter level; exact theorem numbers are still to be pinpointed.
+
+**F1. TV is a metric.** TV is a metric with values in [0, 1]; in
+particular, it satisfies the triangle inequality.
+- Reference: Levin, Peres & Wilmer (2017), *Markov Chains and Mixing
+  Times*, 2nd ed., Ch. 4.
+- To prove directly.
+
+**F2. Scheffé's identity.** If P = f·λ and Q = g·λ for a σ-finite
+measure λ, then
+
+    ‖P, Q‖_TV = P{f > g} − Q{f > g} = ½ ∫ |f − g| dλ,
+
+and likewise with ≥ in place of >.
+- References: Scheffé (1947), *Ann. Math. Statist.* 18, 434–438; Tsybakov
+  (2009), *Introduction to Nonparametric Estimation*, §2.4.
+
+**F3. Invariance under bijections.** If h is a measurable bijection with
+measurable inverse, then ‖h#P, h#Q‖_TV = ‖P, Q‖_TV.
+- Reference: Polyanskiy & Wu (2025), *Information Theory: From Coding to
+  Learning*, the chapter on f-divergences (data processing).
+- Provable, directly from Definition 2.
+
+**F5. Gaussian transformations.**
+- Affine maps: x ↦ c + Mx maps N(μ, Σ) to N(c + Mμ, MΣMᵀ).
+- Coordinate marginals of a normal are normal.
+- N(0, I) is the product of univariate standard normals.
+- References: Anderson (2003), *An Introduction to Multivariate Statistical
+  Analysis*, 3rd ed., Ch. 2; Muirhead (1982), *Aspects of Multivariate
+  Statistical Theory*, Ch. 1.
+
+**F6. Gaussian conditionals and linear-Gaussian kernels.**
+- The conditionals of a joint normal are normal, with the standard mean
+  and covariance formulas.
+- If X ~ N(m, S) and Y | X ~ N(c + BX, R), then Y ~ N(c + Bm, BSBᵀ + R).
+- References: Anderson (2003), Ch. 2; Muirhead (1982), Ch. 1.
+
+**F7. The χ² law of ‖Z‖².** If Z ~ N(0, I_m), then ‖Z‖² ~ χ²_m, with
+density t^{m/2−1} e^{−t/2} / (2^{m/2} Γ(m/2)) for t > 0.
+- References: Johnson, Kotz & Balakrishnan (1994), *Continuous Univariate
+  Distributions*, Vol. 1, 2nd ed., Ch. 18; Muirhead (1982), Ch. 1.
+- An alternative is integration of radial functions, possibly available in
+  Mathlib as `integral_fun_norm_addHaar`, which would let us prove F7
+  rather than assume it.
+
+**F8. Spectral theorem.** Real symmetric matrices are orthogonally
+diagonalizable. For S, S′ ≻ 0, the matrix Σ₂^{1/2}Σ₁⁻¹Σ₂^{1/2} is
+symmetric positive definite with real eigenvalues.
+- Reference: Horn & Johnson (2013), *Matrix Analysis*, 2nd ed., Ch. 4 and
+  §7.6.
+
+**F9. The 1-D normal CDF.** Φ is continuous and strictly increasing, and
+Φ(−t) = 1 − Φ(t).
+- Reference: Billingsley (1995), *Probability and Measure*, 3rd ed.
+- Provable from Mathlib's `gaussianReal`.
+
+**Elementary facts, proved rather than assumed:**
+
+- 1 − 1/r ≤ ln r ≤ r − 1 for r > 0;
+- ∫₀^∞ e^{−u²}u^m du = Γ((m+1)/2)/2;
+- Γ(1/2) = √π.
+
+The earlier draft's F4 (the common-kernel identity) is not needed here.
+Core 27's proof of Lemma 2 applies Scheffé to the full density, without a
+product step. F4 moves to Core 28-S02, for the half-step result.
+
+---
+
+## 4. Displays in Core 27 that are wrong as written
+
+These were checked against the 2020 manuscript
+(`Multivariate_Normal_Distances_07_20_20.pdf`), whose displays Core 27
+reproduces. The code already uses the corrected forms.
+
+**1. The mean-term constant needs Remark 2 at index 1 (one slip, five
+places).**
+- Remark 2 is correct for erfₙ, where n is the index of the error
+  function.
+- The mean terms bound **erf₁**, so they need Remark 2 with index 1, which
+  gives c₁ = 2/√π.
+- The manuscript instead writes n, which in these results is the dimension
+  of the normals. It does so in:
+  - Remark 4: Remark 2's full constant with n;
+  - Remark 6 and the mean term of Corollary 1: the full constant, with a
+    free index i;
+  - Remarks 16 and 18: 1/∫₀^∞ e^{−u²}u^{n−1}du.
+- Read with the dimension n, the bounds fail:
+  - Remark 4 for n ≥ 2, since cₙ < c₁ there (c₂ = 0.858, c₃ = 0.830, …,
+    tending to 2/√(2π) ≈ 0.798);
+  - Remarks 16 and 18 for n ≥ 6, where 1/∫₀^∞ e^{−u²}u^{n−1}du drops below
+    c₁; at n = 6 it equals 1.
+- Read with index 1, all of them give c₁ and are correct.
+- Core 27's notes on the implementation already evaluate Remark 18 at
+  n = 1, and the code uses c₁.
+- **Suggested:** state once in Core 27 that every mean-term constant is
+  Remark 2 at index 1.
+
+**2. The variance-term constants are correct.** Remark 5 and Corollary 1
+bound erf_{n+1−i} and use Remark 2 at index n+1−i, with exponent n−i.
+There the index of the error function and the n in the formula agree.
+
+**3. Other displays.**
+
+| Display | Problem | Fix |
+|---|---|---|
+| Corollary 1, variance term | The factor √((n+1−i)/2) of Remark 5 is missing. | Include it. Already noted in Core 27. |
+| Remark 16, variance term | Has (n+1−i)/2 where Remark 5 has √((n+1−i)/2). For m = n+1−i ≥ 2 this is weaker, so still valid. For m = 1 it is not justified by Remark 5's chain of inequalities, but checked numerically for r ∈ [1.001, 20] it still holds, because Remark 5 has slack (for example, at r = 2 the actual dᵢ is 0.166 against 0.399). | A typo; use √((n+1−i)/2). |
+| Definition 7 | Has t^k. | Use t^l. |
+
+---
+
+## 5. Dependencies
+
+| Target | Uses |
+|---|---|
+| T-R2 Remark 2 | elementary |
+| T-R3 Remark 3 | F5, F7 |
+| T-L1 Lemma 1 | F2, F5, F9, T-R3 |
+| T-R4 Remark 4 (corrected) | T-R2 |
+| T-L2 Lemma 2 | F1, F2, F3, F5, F8, T-R3 |
+| T-R5 Remark 5 | T-R2, elementary |
+| T-T2 Theorem 2 | F1, T-L1, T-L2 |
+| T-R12 Remark 12 | linear algebra |
+| T-SP spectrum of A | F8, T-R12 |
+| T-R14 Remark 14 | F6 |
+| T-R7 Remark 7 | F6 |
+| T-C2/C4 Claims 2 and 4 | T-R14, T-R12, T-R8, T-SP |
+| T-R8 Remark 8 | T-R12 |
+| T-R13 Remark 13 | F6, T-R12 |
+| T-C3 Claim 3 | T-R13, T-SP |
+| T-R11 Remarks 11 and 17 | T-C3, T-SP |
+| T-T3 Theorem 3 | T-R7, T-T2, T-C3, T-R11, T-C2 |
+| T-R18 Remark 18 | T-R4 |
+| T-Cor1 Corollary 1 | T-T3, T-R5, T-R11, T-R18 |
+
+---
+
+## 6. Open items
+
+1. **Pinpoint references.** Exact theorem numbers for F2, F3, F5, F6, F7
+   and F8.
+2. **Core 27's list of corrections.** Add a note that every mean-term
+   constant is Remark 2 at index 1, and fix the typos in Remark 16 and
+   Definition 7 (§4).
+3. **The Lean definition of erfₙ.** Use Definition 1 (Brown's integral).
+   Then T-R2 is pure calculus on that integral, and T-R3 becomes a
+   theorem.
+4. **Mathlib inventory (Stage 2).** In particular: F7 against
+   `integral_fun_norm_addHaar`; F5 and F6 against Mathlib's multivariate
+   Gaussian support; F2 and F3 against existing work on total variation.

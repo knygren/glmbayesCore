@@ -1,0 +1,15 @@
+name = "glmbayesCoreLean"
+defaultTargets = ["Core27"]
+
+# Pinned to the Mathlib commit of the first successful build (31 Dec 2026),
+# whose toolchain is lean-toolchain (v4.38.0-rc2). To move to a newer Mathlib,
+# change rev, copy .lake/packages/mathlib/lean-toolchain to lean-toolchain,
+# then run `lake update` and `lake exe cache get`.
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "a202af4ca1f4488cb66257ae5a6de97d5758dd35"
+
+# One library per vignette folder. Modules are Core27.Defs, Core27.ErfN, ...
+[[lean_lib]]
+name = "Core27"
