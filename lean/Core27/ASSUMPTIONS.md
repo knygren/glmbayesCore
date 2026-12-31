@@ -119,6 +119,14 @@ Proof, as in Core 27:
    equals the right-hand side.
 
 - Uses: F2, F5 (a linear functional of a normal is normal), F9, T-R3.
+- **Lean (`Lemma1.lean`):** proved with no cited assumption, by a different
+  route, since Mathlib has no density for a general N(μ, Σ). Whitening;
+  a lower bound from projecting on the direction of μ₂ − μ₁; an upper bound
+  from N(m, I) = N(m₁, I − bbᵀ) ∗ N(cb, bbᵀ) with a common convolution factor
+  (F4 and data processing); Scheffé (F2) in one dimension; and
+  2Φ(a) − 1 = erf₁(a/√2) proved directly, in place of T-R3 with n = 1. Uses
+  F1–F5 and F9, all proved; F7 is not needed. Stated with δ = ‖W(μ₂ − μ₁)‖
+  for any W with WΣWᵀ = I and a left inverse.
 - Used by: the mean term of `.two_block_tv_bound_one()`.
 
 **T-R4. Remark 4, with Remark 2 applied at index 1.** The erf₁ term of
@@ -303,7 +311,9 @@ chapter level; exact theorem numbers are still to be pinpointed.
 particular, it satisfies the triangle inequality.
 - Reference: Levin, Peres & Wilmer (2017), *Markov Chains and Mixing
   Times*, 2nd ed., Ch. 4.
-- To prove directly.
+- **Proved** in `TV.lean` (`tv_nonneg`, `tv_le_one`, `tv_self`, `tv_comm`,
+  `tv_triangle`), via `tv_eq_half_tvDist` (Definition 2 = Mathlib's
+  `tvDist / 2`).
 
 **F2. Scheffé's identity.** If P = f·λ and Q = g·λ for a σ-finite
 measure λ, then
@@ -313,12 +323,21 @@ measure λ, then
 and likewise with ≥ in place of >.
 - References: Scheffé (1947), *Ann. Math. Statist.* 18, 434–438; Tsybakov
   (2009), *Introduction to Nonparametric Estimation*, §2.4.
+- **Proved** in `TV.lean`, set form (`scheffe`, `scheffe'`), with no
+  σ-finiteness needed. The ½ ∫ |f − g| form is not proved; Core 27's proofs
+  use only the set form.
 
 **F3. Invariance under bijections.** If h is a measurable bijection with
 measurable inverse, then ‖h#P, h#Q‖_TV = ‖P, Q‖_TV.
 - Reference: Polyanskiy & Wu (2025), *Information Theory: From Coding to
   Learning*, the chapter on f-divergences (data processing).
-- Provable, directly from Definition 2.
+- **Proved** in `TV.lean` (`tv_map_equiv`), from data processing
+  (`tv_map_le`).
+
+**F4. A common independent factor.** TV(P ⊗ R, Q ⊗ R) = TV(P, Q).
+- Needed for Lemma 1, after whitening and rotation: the two laws differ only
+  in the first coordinate.
+- **Proved** in `TV.lean` (`tv_prod_right`, `tv_prod_left`).
 
 **F5. Gaussian transformations.**
 - Affine maps: x ↦ c + Mx maps N(μ, Σ) to N(c + Mμ, MΣMᵀ).
@@ -327,6 +346,11 @@ measurable inverse, then ‖h#P, h#Q‖_TV = ‖P, Q‖_TV.
 - References: Anderson (2003), *An Introduction to Multivariate Statistical
   Analysis*, 3rd ed., Ch. 2; Muirhead (1982), *Aspects of Multivariate
   Statistical Theory*, Ch. 1.
+- Affine maps and whitening **proved** in `Gaussian.lean`
+  (`multivariateGaussian_map_affine`, `multivariateGaussian_whiten`).
+  Marginals and the product structure are in Mathlib
+  (`measurePreserving_eval_multivariateGaussian`,
+  `stdGaussian_eq_map_pi_orthonormalBasis`).
 
 **F6. Gaussian conditionals and linear-Gaussian kernels.**
 - The conditionals of a joint normal are normal, with the standard mean
@@ -341,6 +365,11 @@ density t^{m/2−1} e^{−t/2} / (2^{m/2} Γ(m/2)) for t > 0.
 - An alternative is integration of radial functions, possibly available in
   Mathlib as `integral_fun_norm_addHaar`, which would let us prove F7
   rather than assume it.
+- **Cited, in Lean as the hypothesis `ChiNormLaw ι`** (`Chi.lean`), in the
+  equivalent χ form for the norm: P(‖Z‖ ≤ α) = ∫₀^α 2^{1−m/2} r^{m−1}
+  e^{−r²/2} / Γ(m/2) dr. This is the density above after t = r² (same
+  reference, the χ distribution). The norm form makes the substitution into
+  Definition 1 linear. Remark 3 is proved from it (`remark3`).
 
 **F8. Spectral theorem.** Real symmetric matrices are orthogonally
 diagonalizable. For S, S′ ≻ 0, the matrix Σ₂^{1/2}Σ₁⁻¹Σ₂^{1/2} is
@@ -352,6 +381,8 @@ symmetric positive definite with real eigenvalues.
 Φ(−t) = 1 − Φ(t).
 - Reference: Billingsley (1995), *Probability and Measure*, 3rd ed.
 - Provable from Mathlib's `gaussianReal`.
+- Symmetry **proved** in `Gaussian.lean` (`Phi_neg`). Continuity and strict
+  monotonicity are added if Lemma 1 needs them.
 
 **Elementary facts, proved rather than assumed:**
 
@@ -359,9 +390,9 @@ symmetric positive definite with real eigenvalues.
 - ∫₀^∞ e^{−u²}u^m du = Γ((m+1)/2)/2;
 - Γ(1/2) = √π.
 
-The earlier draft's F4 (the common-kernel identity) is not needed here.
-Core 27's proof of Lemma 2 applies Scheffé to the full density, without a
-product step. F4 moves to Core 28-S02, for the half-step result.
+F4 is used for Lemma 1, not Lemma 2: Core 27's proof of Lemma 2 applies
+Scheffé to the full density, without a product step. Core 28-S02 can use
+F4 and `tv_map_le` (its G1) from `TV.lean`.
 
 ---
 

@@ -10,7 +10,11 @@ Status (31 Dec 2026): **M1 and M2 done.** Built against Mathlib `a202af4c` with 
 - Layer 1: Remarks 2, 4, 5, 17 and 18 (`ErfN.lean`, `Envelope.lean`).
 - Layer 2: Remark 12 and the two forms of T (`BlockInverse.lean`); the Schur complement of a positive-definite P, the spectrum of A in [0, 1) and Remark 8 (`RateMatrix.lean`); Claim 3 and Remark 11 (`VarianceAlgebra.lean`); Claim 2's contraction (`Contraction.lean`). All stated for any whitening R of P₁₁ (Rᴴ P₁₁ R = I) instead of P₁₁^{-1/2}.
 
-Next: Layer 3 (§3 decisions first). Layer 4 is planned.
+- Layer 3 so far: `TV.lean` (F1–F4, data processing) built cleanly. `Gaussian.lean` (F5, F9) `Chi.lean` (Remark 3, from F7 as the hypothesis `ChiNormLaw`) and `Lemma1.lean` (Lemma 1, M3, with no cited assumption; also with Core 27's δ via `lemma1_mahalanobis`) and `Diagonal.lean` (Lemma 2 steps 2.1, 2.3, 2.4) are written and not yet built.
+
+Representation (`MATHLIB_INVENTORY.md` §3, agreed): N(μ, Σ) is `multivariateGaussian`; TV is `tvDist / 2`; F6 and F7 stay cited.
+
+Next: `Lemma2.lean` (§2b steps 2.2, 2.5–2.7), then `Theorem2.lean` (M4). Layer 4 is planned.
 
 ---
 
@@ -31,8 +35,8 @@ lean/                              Lake project (excluded from the R build: ^lea
     BlockInverse.lean              Remark 12; the Schur complement
     RateMatrix.lean                spectrum of A (T-SP); Remark 8
     VarianceAlgebra.lean           Claim 3 as a matrix identity; Remark 11
-    TV.lean                        F1, F3 (proved); F2 (assumed until proved)
-    Gaussian.lean                  F9 (proved); F5, F6 wrappers
+    TV.lean                        F1–F4 and data processing (proved)
+    Gaussian.lean                  F5 affine images and whitening, F9 symmetry (proved)
     Chi.lean                       Remark 3 (from F7)
     Lemma1.lean                    Lemma 1
     Lemma2.lean                    Lemma 2
@@ -184,6 +188,53 @@ graph TD
 ```
 
 ---
+
+## 2b. Design: Lemma 2 in Lean (to agree before coding)
+
+Core 27's proof (ASSUMPTIONS.md T-L2) applies Scheffé to full densities of
+N(μ̃, Aᵢ⁻¹). Mathlib has no density for a general N(μ, Σ), so the plan uses
+Lemma 1's tools, plus one new bridge for **diagonal** normals, which are
+products of 1-D normals and so do have densities.
+
+**Statement split.**
+
+- `lemma2_diag`: for `k : Fin n → ℝ` monotone with `1 ≤ k₀`,
+  TV(N(0, diag(1/k)), N(0, I)) ≤ Σᵢ dᵢ. This is where the content is.
+- `lemma2`: the general statement, reduced to `lemma2_diag` by a W with
+  W Σ₂ Wᵀ = I, W Σ₁ Wᵀ = diag(1/k) and V W = I (`tv_map_linear_eq`, then
+  a translation to remove the common mean).
+- `lemma2_eigen` (F8, later): such W, V exist, with k the eigenvalues of
+  Σ₂^{1/2}Σ₁⁻¹Σ₂^{1/2} sorted ascending. Mathlib's spectral theorem gives
+  the eigenbasis; sorting means reindexing `eigenvalues₀`, which Mathlib
+  sorts in decreasing order. Until this is proved, `lemma2` takes W, V and
+  k as hypotheses, as Lemma 1 does with W.
+
+**Steps for `lemma2_diag`.**
+
+| Step | Content | Tools | Size |
+|---|---|---|---|
+| 2.1 | **Diagonal normals are products:** N(0, diag v) = toLp # (Π_j N(0, v_j)) for v ≥ 0 (a zero variance gives a point mass, which Mathlib's `gaussianReal` already does) | characteristic functions, as in Mathlib's `map_pi_eq_stdGaussian` | M |
+| 2.2 | **Telescoping:** TV(Aₙ, A₀) ≤ Σᵢ TV(Aᵢ, Aᵢ₋₁) | F1, induction | S |
+| 2.3 | **Split off the common coordinates:** Aᵢ and Aᵢ₋₁ agree for j < i, so TV(Aᵢ, Aᵢ₋₁) = TV of the block j ≥ i, which is spherical: N(0, kᵢ⁻¹ I_m) against N(0, kᵢ₋₁⁻¹ I_m), m = n + 1 − i | 2.1, `MeasurableEquiv.piEquivPiSubtypeProd` with its measure-preserving lemma, F3, F4 | M |
+| 2.4 | **Densities of the spherical block:** Π_j N(0, σ²) = (Π λ).withDensity(∏_j φ_σ(x_j)) | Not in Mathlib at our commit; proved in `Diagonal.lean` (`pi_withDensity_ofReal`) from `Measure.pi_eq`, `Measure.restrict_pi_pi` and Mathlib's Fubini for finite products (`integral_fintype_prod_eq_prod`) | M |
+| 2.5 | **Scheffé on the block:** the set where one density exceeds the other is {Σ x_j² ≤ t} with Core 27's threshold t = m ln rᵢ /(kᵢ − kᵢ₋₁) | F2, then ∏ exp = exp Σ and monotonicity of exp | M |
+| 2.6 | **The probabilities:** Π_j N(0, σ²){Σ x_j² ≤ t} = erf_m(√t/(σ√2)) | `map_pi_eq_stdGaussian`, scaling, F7 (`ChiNormLaw`), `chi_integral` | S–M |
+| 2.7 | **Algebra:** the two erf terms equal Core 27's dᵢ, and dᵢ = 0 when rᵢ = 1 | `dTerm` in `Defs.lean`, log algebra | S |
+
+**Files.** `Diagonal.lean` (2.1, 2.3, 2.4), `Lemma2.lean` (2.2, 2.5–2.7,
+`lemma2_diag`, `lemma2`), `Theorem2.lean` (Theorem 2 from the triangle
+inequality, Lemma 1 and Lemma 2). `lemma2_eigen` later, possibly in its own
+file.
+
+**Assumptions.** Only F7 stays cited (in 2.6, as `ChiNormLaw` for each
+block dimension m). Everything else uses results already proved or in
+Mathlib.
+
+**Risks.** 2.4 (the product-density lemma) and 2.3 (the index bookkeeping
+for "j ≥ i" on `Fin n`) are the parts most likely to grow. A fallback for
+2.3, if the split is awkward, is Lemma 1's convolution route: write
+N(0, Aᵢ⁻¹) as N(0, common part) ∗ N(0, block part). That gives the upper
+bound directly, and an upper bound is all Lemma 2 needs.
 
 ## 3. Decisions to make before Layer 3
 

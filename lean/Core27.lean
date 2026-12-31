@@ -6,6 +6,11 @@ import Core27.BlockInverse
 import Core27.RateMatrix
 import Core27.VarianceAlgebra
 import Core27.Contraction
+import Core27.TV
+import Core27.Gaussian
+import Core27.Chi
+import Core27.Lemma1
+import Core27.Diagonal
 
 /-!
 # Core 27: root module
@@ -17,7 +22,8 @@ depends on anything beyond Lean's standard axioms (`propext`,
 
 Assumptions from `Core27/ASSUMPTIONS.md` (F2, F5, …) enter as explicit
 hypotheses of the theorems that need them, never as axioms. None is used
-yet: Layers 1 and 2 are self-contained.
+yet: Layers 1 and 2 `TV.lean` and `Gaussian.lean` are self-contained.
+From `Chi.lean` on, F7 enters as the hypothesis `ChiNormLaw`.
 -/
 
 #print axioms Core27.remark2
@@ -40,3 +46,48 @@ yet: Layers 1 and 2 are self-contained.
 #print axioms Core27.rate_eigen_mem_of_posDef
 #print axioms Core27.claim2_contraction
 #print axioms Core27.claim2_mean
+
+-- Layer 3: total variation (F1-F4, G1, all proved)
+#print axioms Core27.tv_eq_of_isHahn
+#print axioms Core27.tv_eq_half_tvDist
+#print axioms Core27.tv_triangle
+#print axioms Core27.tv_le_one
+#print axioms Core27.tv_map_le
+#print axioms Core27.tv_map_equiv
+#print axioms Core27.tv_prod_right
+#print axioms Core27.tv_prod_left
+#print axioms Core27.scheffe
+#print axioms Core27.scheffe'
+
+-- Layer 3: Gaussian facts (F5, F9, all proved)
+#print axioms Core27.multivariateGaussian_map_linear
+#print axioms Core27.multivariateGaussian_map_const_add
+#print axioms Core27.multivariateGaussian_map_affine
+#print axioms Core27.multivariateGaussian_whiten
+#print axioms Core27.Phi_neg
+
+-- Layer 3: Remark 3 (F7 as the hypothesis ChiNormLaw)
+#print axioms Core27.chi_const
+#print axioms Core27.chi_pointwise
+#print axioms Core27.chi_integral
+#print axioms Core27.remark3
+
+-- Layer 3: Lemma 1 (milestone M3; no cited assumption)
+#print axioms Core27.tv_gaussianReal_std
+#print axioms Core27.multivariateGaussian_conv
+#print axioms Core27.tv_conv_left_le
+#print axioms Core27.multivariateGaussian_rankOne
+#print axioms Core27.lemma1_std
+#print axioms Core27.tv_map_linear_eq
+#print axioms Core27.lemma1_Phi
+#print axioms Core27.two_Phi_sub_one
+#print axioms Core27.lemma1
+#print axioms Core27.whiten_norm_sq
+#print axioms Core27.lemma1_mahalanobis
+
+-- Layer 3: diagonal normals, for Lemma 2 (all proved)
+#print axioms Core27.multivariateGaussian_diagonal
+#print axioms Core27.tv_pi_eq_subtype
+#print axioms Core27.tv_diagonal_block
+#print axioms Core27.pi_withDensity_ofReal
+#print axioms Core27.pi_gaussianReal_withDensity

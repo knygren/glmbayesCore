@@ -1,0 +1,119 @@
+import Core27.ErfN
+import Core27.Gaussian
+
+/-!
+# Core 27, Layer 3: Remark 3 (from F7)
+
+**Remark 3.** If `X ~ N(μ, Σ)` in dimension `n`, then
+`P(‖Σ^{-1/2}(X - μ)‖ ≤ α) = erfₙ(α/√2)` for `α ≥ 0`.
+
+As in Layer 2, `Σ^{-1/2}` is replaced by any `W` with `W Σ Wᴴ = 1`.
+
+**F7 stays a cited assumption** (`MATHLIB_INVENTORY.md` §3). It enters as
+the hypothesis `ChiNormLaw ι`, the χ law of the norm of a standard normal
+vector:
+
+    P(‖Z‖ ≤ α) = ∫₀^α 2^{1-n/2} r^{n-1} e^{-r²/2} / Γ(n/2) dr.
+
+This is the χ² law of `ASSUMPTIONS.md` F7 after the change of variable
+`t = r²`, and is the same standard fact (Johnson, Kotz & Balakrishnan 1994,
+Vol. 1, Ch. 18, the χ distribution). It is stated for the norm rather than
+its square because the substitution `r = √2 u` into Definition 1 is then
+linear.
+
+Proved here, with no further assumptions:
+* `chi_pointwise`: the substitution identity for the integrands;
+* `chi_integral`: `∫₀^α χₙ(r) dr = erfₙ(α/√2)`;
+* `remark3`: Remark 3, from F7, whitening (`Gaussian.lean`) and
+  `chi_integral`.
+-/
+
+open Real MeasureTheory ProbabilityTheory Set Matrix
+
+namespace Core27
+
+/-- The density of the χ distribution with `n` degrees of freedom, for
+`r ≥ 0`: `2^{1-n/2} r^{n-1} e^{-r²/2} / Γ(n/2)`. -/
+noncomputable def chiDensity (n : ℕ) (r : ℝ) : ℝ :=
+  (2 : ℝ) ^ (1 - (n : ℝ) / 2) * r ^ ((n : ℝ) - 1) * exp (-r ^ 2 / 2) / Gamma ((n : ℝ) / 2)
+
+/-- **F7 (cited).** The norm of a standard normal vector on `ℝ^ι` has the χ
+law with `n = card ι` degrees of freedom. A named hypothesis, not an axiom. -/
+def ChiNormLaw (ι : Type*) [Fintype ι] : Prop :=
+  ∀ α : ℝ, 0 ≤ α →
+    (stdGaussian (EuclideanSpace ℝ ι)).real {z | ‖z‖ ≤ α}
+      = ∫ r in (0 : ℝ)..α, chiDensity (Fintype.card ι) r
+
+/-- The constant of the substitution `r = √2 u`:
+`√2 · 2^{1-n/2} · √2^{n-1} = 2`. -/
+lemma chi_const (n : ℕ) :
+    √2 * (2 : ℝ) ^ (1 - (n : ℝ) / 2) * √2 ^ ((n : ℝ) - 1) = 2 := by
+  have e : √2 = (2 : ℝ) ^ ((1 : ℝ) / 2) := Real.sqrt_eq_rpow 2
+  rw [e, ← rpow_mul (by norm_num : (0 : ℝ) ≤ 2), ← rpow_add (by norm_num : (0 : ℝ) < 2),
+    ← rpow_add (by norm_num : (0 : ℝ) < 2)]
+  conv_rhs => rw [← rpow_one (2 : ℝ)]
+  congr 1
+  ring
+
+/-- **The substitution identity.** For `u ≥ 0`,
+`√2 · χₙ(√2 u) = (2 / Γ(n/2)) · u^{n-1} e^{-u²}`. -/
+lemma chi_pointwise (n : ℕ) {u : ℝ} (hu : 0 ≤ u) :
+    √2 * chiDensity n (√2 * u) = 2 / Gamma ((n : ℝ) / 2) * erfIntegrand n u := by
+  have hp : (√2 * u) ^ ((n : ℝ) - 1) = √2 ^ ((n : ℝ) - 1) * u ^ ((n : ℝ) - 1) :=
+    mul_rpow (sqrt_nonneg 2) hu
+  have he : -(√2 * u) ^ 2 / 2 = -u ^ (2 : ℝ) := by
+    rw [rpow_two, mul_pow, sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
+    ring
+  unfold chiDensity erfIntegrand
+  rw [hp, he]
+  linear_combination (u ^ ((n : ℝ) - 1) * exp (-u ^ (2 : ℝ)) / Gamma ((n : ℝ) / 2)) * chi_const n
+
+/-- **The χ integral in terms of Definition 1.** For `n ≥ 1` and `α ≥ 0`,
+`∫₀^α χₙ(r) dr = erfₙ(α/√2)`. -/
+theorem chi_integral {n : ℕ} (hn : 1 ≤ n) {α : ℝ} (hα : 0 ≤ α) :
+    ∫ r in (0 : ℝ)..α, chiDensity n r = erfN n (α / √2) := by
+  have hs : (0 : ℝ) < √2 := by positivity
+  have hG : 0 < Gamma ((n : ℝ) / 2) :=
+    Gamma_pos_of_pos (div_pos (by linarith [one_le_natCast hn]) two_pos)
+  -- substitute `r = √2 u`
+  have h1 := intervalIntegral.integral_comp_mul_left (chiDensity n) hs.ne'
+    (a := 0) (b := α / √2)
+  have hs' : √2 ≠ 0 := hs.ne'
+  have hG' : Gamma ((n : ℝ) / 2) ≠ 0 := hG.ne'
+  have hb : √2 * (α / √2) = α := by field_simp
+  rw [mul_zero, hb] at h1
+  have h2 : ∫ r in (0 : ℝ)..α, chiDensity n r
+      = ∫ u in (0 : ℝ)..α / √2, √2 * chiDensity n (√2 * u) := by
+    rw [intervalIntegral.integral_const_mul, h1, smul_eq_mul, ← mul_assoc,
+      mul_inv_cancel₀ hs.ne', one_mul]
+  have h3 : ∫ u in (0 : ℝ)..α / √2, √2 * chiDensity n (√2 * u)
+      = ∫ u in (0 : ℝ)..α / √2, 2 / Gamma ((n : ℝ) / 2) * erfIntegrand n u := by
+    apply intervalIntegral.integral_congr
+    intro u hu
+    rw [uIcc_of_le (by positivity)] at hu
+    exact chi_pointwise n hu.1
+  rw [h2, h3, intervalIntegral.integral_const_mul, erfN, erfDen_eq hn]
+  field_simp
+  try ring
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- **Remark 3.** Under F7, for `X ~ N(μ, S)` and any `W` with `W S Wᴴ = 1`,
+`P(‖W (X - μ)‖ ≤ α) = erfₙ(α/√2)`, with `n = card ι ≥ 1` and `α ≥ 0`. -/
+theorem remark3 (hF7 : ChiNormLaw ι) (hn : 1 ≤ Fintype.card ι) (μ : EuclideanSpace ℝ ι)
+    {S : Matrix ι ι ℝ} (hS : S.PosSemidef) {W : Matrix ι ι ℝ} (hW : W * S * Wᴴ = 1)
+    {α : ℝ} (hα : 0 ≤ α) :
+    (multivariateGaussian μ S).real {x | ‖toEuclideanCLM (𝕜 := ℝ) W (x - μ)‖ ≤ α}
+      = erfN (Fintype.card ι) (α / √2) := by
+  have hm : Measurable (fun x : EuclideanSpace ℝ ι => toEuclideanCLM (𝕜 := ℝ) W (x - μ)) := by
+    fun_prop
+  have hset : MeasurableSet {z : EuclideanSpace ℝ ι | ‖z‖ ≤ α} :=
+    measurableSet_le measurable_norm measurable_const
+  have hpre : {x | ‖toEuclideanCLM (𝕜 := ℝ) W (x - μ)‖ ≤ α}
+      = (fun x => toEuclideanCLM (𝕜 := ℝ) W (x - μ)) ⁻¹' {z | ‖z‖ ≤ α} := rfl
+  have hstd := hF7 α hα
+  simp only [Measure.real] at hstd ⊢
+  rw [hpre, ← Measure.map_apply hm hset, multivariateGaussian_whiten μ hS hW, hstd,
+    chi_integral hn hα]
+
+end Core27
