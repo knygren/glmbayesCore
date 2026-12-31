@@ -5,12 +5,12 @@ and **which Lean file** will hold each one. The statements, assumptions and
 references are in `ASSUMPTIONS.md`; IDs such as T-L2 and F7 refer to that
 document.
 
-Status (31 Dec 2026): **M1 done; M2 nearly done.** Built against Mathlib `a202af4c` with no `sorry` (every result depends only on `propext`, `Classical.choice` and `Quot.sound`):
+Status (31 Dec 2026): **M1 and M2 done.** Built against Mathlib `a202af4c` with no `sorry` (every result depends only on `propext`, `Classical.choice` and `Quot.sound`):
 
 - Layer 1: Remarks 2, 4, 5, 17 and 18 (`ErfN.lean`, `Envelope.lean`).
-- Layer 2: Remark 12 and the two forms of T (`BlockInverse.lean`); the spectrum of A in [0, 1) and Remark 8 (`RateMatrix.lean`); Claim 3 and Remark 11 (`VarianceAlgebra.lean`). These are stated for any whitening R of P₁₁ (Rᴴ P₁₁ R = I) instead of P₁₁^{-1/2}.
+- Layer 2: Remark 12 and the two forms of T (`BlockInverse.lean`); the Schur complement of a positive-definite P, the spectrum of A in [0, 1) and Remark 8 (`RateMatrix.lean`); Claim 3 and Remark 11 (`VarianceAlgebra.lean`); Claim 2's contraction (`Contraction.lean`). All stated for any whitening R of P₁₁ (Rᴴ P₁₁ R = I) instead of P₁₁^{-1/2}.
 
-Still open in Layer 2: item 2.6 (Claim 2's contraction ‖Tˡe‖² ≤ (λ*)^{2l}‖e‖², which needs the spectral decomposition of A), and deriving P₁₁ − P₁₂P₂₂⁻¹P₂₁ ≻ 0 from P ≻ 0 (currently a hypothesis of the spectrum result). Layers 3–4 are planned.
+Next: Layer 3 (§3 decisions first). Layer 4 is planned.
 
 ---
 

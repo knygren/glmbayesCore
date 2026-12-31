@@ -5,7 +5,7 @@ assumptions and references) and `PLAN.md` (build order and files).
 
 | Folder | Vignette | Status |
 |---|---|---|
-| `Core27/` | Core 27: TV bounds for Gaussian two-block Gibbs samplers (Nygren 2020) | M1 done; Layer 2 mostly done |
+| `Core27/` | Core 27: TV bounds for Gaussian two-block Gibbs samplers (Nygren 2020) | M1–M2 done (Layers 1–2 proved) |
 | `Core28-S02/` | Core 28-S02: the two-block route and `m_convergence` | planned |
 
 ## Building

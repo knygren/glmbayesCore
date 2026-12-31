@@ -5,6 +5,7 @@ import Core27.Envelope
 import Core27.BlockInverse
 import Core27.RateMatrix
 import Core27.VarianceAlgebra
+import Core27.Contraction
 
 /-!
 # Core 27: root module
@@ -35,3 +36,7 @@ yet: Layers 1 and 2 are self-contained.
 #print axioms Core27.covSeq_eq
 #print axioms Core27.claim3_ratio
 #print axioms Core27.remark11_eigen
+#print axioms Core27.schur_posDef
+#print axioms Core27.rate_eigen_mem_of_posDef
+#print axioms Core27.claim2_contraction
+#print axioms Core27.claim2_mean
