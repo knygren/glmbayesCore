@@ -251,7 +251,13 @@ extractAIC.rglmerb <- function(fit, scale = 0, k = 2,
 ## Pooled (single-level) fits: rlmb / rglmb, and lmb() / glmb() in glmbayes.
 ## ---------------------------------------------------------------------------
 
-#' DIC of a pooled fit from its draws (rlmb / rglmb; lmb() / glmb())
+#' DIC of a pooled (single-level) fit from its draws
+#'
+#' Deviance and DIC of a single-level Bayesian GLM from its posterior draws.
+#' Used by \code{summary.rglmb()} and \code{extractAIC()} for \code{rglmb()} /
+#' \code{rlmb()} fits, and by \code{lmb()} / \code{glmb()} in \pkg{glmbayes}, so
+#' DIC values from these functions are on the same scale and directly
+#' comparable. Most users want \code{extractAIC()} or \code{summary()} instead.
 #'
 #' One entry point for the deviance and DIC of a single-level fit, in place of
 #' the per-caller branches around \code{DIC_Info()}: the offset (\code{NULL}
@@ -275,11 +281,23 @@ extractAIC.rglmerb <- function(fit, scale = 0, k = 2,
 #'   folded into the weights).
 #' @param wt Prior weights.
 #' @param dispersion Fixed dispersion (scalar) or one draw per draw.
-#' @return The list of \code{DIC_Info()}: \code{Deviance} (per draw),
-#'   \code{Dbar}, \code{Dthetabar}, \code{pD}, \code{DIC}.
-#' @noRd
-.glmbayes_pooled_dic <- function(coefficients, y, x, offset = NULL, famfunc,
-                                 family = NULL, wt = 1, dispersion = 1) {
+#' @return A list: \code{Deviance} (a one-column matrix, one value per draw),
+#'   \code{Dbar} (mean of \eqn{-2} log-likelihood over the draws),
+#'   \code{Dthetabar} (\eqn{-2} log-likelihood at the posterior means),
+#'   \code{pD} (\code{Dbar - Dthetabar}) and \code{DIC} (\code{Dbar + pD}).
+#' @seealso \code{\link{summary.rglmb}}, \code{\link{rglmb}}, \code{\link{rlmb}}.
+#' @examples
+#' ps <- Prior_Setup(dist ~ speed, family = gaussian(), data = cars)
+#' fit <- rglmb(n = 200, y = ps$y, x = as.matrix(ps$x), family = gaussian(),
+#'              pfamily = dNormal(ps$mu, ps$Sigma, dispersion = ps$dispersion))
+#' d <- pooled_dic(fit$coefficients, y = fit$y, x = fit$x,
+#'                 famfunc = fit$famfunc, family = fit$family,
+#'                 wt = fit$prior.weights, dispersion = fit$dispersion)
+#' d[c("pD", "DIC")]
+#' @keywords internal
+#' @export
+pooled_dic <- function(coefficients, y, x, offset = NULL, famfunc,
+                       family = NULL, wt = 1, dispersion = 1) {
   coefficients <- as.matrix(coefficients)
   alpha <- if (is.null(offset)) 0 else offset
   dispersion <- as.numeric(dispersion)
@@ -302,7 +320,7 @@ extractAIC.rglmerb <- function(fit, scale = 0, k = 2,
 #' DIC of an rglmb / rlmb fit, from what the fit stores
 #' @noRd
 .rglmb_dic_info <- function(object) {
-  .glmbayes_pooled_dic(
+  pooled_dic(
     object$coefficients, y = object$y, x = object$x,
     offset = .rglmb_get_offset(object), famfunc = object$famfunc,
     family = object$family, wt = object$prior.weights,

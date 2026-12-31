@@ -1,4 +1,4 @@
-## DIC of pooled fits (rlmb / rglmb) through .glmbayes_pooled_dic(), and the
+## DIC of pooled fits (rlmb / rglmb) through pooled_dic(), and the
 ## extractAIC() / deviance() methods (DESIGN_model_comparison.md, round 1c,
 ## glmbayesCore part). Hand-built fit objects, so every family and
 ## dispersion treatment is covered without the samplers.

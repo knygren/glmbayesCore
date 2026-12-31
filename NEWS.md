@@ -4,9 +4,10 @@
   in glmbayesCore, computed from the fit's draws (or read from its
   `summary()`). The versions glmbayes registered recursed without end on
   these fits (they called `summary()`, whose result is also an `rglmb`
-  object). The DIC of pooled fits has one entry point shared with the mixed
-  models (`R/obs_loglik.R`); `summary.rglmb()` uses it and its values are
-  unchanged. A fit with one fixed coefficient vector and dispersion draws (a
+  object). The DIC of pooled fits has one entry point, the new exported
+  `pooled_dic()` (keywords internal), next to the mixed-model DIC in
+  `R/obs_loglik.R`; `summary.rglmb()` uses it (values unchanged), and so do
+  `lmb()` / `glmb()` in glmbayes, so their DIC is computed by the same code. A fit with one fixed coefficient vector and dispersion draws (a
   `dGamma()` prior) is now evaluated at every dispersion draw: the previous
   `DIC_Info()` call used only the first, so `extractAIC()` on such fits gives
   the corrected value. `summary.rglmb()` objects now have class
