@@ -111,6 +111,9 @@
 #'   \item{any_non_normal}{\code{TRUE} when any Block~2 component uses a
 #'     non-\code{dNormal} prior. Mixed-model fits from this package keep
 #'     this \code{FALSE}.}
+#'   \item{dic}{\code{c(Dbar, pD, DIC)}: the conditional DIC from the
+#'     observation-level deviance (see \code{\link{extractAIC.rlmerb}}),
+#'     with the same draw weights as the tables.}
 #'   \item{commonef}{For a Gaussian fit with common effects
 #'     (\code{design$X_common}): a list with \code{coefficients0} (prior and
 #'     reference-fit columns), \code{coefficients} and \code{Percentiles},
@@ -208,6 +211,9 @@ summary.rlmerb <- function(object, groups = NULL, ...) {
     commonef         = .lmebayes_commonef_summary(object, n_draws = n_draws,
                                                   w = w),
     groupef_overview = .lmebayes_groupef_overview(object, w = w),
+    ## Conditional DIC (observation-level deviance; obs_loglik.R), with the
+    ## same draw weights as the tables above.
+    dic              = .lmebayes_dic_vector(.lmebayes_hier_dic(object, w = w)),
     ridge_weights    = if (!is.null(weighting)) weighting$mode else NULL,
     weighting        = weighting
   )
@@ -296,6 +302,13 @@ summary.rlmerb <- function(object, groups = NULL, ...) {
     varcor     = design$varcorr,
     dispersion = design$dispersion
   )
+}
+
+## c(Dbar, pD, DIC) from .lmebayes_hier_dic(), or NULL.
+#' @noRd
+.lmebayes_dic_vector <- function(d) {
+  if (is.null(d)) return(NULL)
+  c(Dbar = d$Dbar, pD = d$pD, DIC = d$DIC)
 }
 
 ## Rename the placeholder reference columns ("lmer", "lmer SD", "lmer.se").
@@ -391,6 +404,16 @@ print.summary.rlmerb <- function(x, digits = max(3, getOption("digits") - 3),
     cat("\nDistribution Percentiles\n\n")
     stats::printCoefmat(x$commonef$Percentiles, digits = digits,
                         quote = FALSE)
+  }
+
+  if (!is.null(x$dic)) {
+    cat("\n=== Model fit (observation-level deviance) ===\n\n")
+    cat(sprintf("Expected deviance (Dbar):             %.2f\n", x$dic[["Dbar"]]))
+    cat(sprintf("Effective number of parameters (pD):  %.2f\n", x$dic[["pD"]]))
+    cat(sprintf("DIC:                                  %.2f\n", x$dic[["DIC"]]))
+    if (!is.null(x$weighting)) {
+      cat("  (importance-weighted draws, as the tables above)\n")
+    }
   }
 
   cat("\n=== Block 1 group effects ===\n")

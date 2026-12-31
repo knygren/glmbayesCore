@@ -100,6 +100,7 @@ TRUE)`, WAIC, LOO).
 | `lmb(cbind(...))` (`mlmb`) | DIC table per response | Same engine per response; `extractAIC()` / `logLik()` per response and summed. |
 | `lmerb()` / `rlmerb()` | **no DIC** | New: hierarchical builder from `groupef`; phi fixed, or sampled pooled sigma^2 (`group.dispersion` draws; plug-in its mean); weights, offset, both weight types. `extractAIC.lmerb()`, DIC in `print()` / `summary()`. |
 | `glmerb(gaussian())` | returns NULL | Same as `lmerb()`. |
+| `lmbBlock()` | sum of block DICs | Same engine per block, stacked; label the per-block sigma^2. Check: `weights` / `offset` are forced in `lmbBlock()`'s frame (as `lmb()` did before 29 Dec), so a column of `data` is likely not found; `weight_type` is not passed to the blocks. |
 
 **Common effects (added 30 Dec 2026).** `lmerb()`, `rlmerb()` and
 `glmerb(gaussian())` now fit common effects (`commonef`: fixed effects
@@ -110,7 +111,6 @@ the deviance builder must add `design$X_common %*% alpha` per draw (from
 for the plug-in), and pD counts alpha with the other parameters. A check:
 with alpha moved into the offset at a fixed value, the DIC must not change
 except through pD.
-| `lmbBlock()` | sum of block DICs | Same engine per block, stacked; label the per-block sigma^2. Check: `weights` / `offset` are forced in `lmbBlock()`'s frame (as `lmb()` did before 29 Dec), so a column of `data` is likely not found; `weight_type` is not passed to the blocks. |
 
 ### 3.2 GLM families
 
@@ -231,10 +231,40 @@ All with the packages' own data and default priors (`Prior_Setup()`,
    engine classes (`rlmb`, `rglmb`, `rGamma_reg`, `rlmerb`, `rglmerb`) in
    glmbayesCore, and for the mixed, multi-response and block classes in
    lmebayes / glmbayes delegating to them. Tests 4.
-3. **WAIC / LOO and `compare_fits()`**, a vignette section (the pooling ladder
-   on sleepstudy and on a GLM example). Test 5.
+3. **`compare_fits()`** and a vignette section (the pooling ladder on
+   sleepstudy and on a GLM example). (WAIC / LOO dropped, section 6.)
 
-## 6. Decisions to confirm
+## 5a. Progress and changes to the rounds (30 Dec 2026)
+
+Round 1 is split by package:
+
+- **1a (glmbayesCore) -- done.** `R/obs_loglik.R`:
+  `.lmebayes_hier_dic(fit, w)` (conditional DIC of a hierarchical fit: all
+  families, fixed / per-group / sampled pooled phi, precision and frequency
+  weights, offset, common effects, importance weights; computed in a loop over
+  groups, no pointwise matrix), `extractAIC.rlmerb()`,
+  `extractAIC.rglmerb()` (PSIS weights by default), and `dic` in
+  `summary.rlmerb()` / `summary.rglmerb()`. Tests against the base R
+  densities on hand-built fits (`tests/testthat/test-dic-hierarchical.R`).
+- **1b (lmebayes):** `lmerb()` / `glmerb()` compute their DIC at fit time with
+  `.lmebayes_hier_dic()`; `.glmerb_dic()` becomes a call to it; `extractAIC()`
+  for `lmerb`; DIC in `lmerb`'s print / summary.
+- **1c (glmbayes + glmbayesCore):** `lmb` / `glmb` / `rlmb` / `rglmb` on the
+  engine, and `extractAIC.rglmb` / `deviance.rglmb` moved to glmbayesCore --
+  after the glmbayesCore CRAN resubmission, as it needs coordinated releases.
+- **1d (blocks): no move to the engine.** `lmbBlock()` / `glmbBlock()`
+  already sum per-block DICs from `lmb()` / `glmb()`, which equals the stacked
+  observation-level DIC (the blocks are independent), so moving them changes
+  nothing. 1d is only the suspected `weights` / `offset` / `weight_type` bug
+  in the block functions: confirm, then fix.
+
+## 6. Decisions (confirmed 30 Dec 2026)
+
+Confirmed by Kjell on 30 Dec: items 0-4 and 6 as written; item 5 changed:
+**DIC only for now** -- no WAIC / LOO (and no `loo` dependency) in this plan.
+The WAIC / LOO parts of sections 2, 3.3, 3.4, 4 (test 5) and 5 (round 3) are
+dropped; the pointwise engine keeps them possible later.
+
 
 0. The engine classes (`rlmb`, `rglmb`, `rGamma_reg`, `rlmerb`, `rglmerb`)
    carry the methods in glmbayesCore, computed on demand only; the engines'
@@ -247,6 +277,6 @@ All with the packages' own data and default priors (`Prior_Setup()`,
 3. glmerb: DIC and LOO reweighted to `rwt = 0` with the PSIS weights (as now).
 4. Block models: keep per-block phi (it is part of the no-pooling model), and
    report it in `compare_fits()`.
-5. WAIC / LOO through `loo` in Suggests.
+5. ~~WAIC / LOO through `loo` in Suggests.~~ Not now (DIC only).
 6. `predict()` / `simulate()` for the mixed classes (existing vs new groups)
    stay out of this plan.

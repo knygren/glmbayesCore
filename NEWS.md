@@ -1,5 +1,16 @@
 # glmbayesCore 0.7.0 (development version)
 
+* **DIC for mixed models**: `summary()` of `rlmerb()` and `rglmerb()` fits
+  now reports the DIC (expected deviance, pD, DIC), and `extractAIC()`
+  returns `c(pD, DIC)` for both. The deviance is observation-level
+  (conditional): -2 times the full log density of each observation given its
+  group's effects, the common effects, the offset and the dispersion, with
+  prior weights read under the fit's weight type. That is the deviance of
+  `lmb()` / `glmb()`, so the DIC of pooled, hierarchical and per-group fits on
+  the same data can be compared. A sampled pooled sigma^2 enters per draw
+  (plug-in: its posterior mean); `rglmerb()` ridge draws are
+  importance-weighted to `rwt = 0`, as in `summary()`. It is computed when
+  asked for; the samplers are unchanged.
 * **Common effects in Gaussian mixed models (part 2 of 3)**: `rlmerb()` now
   samples them. The exact Gaussian system behind the fixed-sigma^2 iid route,
   the pooled `dGamma()` sigma^2 route and `rlmerb(simulate = FALSE)` works in

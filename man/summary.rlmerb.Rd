@@ -72,6 +72,9 @@ across groups, per component.}
 \item{any_non_normal}{\code{TRUE} when any Block~2 component uses a
 non-\code{dNormal} prior. Mixed-model fits from this package keep
 this \code{FALSE}.}
+\item{dic}{\code{c(Dbar, pD, DIC)}: the conditional DIC from the
+observation-level deviance (see \code{\link{extractAIC.rlmerb}}),
+with the same draw weights as the tables.}
 \item{commonef}{For a Gaussian fit with common effects
 (\code{design$X_common}): a list with \code{coefficients0} (prior and
 reference-fit columns), \code{coefficients} and \code{Percentiles},
