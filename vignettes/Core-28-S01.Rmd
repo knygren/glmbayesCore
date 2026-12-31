@@ -216,6 +216,28 @@ and no convergence rate to bound. It also makes the ICM point estimate the
 exact posterior mean, since the mode and mean of a normal distribution
 coincide.
 
+### With common effects
+
+When the design has common effects \(\alpha\) (Core 28), the first line
+is \(y_j \mid \beta_j, \alpha \sim N(X_j\alpha + D_j\beta_j, \sigma^2 I)\) and
+\(\alpha \sim N(\mu_\alpha, \Sigma_\alpha)\), independent of \(\gamma\) a
+priori. Every term is still quadratic, so the posterior of
+\((\gamma, \alpha, \beta)\) is still normal, and the same factorization
+holds with \(\theta = (\gamma, \alpha)\) in place of \(\gamma\):
+
+\[
+\pi(\gamma, \alpha, \beta \mid y) = \pi(\gamma, \alpha \mid y)\;\prod_j \pi(\beta_j \mid \gamma, \alpha, y).
+\]
+
+The marginal of \(\theta\) adds an \(\alpha\) block to the precision.
+With \(\Sigma_j\) as above and \(B_j = \sigma^{-2} D_j' X_j\), group \(j\)
+contributes \(\sigma^{-2} X_j'X_j - B_j'\Sigma_j B_j\) to the
+\(\alpha\)-\(\alpha\) block and \(B_j'\Sigma_j\Psi^{-1}\mathcal{W}_j\) to the
+\(\alpha\)-\(\gamma\) block, plus \(\Sigma_\alpha^{-1}\) from the prior. The
+conditional of \(\beta_j\) keeps \(\Sigma_j\) and replaces \(D_j'y_j\) by
+\(D_j'(y_j - X_j\alpha)\). So one draw is \(\theta\) from its marginal,
+then each \(\beta_j\) given \(\theta\), and the draws stay independent.
+
 ## The engine
 
 With fixed \(\sigma^2_j\) and known \(\tau^2_k\), every density in the
@@ -280,6 +302,12 @@ exactly Gaussian, it can be factored once and sampled directly:
 
 No iteration, no burn-in, no autocorrelation. `m_convergence` is set to
 `1L` and `draw_engine` to `"rLMMNormal_joint_iid"`.
+
+With common effects, step 1 appends the \(\alpha\) rows and columns of the
+previous section to `M`, so `chol(M)` gives \((\gamma, \alpha)\) jointly,
+and step 3 subtracts \(B_j\alpha\) from each group's right-hand side before
+the per-group solve. Without common effects the system, and the random
+numbers drawn, are unchanged.
 
 Note that step 1 reuses exactly the matrices `lmerb_posterior_mean()`
 already assembles — the engine that reports the point estimate and the

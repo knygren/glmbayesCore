@@ -63,6 +63,18 @@ value per column of `W[[k]]`.
 | `pop.effects_source` | `"null_effects"` | Prior means of all other \(\gamma\): zero, or from the full model |
 | `pop.mu` | `NULL` | Explicit prior means; overrides the two `*_source` arguments for the coefficients supplied |
 
+**Common effects (Gaussian only).** For fixed effects without a matching
+random effect (Core 20-S01, Section 1.1), supply at most one of:
+
+| Argument | Default | Role |
+|----------|---------|------|
+| `commonef.pwt` | `NULL` | Prior weight \(w \in (0,1)\); prior covariance = reference `vcov` block × \((1-w)/w\). Default `pop.pwt_default_low` / `_high` by the number of common effects |
+| `commonef.nprior` | `NULL` | Effective prior sample size in **observation** units, \(w = n_{\mathrm{prior}} / (n_{\mathrm{prior}} + n)\) |
+
+The prior means follow the population-effect rules: `(Intercept)` (a common
+effect when there is no random intercept) by `pop.intercept_source`, the
+other columns by `pop.effects_source`.
+
 **Block 2: priors on \(\tau^2_k\).**
 
 | Argument | Default | Role |
@@ -93,7 +105,8 @@ value per column of `W[[k]]`.
 | `group.Sigma`, `group.tau_sd` | 1 | Diagonal random-effect covariance \(\mathrm{diag}(\hat\tau^2_k)\) and its square roots |
 | `group.dispersion.ref`, `group.dispersion.fit` | 1 | Per-group classical \(\hat\sigma^2_j\) and the `glmmTMB` fit (per-group `dispformula` only) |
 | `design`, `mer_fit`, `fit_ref`, `calibration_source` | — | The `model_setup()` object, the `lme4` fit, the fit used for calibration and which one it was (`"lme4"` or `"glmmTMB"`) |
-| `block_formula` | — | Within-group formula `y ~ 1 + <random slopes>` used for Block 1 calibration |
+| `commonef.prior_list`, `commonef.pwt`, `commonef.nprior` | — | Common effects: `list(mu, Sigma)` of their `dNormal()` prior, and the weights used; `NULL` without common effects |
+| `block_formula` | — | Within-group formula `y ~ 1 + <random slopes>` used for Block 1 calibration (`y ~ 0 + <random slopes>` when there is no random intercept) |
 | `formula`, `family`, `data`, `dispformula`, `pop.intercept_source`, `pop.effects_source` | — | Inputs |
 
 ## 2. Example: Big Word Club
@@ -273,7 +286,30 @@ Three settings control these per-group priors:
   Monte Carlo calculation per school, so it is disabled here to keep the
   example fast.
 
-### 2.6 Non-Gaussian families and failed defaults
+### 2.6 Common effects
+
+A fixed effect without a matching random effect gets its own `dNormal()`
+prior, built like the Block 2 priors from the reference fit: the prior
+covariance is the reference `vcov()` block scaled by \((1-w)/w\), and the
+mean is 0 under the default `pop.effects_source = "null_effects"` (for an
+intercept, the intercept of `lm(y ~ 1)`, weighted and with the offset
+subtracted). `pfamily_list()` returns it as the element `.commonef`. The
+measurement-variance calibration (Section 2.4) holds the common effects at
+their reference estimates, so \(\hat\sigma^2\) is the residual variance
+after them.
+
+```{r commonef}
+ps_ce <- Prior_Setup_GLMM(Reaction ~ Days + (1 | Subject),
+                          data = lme4::sleepstudy)
+ps_ce$commonef.prior_list
+ps_ce$commonef.pwt
+names(pfamily_list(ps_ce))
+```
+
+When the common effects are not identified (Core 20-S01, Section 2.4),
+`Prior_Setup_GLMM()` stops with the identifiability message instead.
+
+### 2.7 Non-Gaussian families and failed defaults
 
 For `binomial()`, `poisson()` and `Gamma()`, the reference fit is `glmer()`.
 There is no Block 1 measurement variance, so `group.*` dispersion fields are
@@ -325,9 +361,15 @@ Prior_Setup_GLMM(formula, data, ..., pop.*, group.*)
  │   ├─ .lmebayes_resolve_sd_override()     ┘
  │   └─ .lmebayes_resolve_disp_prior()                  pop.dispersion.pwt <-> nprior
  │
- ├─ STAGE 6  null intercept fit  [pop.intercept_source = "null_model"]
+ ├─ STAGE 6  null intercept fit  [pop.intercept_source = "null_model",
+ │   │                                 random intercept present]
  │   ├─ lme4::lmer/glmer(y ~ 1 + (1 | g))  or  .lmebayes_fit_glmmtmb_reference()
  │   └─ .lmebayes_mer_convergence_issues() / .lmebayes_glmmtmb_convergence_issues()
+ │
+ ├─ STAGE 6b common-effects prior  [common effects]  → commonef.prior_list
+ │   └─ .lmebayes_commonef_prior()                     identifiability stop, pwt,
+ │       ├─ .lmebayes_commonef_null_intercept()        lm(y ~ 1) intercept mean
+ │       └─ design_cal: offset += X_common alpha-hat   used by Stages 10 and 11
  │
  ├─ STAGE 7  Block 2 Normal priors                     → pop.prior_list[[k]]$mu, $Sigma
  │   └─ Sigma_k = vcov[fe_k, fe_k] * outer(s, s),  s = sqrt((1 - w) / w)
@@ -406,12 +448,14 @@ work unchanged for both.
 | `.lmebayes_resolve_measurement_disp_prior()` | Pooled Block 1 strength: \(n_{\mathrm{prior}} = w/(1-w)\,n\) |
 | `.lmebayes_resolve_measurement_disp_prior_group()` | Per-group Block 1 strength: \(n_{\mathrm{prior},j} = w_j/(1-w_j)\,n_j\) |
 | `.lmebayes_ing_prior_is_grouped()` | Tells the pooled and per-group shapes of `group.ing_prior` apart (used by `print` and `dGamma_list()`) |
+| `.lmebayes_commonef_prior()` (`R/commonef_helpers.R`) | Common-effects prior: checks `commonef.rank_ok`, resolves `commonef.pwt` / `commonef.nprior`, builds `mu` and `Sigma`, and returns the calibration design with \(X_{\mathrm{common}}\hat\alpha\) added to the offset |
+| `.lmebayes_commonef_null_intercept()` (`R/commonef_helpers.R`) | Weighted intercept of `lm(y - offset ~ 1)`, the null-model mean for a common-effect intercept |
 
 **Dispersion calibration** (`R/mer_prior_helpers.R`)
 
 | Helper | Role |
 |--------|------|
-| `.lmebayes_block_formula_from_re()` | Builds the within-group formula `y ~ 1 + <random slopes>` |
+| `.lmebayes_block_formula_from_re()` | Builds the within-group formula `y ~ 1 + <random slopes>`, or `y ~ 0 + <random slopes>` without a random intercept |
 | `.lmebayes_reference_b_component()` | Group coefficients \(\hat b_{\cdot k}\) (one per group, in level order) from `coef(fit_ref)` |
 | `.lmebayes_compute_ing_prior_cal_tau2_hyper()` | Block 2 \(\hat\tau^2_k\) centre: OLS of \(\hat b_{\cdot k}\) on \(W_k\), then `compute_gaussian_prior()` with the Stage 7 prior |
 | `.lmebayes_ing_limiting_posterior_window()` | \(\tau^2_k\) window from limiting-posterior Gamma quantiles |
@@ -419,7 +463,7 @@ work unchanged for both.
 | `.lmebayes_block_formula_prior_mu()` | `Prior_Setup()`-style prior means on one group's data |
 | `.lmebayes_measurement_group_smarg_cal()` | Per-group prior covariance plus \(\Omega_j\) (uncertainty in \(\gamma\) carried through group \(j\)'s row of each \(W_k\)), then `compute_gaussian_prior()` |
 | `.lmebayes_compute_ing_prior_cal_from_sigma()` | Thin wrapper calling `compute_gaussian_prior()` with the group inputs |
-| `.lmebayes_pooled_measurement_smarg_from_groups()` | Pooled \(\hat\sigma^2 = \sum_j S_{\mathrm{marg},j} / (n - J p_{\mathrm{re}})\); falls back to intercept-only residuals for a group whose within-group design is singular |
+| `.lmebayes_pooled_measurement_smarg_from_groups()` | Pooled \(\hat\sigma^2 = \sum_j S_{\mathrm{marg},j} / (n - J p_{\mathrm{re}} - p_\alpha)\), with \(p_\alpha\) the number of common effects; falls back to intercept-only residuals for a group whose within-group design is singular |
 | `.lmebayes_calibrate_ing_prior_measurement()` | Pooled Block 1 Gamma `shape`/`rate` matched to the pooled centre, plus window |
 | `.lmebayes_calibrate_ing_prior_measurement_group()` | Per-group Block 1 calibration: `sigma2_hat`, `shape_ING`, `rate`, `n_j`, window, `max_disp_perc` for each group |
 | `.lmebayes_ing_prior_list_from_cal()` | Packs one group's `compute_gaussian_prior()` output into its `group.ing_prior` entry |
@@ -446,6 +490,7 @@ work unchanged for both.
 | `pop.ing_prior`, `pop.max_disp_perc` | 9 |
 | `group.ing_prior`, `group.dispersion`, `group.dispersion.pwt`, `group.dispersion.nprior`, `group.max_disp_perc` | 10, 11 |
 | `group.alpha_target`, `group.pwt_calibration` | 11 |
+| `commonef.prior_list`, `commonef.pwt`, `commonef.nprior` | 6b |
 
 ## 4. Next
 

@@ -743,6 +743,12 @@ In the multivariate normal case,
 
 # How the package evaluates these results
 
+The bounds apply to the two-block model as stated, with the group effects
+in one block and the population effects in the other. A model with common
+effects (fixed effects without a matching random effect, Core 28) has no
+block for them here; `rlmerb()` samples such models only on the exact
+routes, and the two-block route stops.
+
 The bounds above are implemented in `two_block_ergodicity.R`. Three
 translation steps turn the manuscript's expressions into elementary
 computations.

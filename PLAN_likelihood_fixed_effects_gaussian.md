@@ -1,5 +1,18 @@
 # Implementation plan: fixed effects in the likelihood, Gaussian mixed models
 
+> **Status (30 Dec 2026): complete.** Common effects (`commonef`) are
+> implemented for Gaussian models: design and identifiability
+> (`model_setup()`, `check_identifiability()`), the prior
+> (`Prior_Setup_GLMM()`, `.commonef` in `pfamily_list()`), the exact iid and
+> pooled `dGamma()` routes and point estimates in `rlmerb()` and
+> `rglmerb(family = gaussian())`, combining and top-up, the lmebayes
+> interface (`lmerb()`, `glmerb(gaussian())`: print, summary, `fixef()`,
+> `coef()`), and the docs (Core 20, 20-S01, 20-S02, 27, 28, 28-S01; lmebayes
+> Chapter 02). Not done by decision: the two-block route (stops). Open
+> elsewhere: the DIC for `lmerb()` must include `X_common alpha`
+> (`DESIGN_model_comparison.md`, section 3.1); non-Gaussian families are
+> roadmap item 3.
+
 Plan, 30 Dec 2026, for roadmap item 1 of `ROADMAP_certified_extensions.md`.
 The identifiability theory is in `DESIGN_obsef_identifiability.md` (26 Dec);
 this note turns both into work by package, file and check round, and folds in

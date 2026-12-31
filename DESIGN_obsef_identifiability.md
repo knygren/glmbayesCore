@@ -6,6 +6,10 @@
 > `commonef.rank_ok`, `commonef.estimable`, `commonef.null_dirs`,
 > `commonef.absorbing_groups`), and the design matrix is `design$X_common`.
 > See `PLAN_likelihood_fixed_effects_gaussian.md`, decision 1.
+>
+> **Status (30 Dec 2026):** implemented for Gaussian models (glmbayesCore
+> `.lmebayes_commonef_identifiability()`; user docs in Core 20-S01, Section
+> 2.4). The non-Gaussian parts (item 3) remain a design.
 
 Design note for roadmap item 1 (fixed effects in the likelihood, Gaussian
 family), written so it also covers item 3 (non-Gaussian families). Not part

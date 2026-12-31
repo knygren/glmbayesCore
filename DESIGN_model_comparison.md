@@ -100,6 +100,16 @@ TRUE)`, WAIC, LOO).
 | `lmb(cbind(...))` (`mlmb`) | DIC table per response | Same engine per response; `extractAIC()` / `logLik()` per response and summed. |
 | `lmerb()` / `rlmerb()` | **no DIC** | New: hierarchical builder from `groupef`; phi fixed, or sampled pooled sigma^2 (`group.dispersion` draws; plug-in its mean); weights, offset, both weight types. `extractAIC.lmerb()`, DIC in `print()` / `summary()`. |
 | `glmerb(gaussian())` | returns NULL | Same as `lmerb()`. |
+
+**Common effects (added 30 Dec 2026).** `lmerb()`, `rlmerb()` and
+`glmerb(gaussian())` now fit common effects (`commonef`: fixed effects
+without a matching random effect; `PLAN_likelihood_fixed_effects_gaussian.md`).
+The observation-level mean is then `offset + X_common alpha + D beta_j`, so
+the deviance builder must add `design$X_common %*% alpha` per draw (from
+`fit[["commonef"]]`, read with `[[ ]]`; `commonef.mode` / `commonef.means`
+for the plug-in), and pD counts alpha with the other parameters. A check:
+with alpha moved into the offset at a fixed value, the DIC must not change
+except through pD.
 | `lmbBlock()` | sum of block DICs | Same engine per block, stacked; label the per-block sigma^2. Check: `weights` / `offset` are forced in `lmbBlock()`'s frame (as `lmb()` did before 29 Dec), so a column of `data` is likely not found; `weight_type` is not passed to the blocks. |
 
 ### 3.2 GLM families

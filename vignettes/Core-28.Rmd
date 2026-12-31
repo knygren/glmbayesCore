@@ -127,6 +127,29 @@ single sampling machine to serve the group level and the population level
 alike. This is the Lindley--Smith formulation [@LindleySmith1972], and
 Core 25 describes how the engine exploits it.
 
+### Common effects
+
+Some fixed effects have no group distribution: a covariate without a random
+slope, or the intercept and group-level terms when the model has no random
+intercept. `model_setup()` keeps these columns as \(X_{\mathrm{common}}\)
+(Core 20-S01), and each has one coefficient shared by every group. The
+first line becomes
+
+\[
+y_j \mid \beta_j, \alpha \sim N\!\left(X_j\alpha + D_j \beta_j,\; \sigma^2 I_{n_j}\right),
+\qquad \alpha \sim N(\mu_\alpha, \Sigma_\alpha),
+\]
+
+with \(X_j\) group \(j\)'s rows of \(X_{\mathrm{common}}\). These are the
+**common effects**. Their prior comes from `Prior_Setup_GLMM()` and reaches
+the samplers as the `.commonef` element of `pfamily_list()`. Given the
+variance components the model is still jointly normal, so \(\alpha\) is
+drawn exactly, jointly with \(\gamma\) (Core 28-S01). Fits store the draws
+as `commonef`, with `commonef.mode` and `commonef.means`. The two-block
+route does not support common effects: the population update of Core 27
+and Core 28-S02 has no block for \(\alpha\), so
+`sim_method = "TWO_BLOCK_GIBBS"` stops when the design has them.
+
 ### What is fixed and what has a prior
 
 The group effects \(\beta_j\) and the population effects \(\gamma\) always
@@ -316,6 +339,12 @@ the `lmm_fixed_known` route has two engines, and only it uses `sim_method`:
 |---|---|---|---|---|
 | `"DEFAULT"` | `rLMMNormal_reg_known_vcov_iid()` | none | `"exact_iid"` | Core 28-S01 |
 | `"TWO_BLOCK_GIBBS"` | `rLMMNormal_reg_known_vcov_two_bg()` | `m_convergence` | `"exact"` | Core 28-S02 |
+
+With common effects, only `"DEFAULT"` applies; the two-block engine stops.
+The pooled `dGamma()` route (`lmm_gamma_known`) supports them too. The
+engines take the common-effects design as their `X_common` argument and the
+prior as the `.commonef` element of `pfamily_list`, and
+`rglmerb(family = gaussian())` reaches the same engines.
 
 `rLMMNormal_reg_known_vcov()` is a thin dispatcher.
 `.rLMM_validate_sim_method()` accepts exactly these two values. Both engines

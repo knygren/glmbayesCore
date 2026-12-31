@@ -49,7 +49,8 @@ structural rules:
    `(1 + x || school_id)` rather than `(1 + x | school_id)`. A random
    intercept alone must be written `(1 | school_id)`; `lme4` does not accept
    `(1 || school_id)`.
-3. **Each fixed effect must be one of three types:**
+3. **Fixed effects are sorted by their random-effect partner.** Most
+   fixed effects are one of three types:
    - a *group-level (level-2) covariate*: constant within each group, such
      as `private_school`;
    - a *population mean slope*: an observation-level covariate that also has
@@ -57,18 +58,27 @@ structural rules:
    - a *cross-level interaction* between a level-2 covariate and a random
      slope, such as `free_reduced_lunch:distracted_a1`.
 
-Any other fixed term (for example an observation-level covariate with no
-matching random slope) is rejected with an error naming the offending
-columns.
+   Any other fixed term is a **common effect**: one coefficient shared by
+   every group, with no group-level distribution. The usual case is an
+   observation-level covariate with no matching random slope. When the model
+   has no random intercept (for example `(0 + x || school_id)`), the fixed
+   intercept and the level-2 covariates are common effects too, because
+   there is no intercept row for them to sit in. Common effects are kept as
+   the matrix `X_common` and are supported for `family = gaussian()` only;
+   other families stop with an error naming them.
 
 These rules let `model_setup()` split the `lme4` fixed effects into one
-group-level regression per random coefficient:
+group-level regression per random coefficient, plus the common effects:
 
 | Random coefficient \(k\) | Columns of `W[[k]]` |
 |--------------------------|---------------------|
 | `(Intercept)` | intercept plus **all** level-2 covariates |
 | a random slope with a cross-level moderator | intercept (the population mean slope) plus the moderator |
 | any other random slope | intercept only (the population mean slope) |
+
+With common effects the first stage of the model becomes
+\(y_j = o_j + X_j\alpha + D_j\beta_j + e_j\), where \(X_j\) holds group
+\(j\)'s rows of `X_common` and \(\alpha\) is shared by all groups.
 
 ### 1.2 Arguments
 
@@ -95,17 +105,20 @@ group-level regression per random coefficient:
 | `groupef.names` | Random-coefficient names; equal to `colnames(D)` and `names(W)` |
 | `W` | Named list of \(J \times p_k\) hyper-design matrices, one row per group |
 | `popef.moderation` | Data frame of cross-level interactions (`interaction_col`, `moderator`, `random_slope`) |
+| `X_common`, `commonef.names` | \(n \times p_\alpha\) common-effects design and its column names; zero columns when the model has none |
 | `lmer` or `glmer` | Reference fit (`NULL` if `fit_mer = FALSE`) |
 | `varcorr`, `Psi`, `dispersion` | `VarCorr()` table, named vector of \(\hat\tau^2_k\), residual \(\hat\sigma^2\) |
 | `glmmTMB_fit` | Per-group-dispersion reference fit, or `NULL` |
 | `groupef.rank`, `groupef.estimable`, `groupef.glm_check` | Level 1 diagnostics (Section 2.4) |
 | `popef.rank`, `popef.deficient`, `popef.rank_ok` | Level 2 diagnostics (Section 2.4) |
+| `commonef.x_rank_ok`, `commonef.rank_ok`, `commonef.within_rank`, `commonef.col_groups`, `commonef.null_dirs`, `commonef.absorbing_groups` | Common-effect diagnostics (Section 2.4) |
 | `formula`, `family`, `call`, `terms`, `data`, `dispformula` | Inputs, recorded as in `lm()`/`glm()` |
 
 ### 1.4 `check_identifiability()`
 
-`check_identifiability(y, D, group, W, family = gaussian(), group_name, verbose = FALSE)`
-runs the identifiability checks on any `D`/`group`/`W` triple.
+`check_identifiability(y, D, group, W, family = gaussian(), group_name, verbose = FALSE, weights = NULL, offset = NULL, X_common = NULL)`
+runs the identifiability checks on any `D`/`group`/`W` triple, and on the
+common effects when `X_common` has columns.
 `model_setup()` calls it internally, but it is exported so that hand-built
 designs can be checked too (Section 2.5). `group` must be a factor,
 `colnames(D)` must equal `names(W)`, and each `W[[k]]` must have one row per
@@ -214,6 +227,33 @@ design$popef.rank
 design$popef.rank_ok
 ```
 
+**Common effects (across groups, after the group effects).** A common
+effect is identified when two things hold on the estimable groups:
+
+- `commonef.x_rank_ok`: the columns of `X_common` have full rank;
+- `commonef.rank_ok`: they still have full rank after each group's own
+  effects are removed. Each group's rows of `X_common` are projected off
+  that group's `D` (weighted by the prior weights), and the stacked
+  residuals must have full column rank. The tolerance is set relative to
+  the scale of `X_common`.
+
+`commonef.col_groups` counts, per column, the groups in which it is not
+absorbed. `commonef.absorbing_groups` names the groups that absorb some
+direction, and `commonef.null_dirs` gives the unidentified directions. For
+example, \(x = \text{Days} + c_j\) (with \(c_j\) constant within group
+\(j\)) in a model with a random intercept and a random slope on `Days` is
+spanned by every group's own effects, so it is absorbed everywhere.
+`model_setup()` prints the result, and
+`Prior_Setup_GLMM()` stops with an explanation when `commonef.rank_ok` is
+`FALSE`.
+
+```{r ident-commonef}
+d_ce <- model_setup(Reaction ~ Days + (1 | Subject), data = lme4::sleepstudy)
+d_ce$commonef.names
+d_ce$commonef.rank_ok
+d_ce$commonef.col_groups
+```
+
 Groups that fail Level 1 stay in the reference fit. `Prior_Setup_GLMM()`
 needs `popef.rank_ok = TRUE` to derive default hyperpriors. The Part 4
 examples keep only full-rank groups before calibrating priors:
@@ -277,7 +317,8 @@ model_setup(formula, data, family, ..., fit_mer, dispformula)
  │   ├─ lme4::lFormula()                      model frame, X, reTrms
  │   ├─ classify_lme4_fixed_columns()         split X into level-1 / level-2 columns
  │   ├─ classify_crosslevel_re_moderation()   level-1 columns → mean slopes,
- │   │                                        cross-level moderators, or disallowed
+ │   │                                        cross-level moderators, or common
+ │   │                                        effects (X_common)
  │   ├─ get_lme4_components()                 X, sparse Z and its row/column maps
  │   │   └─ .lme4_Z_random_column_map(), .lme4_Z_random_row_map(),
  │   │      .lme4_label_Z_random_sparse()
@@ -303,7 +344,10 @@ model_setup(formula, data, family, ..., fit_mer, dispformula)
      │   └─ .lmebayes_block_glm_estimable()
      │       └─ .lmebayes_glm_estimable_precheck()   quick family-specific rejects
      │          then stats::glm() per group           (binomial/poisson/Gamma)
-     └─ Level 2 rank:   Matrix::rankMatrix() on W[[k]][estimable groups, ]
+     ├─ Level 2 rank:   Matrix::rankMatrix() on W[[k]][estimable groups, ]
+     └─ [X_common has columns]
+         └─ .lmebayes_commonef_identifiability()   rank of X_common, then of
+                                                   its within-group residuals
 ```
 
 ### 3.2 Helper reference
@@ -312,12 +356,12 @@ model_setup(formula, data, family, ..., fit_mer, dispformula)
 
 | Helper | Role |
 |--------|------|
-| `extract_re_hyper_matrices()` | Orchestrates Stage A; returns the bare `"model_setup"` list (`y`, `D`, `group`, `W`, `popef.moderation`, `weights`, `offset`) |
+| `extract_re_hyper_matrices()` | Orchestrates Stage A; returns the bare `"model_setup"` list (`y`, `D`, `group`, `W`, `popef.moderation`, `X_common`, `commonef.names`, `weights`, `offset`) |
 | `is_single_factor_model()` | `TRUE` when `lFormula()` finds exactly one grouping factor |
 | `is_fixed_effects_only()` | `TRUE` when there are no random-effect bars |
 | `.lmebayes_validate_uncorrelated_re_formula()` | Stops on `(1 || g)` and on correlated multi-coefficient terms |
 | `classify_lme4_fixed_columns()` | Splits the fixed-effect matrix into columns that are constant within groups (level 2) and columns that vary within groups (level 1) |
-| `classify_crosslevel_re_moderation()` | Sorts level-1 columns into population mean slopes, `moderator:slope` interactions (`popef.moderation`) and disallowed columns |
+| `classify_crosslevel_re_moderation()` | Sorts level-1 columns into population mean slopes, `moderator:slope` interactions (`popef.moderation`) and the rest (`disallowed_level1_cols`), which become common effects |
 | `get_lme4_components()` | Wraps `lFormula()`; returns `X`, the sparse random-effects `Z`, group factors and labelled row/column maps of `Z` |
 | `.lme4_Z_random_column_map()`, `.lme4_Z_random_row_map()`, `.lme4_label_Z_random_sparse()` | Label the columns of `lme4`'s stacked `Z` by group, coefficient and level |
 | `extract_lme4_fixed_group_matrix()` | Collapses the level-2 columns of `X` to one row per group; the source of every `W[[k]]` |
@@ -343,6 +387,8 @@ model_setup(formula, data, family, ..., fit_mer, dispformula)
 | `check_identifiability()` | Exported; runs Level 1 rank, Level 1 estimability and Level 2 rank in that order |
 | `.lmebayes_block_glm_estimable()` | Level 1 estimability for each full-rank group: an \(n_j > p\) check for Gaussian models, a classical `glm()` fit for binomial/Poisson/Gamma |
 | `.lmebayes_glm_estimable_precheck()` | Rejects before fitting: a single outcome level (binomial), an all-zero response (Poisson), non-positive values or no residual df (Gamma) |
+| `.lmebayes_commonef_identifiability()` | Common effects: rank of `X_common` on the estimable groups, then of its within-group residuals after removing each group's `D` |
+| `.lmebayes_commonef_identifiability_message()` | The error text when a common effect is not identified: collinear columns, constant within groups, or collinear within groups, with the absorbing groups |
 
 ### 3.3 Exploring the internals
 

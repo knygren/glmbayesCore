@@ -120,6 +120,10 @@ b_{jk} \mid \gamma_k, \tau^2_k \sim N\!\left(W_{k,j}^\top \gamma_k,\; \tau^2_k\r
   the \(b_j\) are conditionally independent across groups. For Gaussian models
   Block 1 also carries the measurement variance. It is either pooled
   (\(\sigma^2_j = \sigma^2\)) or estimated separately for each group.
+- **Common effects (Gaussian only).** A fixed effect with no matching random
+  effect adds \(X_{ij}^\top\alpha\) to the first line, with one
+  coefficient vector \(\alpha\) shared by every group and its own
+  `dNormal()` prior (the `.commonef` element of `pfamily_list()`).
 - **Block 2 (population).** For each random coefficient \(k\), the \(J\)
   group values \(b_{\cdot k}\) are regressed on group-level covariates
   \(W_k\) (one row per group). The coefficients \(\gamma_k\) are the
@@ -128,7 +132,9 @@ b_{jk} \mid \gamma_k, \tau^2_k \sim N\!\left(W_{k,j}^\top \gamma_k,\; \tau^2_k\r
 `Prior_Setup_GLMM()` names its output fields to match: fields starting with
 `pop.` belong to Block 2 and fields starting with `group.` belong to Block 1.
 The design returned by `model_setup()` uses the same prefixes: `groupef.*`
-for Block 1 diagnostics and `popef.*` for Block 2 diagnostics.
+for Block 1 diagnostics and `popef.*` for Block 2 diagnostics. Fields for
+the common effects start with `commonef.` everywhere (design, priors and
+fits).
 
 ## 3. What Part 4 covers
 
@@ -227,10 +233,13 @@ the helper names still show where it came from. Four patterns help when reading 
   grouping factor, such as `(1 + x || school_id)`.
 - **Uncorrelated random effects.** Random terms with more than one
   coefficient must use `||` (diagonal random-effect covariance).
-- **Fixed-effect structure.** Each fixed effect must be one of three things:
-  a group-level covariate, a population mean slope for a term that also has
-  a random slope, or a cross-level interaction with a random slope. See
-  Core 20-S01.
+- **Fixed-effect structure.** A fixed effect is a group-level covariate, a
+  population mean slope for a term that also has a random slope, or a
+  cross-level interaction with a random slope. Any other fixed effect (for
+  example a covariate without a random slope) is a *common effect*: one
+  coefficient shared by every group, kept as `X_common`. Common effects are
+  supported for `family = gaussian()` on the exact routes only; other
+  families and the two-block Gibbs route stop. See Core 20-S01 and Core 28.
 - **Per-group dispersion is Gaussian only.** `dispformula = ~ group` and
   `dGamma_list()` require `family = gaussian()`.
 - **Per-group dispersion priors are setup only.** `rlmerb()` and the
