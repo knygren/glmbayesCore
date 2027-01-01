@@ -1,19 +1,34 @@
 # Lean proofs for glmbayesCore vignettes
 
-Two kinds of library:
+The proofs are organized by kind of result, not by vignette number:
 
 - **`StatFoundations/`**: general results in probability, statistics and
-  linear algebra, independent of any paper, so that other work (ours or
-  other people's) can use them.
-- **One folder per vignette** (`Core27/`, later `Core28-S02/`): the
-  vignette's numbered results, each folder with its own `ASSUMPTIONS.md`
-  (statements, assumptions and references) and `PLAN.md` (build order and
-  files). A vignette folder imports `StatFoundations`, never the reverse.
+  linear algebra, independent of any sampler or paper, so that other work
+  (ours or other people's) can use them.
+- **`AcceptReject/`**: exact iid (accept–reject) samplers, one folder per
+  model.
+- **`TwoBlockGibbs/`**: convergence of two-block Gibbs samplers, one folder
+  per target or model.
+- **`Checks/`**: the `#print axioms` checks, one file per result folder.
+
+Each result folder has its own `ASSUMPTIONS.md` (statements, assumptions and
+references), `PLAN.md` (build order and files) and, when complete,
+`INDEX.md` (vignette item → Lean name). `INDEX.md` in this folder maps
+vignettes to folders. Dependencies run one way:
+`StatFoundations` ← `AcceptReject` ← `TwoBlockGibbs` (a Gibbs result may
+use an accept–reject result for an exact block draw; never the reverse).
+Machinery shared by two folders of one family goes in that family's
+`Core/` folder; once it no longer depends on the sampler, it moves to
+`StatFoundations`.
 
 | Folder | Vignette | Status |
 |---|---|---|
-| `Core27/` | Core 27: TV bounds for Gaussian two-block Gibbs samplers (Nygren 2020) | All layers done (Remarks 2–5, 7, 8, 11–13, 17, 18; Lemmas 1, 2; Theorems 2, 3; Corollary 1), with no cited assumption (F7 proved from Stat-Lean's χ² law; F6's kernel part proved). geometric ergodicity (Definition 7) proved. Complete |
-| `Core28-S02/` | Core 28-S02: the two-block route and `m_convergence` | planned |
+| `AcceptReject/IndepNormalGamma/` | Core 05: accept–reject for Gaussian regression with independent normal–gamma priors | Complete: Lemmas 1–7, Propositions 1–4, Corollary 1, Theorems 1 (on the β scale) and 2; G1′ cited |
+| `TwoBlockGibbs/GaussianTarget/` | Core 27: TV bounds for Gaussian two-block Gibbs samplers (Nygren 2020) | Complete: Remarks 2–5, 7, 8, 11–13, 17, 18; Lemmas 1, 2; Theorems 2, 3; Corollary 1; geometric ergodicity; no cited assumption |
+| `AcceptReject/LogConcaveGLM/` | Core 03: likelihood-subgradient densities (Nygren and Nygren 2006) | planned |
+| `AcceptReject/GammaDispersion/` | Core 04: accept–reject for the dispersion in Gamma regression | planned |
+| `TwoBlockGibbs/LogConcaveGroups/` | Core 29: two-block Gibbs with log-concave group likelihoods (ridge model, run length, distance to the true posterior) | planned |
+| `Core28S02/` | Core 28-S02: the two-block route and `m_convergence` | plan only, parked |
 
 ## Building
 
@@ -22,13 +37,15 @@ Needs elan (https://github.com/leanprover/elan). From this folder:
     lake exe cache get     # downloads prebuilt Mathlib (a few minutes, once)
     lake build
 
-All our files use the Lean module system (`module`, `public import`,
-`@[expose] public section`), following Mathlib. The one exception is the root file `Core27.lean`,
-which holds the `#print axioms` checks and stays a non-module so that they run
-directly (see its header).
+One result at a time: `lake build AcceptReject.IndepNormalGamma`,
+`lake build TwoBlockGibbs.GaussianTarget`; with its checks:
+`lake build Checks.IndepNormalGamma`, `lake build Checks.GaussianTarget`.
 
-`#print axioms` checks are in `Core27.lean`; they should list only
-`propext`, `Classical.choice` and `Quot.sound`.
+All our files use the Lean module system (`module`, `public import`,
+`@[expose] public section`), following Mathlib. The exceptions are the files
+in `Checks/`, which hold the `#print axioms` checks and stay non-modules so
+that the checks run directly (see the header of `Checks/GaussianTarget.lean`).
+Every check should list only `propext`, `Classical.choice` and `Quot.sound`.
 
 This folder is excluded from the R package build (`^lean$` in
 `.Rbuildignore`).
@@ -41,7 +58,7 @@ This folder is excluded from the R package build (`^lean$` in
 
 ## Libraries
 
-**`StatFoundations/`** (see `LIBRARY_SPLIT.md` for what belongs here; 16 files):
+**`StatFoundations/`** (see `LIBRARY_SPLIT.md` for what belongs here):
 
 | File | Contents |
 |---|---|
@@ -60,12 +77,21 @@ This folder is excluded from the R package build (`^lean$` in
 | `Probability/Gaussian/OneDim.lean` | TV between 1-D normals; 2Φ(a) − 1 = erf₁(a/√2) |
 | `Probability/Gaussian/TVSameCovariance.lean` | TV between normals with a common covariance, 2Φ(δ/2) − 1 |
 | `Probability/Gaussian/TVSpherical.lean` | exact TV between centred spherical normals |
+| `Analysis/Concave.lean` | a concave function lies below its tangent lines |
+| `MeasureTheory/Map.lean` | moving a density through a change of variables |
 | `Misc.lean` | small combinatorial lemmas |
 
-**`Core27/`**: Core 27's numbered results and objects, under Core 27's
-names. `Core27/INDEX.md` maps each numbered item of Core 27 to its Lean
-declaration; `Core27/PLAN.md` §1 lists the files. Core 27 itself links
+**`TwoBlockGibbs/GaussianTarget/`** (Core 27) and
+**`AcceptReject/IndepNormalGamma/`** (Core 05): each vignette's numbered
+results and objects, under the vignette's names. `TwoBlockGibbs/GaussianTarget/INDEX.md`
+maps each numbered item of Core 27 to its Lean declaration; Core 27 links
 back from its section "Formal verification".
+
+**Folder names (1 Jan 2027).** Until 1 Jan 2027 the result folders were
+named after their vignettes: `Core27/` is now `TwoBlockGibbs/GaussianTarget/`
+and `Core05/` is now `AcceptReject/IndepNormalGamma/`, with namespaces
+renamed to match. Older notes (`LIBRARY_SPLIT.md`, `STATLIB_INVENTORY.md`,
+the "moved from" lines in `StatFoundations`) keep the old names.
 
 ## Working with Statlib and Stat-Lean
 

@@ -22,9 +22,9 @@ public import StatFoundations.MeasureTheory.Map
 # StatFoundations
 
 General results in probability, statistics and linear algebra, proved in
-Lean from Mathlib, independent of any one paper. Paper-specific libraries
-(`Core27`, later `Core28S02`) import this one; this library never imports
-them. See `LIBRARY_SPLIT.md` for what belongs here.
+Lean from Mathlib, independent of any one paper. The result libraries
+(`AcceptReject`, `TwoBlockGibbs`) import this one; this library never
+imports them. See `LIBRARY_SPLIT.md` for what belongs here.
 
 `StatFoundations.Probability.TotalVariation.StatlibBridge` depends on
 Statlib and is built separately. `Probability.Gaussian.ChiLawProof` depends

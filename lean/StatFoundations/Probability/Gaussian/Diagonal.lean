@@ -7,7 +7,7 @@ public import StatFoundations.Probability.Gaussian.Basic
 # Diagonal normals: products, common coordinates, product densities
 
 Moved from `Core27/Diagonal.lean` (31 Dec 2026); steps 2.1, 2.3 and 2.4
-of Core 27's Lemma 2 plan (`Core27/PLAN.md` §2b).
+of Core 27's Lemma 2 plan (`TwoBlockGibbs/GaussianTarget/PLAN.md` §2b).
 
 Tools for Lemma 2, which after whitening compares normals with **diagonal**
 covariance. Diagonal normals are products of 1-D normals, so they have

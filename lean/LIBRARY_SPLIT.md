@@ -1,5 +1,8 @@
 # Proposal: separating general results from Core 27
 
+> **Note (1 Jan 2027).** `Core27/` is now `TwoBlockGibbs/GaussianTarget/` (namespace
+> `TwoBlockGibbs.GaussianTarget`); see `README.md`. This note keeps the old names.
+
 Assessment of `lean/Core27/` as of 31 Dec 2026 (16 files, about 2,600 lines).
 
 **Status: complete (31 Dec 2026).** Both phases are done and build cleanly,

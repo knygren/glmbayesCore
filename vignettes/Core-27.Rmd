@@ -872,22 +872,22 @@ by those formulas, and none of the bounds depends on it.
 
 | Core 27 | Lean theorem | File |
 |---|---|---|
-| Remarks 2, 3 | `remark2`, `remark3` | [`Remark2.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/Core27/Remark2.lean), [`Remark3.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/Core27/Remark3.lean) |
-| Lemma 1 | `lemma1` | [`Lemma1.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/Core27/Lemma1.lean) |
-| Lemma 2 | `lemma2_core` | [`Lemma2.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/Core27/Lemma2.lean) |
-| Theorem 2 | `theorem2_core` | [`Theorem2.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/Core27/Theorem2.lean) |
-| Remarks 4, 5, 17, 18 | `remark4`, `remark5`, `remark17`, `remark18` | [`Envelope.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/Core27/Envelope.lean) |
-| Definitions 4–6, Remarks 7, 13 | `upd2`, `upd1`, `gibbsX1_eq_comp`, `remark7` | [`GibbsKernel.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/Core27/GibbsKernel.lean) |
-| Remark 8 | `rate_similar_T` | [`RateMatrix.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/Core27/RateMatrix.lean) |
-| Claims 2, 3; Remarks 11, 12 | `claim2_mean`, `claim3_ratio`, `remark11_eigen`, `remark12_schur` | [`Contraction.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/Core27/Contraction.lean), [`VarianceAlgebra.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/Core27/VarianceAlgebra.lean), [`BlockInverse.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/Core27/BlockInverse.lean) |
-| Theorem 3 | `theorem3_core` | [`Theorem3.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/Core27/Theorem3.lean) |
-| Corollary 1, geometric ergodicity | `corollary1_core`, `geomErgodic_core` | [`Corollary1.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/Core27/Corollary1.lean) |
+| Remarks 2, 3 | `remark2`, `remark3` | [`Remark2.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/TwoBlockGibbs/GaussianTarget/Remark2.lean), [`Remark3.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/TwoBlockGibbs/GaussianTarget/Remark3.lean) |
+| Lemma 1 | `lemma1` | [`Lemma1.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/TwoBlockGibbs/GaussianTarget/Lemma1.lean) |
+| Lemma 2 | `lemma2_core` | [`Lemma2.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/TwoBlockGibbs/GaussianTarget/Lemma2.lean) |
+| Theorem 2 | `theorem2_core` | [`Theorem2.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/TwoBlockGibbs/GaussianTarget/Theorem2.lean) |
+| Remarks 4, 5, 17, 18 | `remark4`, `remark5`, `remark17`, `remark18` | [`Envelope.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/TwoBlockGibbs/GaussianTarget/Envelope.lean) |
+| Definitions 4–6, Remarks 7, 13 | `upd2`, `upd1`, `gibbsX1_eq_comp`, `remark7` | [`GibbsKernel.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/TwoBlockGibbs/GaussianTarget/GibbsKernel.lean) |
+| Remark 8 | `rate_similar_T` | [`RateMatrix.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/TwoBlockGibbs/GaussianTarget/RateMatrix.lean) |
+| Claims 2, 3; Remarks 11, 12 | `claim2_mean`, `claim3_ratio`, `remark11_eigen`, `remark12_schur` | [`Contraction.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/TwoBlockGibbs/GaussianTarget/Contraction.lean), [`VarianceAlgebra.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/TwoBlockGibbs/GaussianTarget/VarianceAlgebra.lean), [`BlockInverse.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/TwoBlockGibbs/GaussianTarget/BlockInverse.lean) |
+| Theorem 3 | `theorem3_core` | [`Theorem3.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/TwoBlockGibbs/GaussianTarget/Theorem3.lean) |
+| Corollary 1, geometric ergodicity | `corollary1_core`, `geomErgodic_core` | [`Corollary1.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/TwoBlockGibbs/GaussianTarget/Corollary1.lean) |
 
 The full item-by-item map, including the items that are not formalized
 (the Kullback–Leibler route of Definition 3, Theorem 1 and Claim 1,
 Brown's closed forms in Remark 1, and Remarks 6, 9, 10 and 15, none of
 which the package uses), is
-[`lean/Core27/INDEX.md`](https://github.com/knygren/glmbayesCore/blob/main/lean/Core27/INDEX.md).
+[`lean/TwoBlockGibbs/GaussianTarget/INDEX.md`](https://github.com/knygren/glmbayesCore/blob/main/lean/TwoBlockGibbs/GaussianTarget/INDEX.md).
 
 # See also
 

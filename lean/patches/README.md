@@ -56,7 +56,7 @@ Stat-Lean file in their import chains.
 
 ## Stat-Lean: module headers for rejection sampling (applied 1 Jan 2027)
 
-Core 05's Theorem 2 (`Core05/Exactness.lean`) uses Stat-Lean's proof of
+Core 05's Theorem 2 (`AcceptReject/IndepNormalGamma/Exactness.lean`) uses Stat-Lean's proof of
 accept–reject correctness. The two Stat-Lean files in that import chain are
 converted to modules in the same way (header only; in `RejectionSampling.lean`
 also the deprecated `Measure.smul_apply` renamed to `smul_apply`, as Mathlib's

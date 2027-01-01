@@ -30,5 +30,5 @@ what could go back to them.
 | Total variation between Gaussians with the same covariance (exact) and with ordered covariances (the Lemma 2 telescoping bound) | `StatFoundations/Probability/Gaussian/TVSameCovariance.lean`, `TVSpherical.lean` | Stat-Lean (Gaussian models) |
 | Affine-Gaussian kernels `x ↦ N(c + Ax, R)`, square and rectangular, and their composition with a Gaussian | `StatFoundations/Probability/Gaussian/LinearKernel.lean` | Stat-Lean (next to its Gaussian conditioning) |
 | Sorted simultaneous diagonalization of a PSD and a PD matrix | `StatFoundations/LinearAlgebra/SimultaneousDiag.lean` | Mathlib or Stat-Lean |
-| Accept–reject for real densities `0 ≤ f ≤ g` (normalizations handled) | `Core05/Exactness.lean`, `acceptReject_real` | Stat-Lean (next to its rejection sampling) |
-| Truncated-gamma envelope pieces: change of variables and mass | `Core05/GammaPieces.lean` | Stat-Lean |
+| Accept–reject for real densities `0 ≤ f ≤ g` (normalizations handled) | `AcceptReject/IndepNormalGamma/Exactness.lean`, `acceptReject_real` | Stat-Lean (next to its rejection sampling) |
+| Truncated-gamma envelope pieces: change of variables and mass | `AcceptReject/IndepNormalGamma/GammaPieces.lean` | Stat-Lean |
