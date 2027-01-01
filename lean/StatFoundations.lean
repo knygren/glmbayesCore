@@ -15,6 +15,7 @@ public import StatFoundations.Probability.Gaussian.TVSpherical
 public import StatFoundations.Probability.Gaussian.LinearKernel
 public import StatFoundations.Misc
 public import StatFoundations.LinearAlgebra.SimultaneousDiag
+public import StatFoundations.Analysis.Concave
 
 /-!
 # StatFoundations

@@ -1,5 +1,5 @@
 name = "glmbayesCoreLean"
-defaultTargets = ["StatFoundations", "Core27"]
+defaultTargets = ["StatFoundations", "Core27", "Core05"]
 
 # Statlib (community library for mathematical statistics, https://github.com/stat-lib/statlib),
 # pinned to the commit inventoried in STATLIB_INVENTORY.md. Listed BEFORE mathlib so that Mathlib's
@@ -40,3 +40,6 @@ name = "StatFoundations"
 # One library per vignette folder. Modules are Core27.Defs, Core27.ErfN, ...
 [[lean_lib]]
 name = "Core27"
+
+[[lean_lib]]
+name = "Core05"
