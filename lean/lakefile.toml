@@ -52,4 +52,4 @@ name = "TwoBlockGibbs"
 # The #print axioms checks (non-module files), one per result folder.
 [[lean_lib]]
 name = "Checks"
-roots = ["Checks.IndepNormalGamma", "Checks.GaussianTarget"]
+roots = ["Checks.IndepNormalGamma", "Checks.GaussianTarget", "Checks.LogConcaveGroups"]

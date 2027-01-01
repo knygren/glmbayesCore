@@ -1,7 +1,7 @@
 # Core 29: Lean build plan
 
 Which Lean file holds each target of `ASSUMPTIONS.md`, and in which order.
-Status (1 Jan 2027): round 1a written.
+Status (1 Jan 2027): round 1 built; round 2 written.
 
 ## Files
 
@@ -15,8 +15,8 @@ lean/TwoBlockGibbs/LogConcaveGroups/
                        curvature floors and ceilings (Definition 2.7), the ridge
                        (Definition 2.1), ρ^G, ρ_hi, ρ_lo, Condition R (Definition 2.10)
   Kernel.lean          (1b) block-1 conditionals, block 2, the γ-chain kernel (Section 2.3)
-  Rate.lean            (2) Lemmas 2.9, 2.11; Corollaries 4.2–4.4
-  StrongLogConcave.lean (3) Lemmas A.1, A.2, A.5, A.6(1)
+  Rate.lean            (2) Lemma 2.11; Corollaries 4.2–4.4
+  StrongLogConcave.lean (3) Lemma 2.9; Lemmas A.1, A.2, A.5, A.6(1)
   Contraction.lean     (4) Lemma A.3; Theorem 3.1(1), rank-one Aᵢ
   TotalVariation.lean  (5) Lemmas A.7–A.9; Definition 2.14; Theorem 3.1(2); Corollary 4.1
   Start.lean           (6) Lemma 4.5, Corollary 4.6, Propositions F.2, A.11; Lemma F.1 (existence)
@@ -31,8 +31,8 @@ lean/Checks/LogConcaveGroups.lean               #print axioms (from round 2)
 |---|---|---|---|
 | 1a | Definitions; E1 stated | — | low |
 | 1b | Conditionals, block 2, γ-chain kernel | — | medium |
-| 2 | Lemma 2.9, Lemma 2.11, Corollaries 4.2–4.4 | — | low |
-| 3 | Lemmas A.5, A.1, A.2, A.6(1) | E1 | medium |
+| 2 | Lemma 2.11, Corollaries 4.2–4.4 (general matrix facts in `StatFoundations/LinearAlgebra/Loewner.lean`) | — | low–medium |
+| 3 | Lemma 2.9; Lemmas A.5, A.1, A.2, A.6(1) | E1 | medium |
 | 4 | Lemma A.3; Theorem 3.1(1) for rank-one Aᵢ | E1 | medium–high |
 | 5 | Lemmas A.7–A.9; Definition 2.14; Theorem 3.1(2); Corollary 4.1 | E1 | medium–high |
 | 6 | Lemma 4.5, Corollary 4.6, Propositions F.2, A.11; Lemma F.1 (existence) | E1 | medium |

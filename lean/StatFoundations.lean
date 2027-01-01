@@ -18,6 +18,7 @@ public import StatFoundations.LinearAlgebra.SimultaneousDiag
 public import StatFoundations.Analysis.Concave
 public import StatFoundations.MeasureTheory.Map
 public import StatFoundations.Analysis.LogConcave
+public import StatFoundations.LinearAlgebra.Loewner
 
 /-!
 # StatFoundations

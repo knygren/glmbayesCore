@@ -2,6 +2,7 @@ module
 
 public import TwoBlockGibbs.LogConcaveGroups.Defs
 public import TwoBlockGibbs.LogConcaveGroups.Kernel
+public import TwoBlockGibbs.LogConcaveGroups.Rate
 
 /-!
 # Two-block Gibbs samplers with log-concave group likelihoods (Core 29)
