@@ -13,6 +13,7 @@ import Core27.Lemma2
 import Core27.Theorem2
 import Core27.GibbsKernel
 import Core27.Theorem3
+import Core27.Corollary1
 
 /-!
 # Core 27: root module
@@ -171,3 +172,17 @@ grouped by the round of `LIBRARY_SPLIT.md` that moved them.
 -- Layer 4 (M5b): Theorem 3
 #print axioms Core27.conj_pow_orth
 #print axioms Core27.theorem3
+#print axioms StatFoundations.exists_sorted_eigen
+#print axioms Core27.theorem3_core
+
+-- Layer 4 (M5c): Corollary 1
+#print axioms Core27.dTerm_chain_le
+#print axioms Core27.theorem3_envelope
+#print axioms Core27.corollary1
+#print axioms Core27.corollary1_core
+
+-- Layer 4 (4.1b): rectangular F6 and the two block updates
+#print axioms StatFoundations.multivariateGaussian_map_rect
+#print axioms StatFoundations.affineGaussKernelRect_comp
+#print axioms Core27.gibbsX1_eq_comp
+#print axioms Core27.lawX1_succ_sweep

@@ -12,7 +12,7 @@ Two kinds of library:
 
 | Folder | Vignette | Status |
 |---|---|---|
-| `Core27/` | Core 27: TV bounds for Gaussian two-block Gibbs samplers (Nygren 2020) | M1–M4 done (Layers 1–3: Remarks 2–5, 8, 11, 12, 17, 18; Lemmas 1, 2; Theorem 2), with no cited assumption (F7 proved from Stat-Lean's χ² law). Layer 4 (Theorem 3, Corollary 1) next |
+| `Core27/` | Core 27: TV bounds for Gaussian two-block Gibbs samplers (Nygren 2020) | Layers 1–4 done (Remarks 2–5, 7, 8, 11–13, 17, 18; Lemmas 1, 2; Theorems 2, 3; Corollary 1), with no cited assumption (F7 proved from Stat-Lean's χ² law; F6's kernel part proved). Geometric ergodicity (Definition 7) next |
 | `Core28-S02/` | Core 28-S02: the two-block route and `m_convergence` | planned |
 
 ## Building
@@ -41,18 +41,19 @@ This folder is excluded from the R package build (`^lean$` in
 
 ## Libraries
 
-**`StatFoundations/`** (see `LIBRARY_SPLIT.md` for what belongs here; 15 files):
+**`StatFoundations/`** (see `LIBRARY_SPLIT.md` for what belongs here; 16 files):
 
 | File | Contents |
 |---|---|
 | `SpecialFunctions/ErfN.lean` | the generalized error function erfₙ, its Γ form, Lipschitz bounds |
 | `LinearAlgebra/Schur.lean` | block inverses, Schur complements |
 | `LinearAlgebra/Spectral.lean` | eigenvector and conjugation facts |
-| `LinearAlgebra/SimultaneousDiag.lean` | spectral theorem; sorted simultaneous diagonalization of two PD matrices |
+| `LinearAlgebra/SimultaneousDiag.lean` | spectral theorem; sorted eigenbasis; sorted simultaneous diagonalization of two PD matrices |
 | `Probability/TotalVariation/Basic.lean` | TV distance, metric properties, data processing, Scheffé, telescoping |
 | `Probability/TotalVariation/StatlibBridge.lean` | Statlib's TV results for our `tv` (built separately) |
 | `Probability/Gaussian/Basic.lean` | affine images and whitening of normals; Φ |
 | `Probability/Gaussian/Convolution.lean` | sums of independent normals; the rank-one normal |
+| `Probability/Gaussian/LinearKernel.lean` | affine-Gaussian kernels x ↦ N(c + Ax, R), square and rectangular, and the law they give from a normal start |
 | `Probability/Gaussian/Diagonal.lean` | diagonal normals as products, product densities |
 | `Probability/Gaussian/ChiLaw.lean` | the χ law as a property, and ball probabilities from it |
 | `Probability/Gaussian/ChiLawProof.lean` | the χ law proved (from Stat-Lean's χ² law); ball probabilities unconditionally |

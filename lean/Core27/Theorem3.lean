@@ -234,7 +234,7 @@ theorem theorem3 {n : ℕ} (μ₁ x₀ : EuclideanSpace ℝ (Fin n))
       | succ j =>
         have hj : j < n := by omega
         have h := hkj ⟨j, hj⟩
-          rw [h]
+        rw [h]
         simp only [chainA, dite_eq_left hj]
     rw [hk1, hk0, inv_div_inv]
   -- the mean term: `claim2_mean`, then `erf₁` is increasing
@@ -265,5 +265,88 @@ theorem theorem3 {n : ℕ} (μ₁ x₀ : EuclideanSpace ℝ (Fin n))
       _ = _ := by ring
   rw [← hsum]
   exact hT2.trans (add_le_add le_rfl herf)
+
+open Polynomial in
+/-- **Theorem 3 (Core 27's statement).** For the sampler with precision
+`P = [[P₁₁, P₁₂], [P₁₂ᴴ, P₂₂]] ≻ 0`, let `M = P₁₂ P₂₂⁻¹ P₁₂ᴴ` (so
+`Σ₁₁ = (P₁₁ − M)⁻¹`, Remark 12). There are `0 ≤ a₁ ≤ … ≤ aₙ < 1`, the
+eigenvalues of `T = P₁₁⁻¹ M` (equivalently of Core 27's `A`, Remark 8), such
+that for every `l ≥ 1` the law of x₁ after `l` sweeps from `x₀` satisfies
+`TV(·, N(μ₁, Σ₁₁)) ≤ Σ_{i<n} dTerm (n − i) rᵢ⁽ˡ⁾ + erf₁(½ (λ*)ˡ √D₀ / √2)`, with
+`λ* = max aⱼ`, `rᵢ⁽ˡ⁾ = (1 − ãᵢ^{2l}) / (1 − ã_{i+1}^{2l})` and
+`D₀ = (x₀ − μ₁)ᵀ Σ₁₁⁻¹ (x₀ − μ₁)`. -/
+theorem theorem3_core {n : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (μ₁ x₀ : EuclideanSpace ℝ (Fin n)) {P11 : Matrix (Fin n) (Fin n) ℝ}
+    {P12 : Matrix (Fin n) κ ℝ} {P22 : Matrix κ κ ℝ}
+    (hP : (fromBlocks P11 P12 P12ᴴ P22).PosDef) :
+    ∃ a : Fin n → ℝ, Monotone a ∧ (∀ j, 0 ≤ a j ∧ a j < 1) ∧
+      (P11⁻¹ * (P12 * P22⁻¹ * P12ᴴ)).charpoly = ∏ j, (X - C (a j)) ∧
+      ∀ l, 1 ≤ l →
+        tv (lawX1 μ₁ P11 (P12 * P22⁻¹ * P12ᴴ) x₀ l)
+            (multivariateGaussian μ₁ (P11 - P12 * P22⁻¹ * P12ᴴ)⁻¹)
+          ≤ (∑ i ∈ range n, dTerm (n - i)
+                ((1 - chainA a i ^ (2 * l)) / (1 - chainA a (i + 1) ^ (2 * l))))
+            + erfN 1 (1 / 2 * (⨆ j, a j) ^ l
+                * √(ofLp (x₀ - μ₁) ⬝ᵥ (P11 - P12 * P22⁻¹ * P12ᴴ) *ᵥ ofLp (x₀ - μ₁)) / √2) := by
+  obtain ⟨hP22, hS⟩ := schur_posDef hP
+  have hM : (P12 * P22⁻¹ * P12ᴴ).PosSemidef :=
+    hP22.inv.posSemidef.mul_mul_conjTranspose_same P12
+  have hP11 : P11.PosDef := by
+    have h := hS.add_posSemidef hM
+    rwa [sub_add_cancel] at h
+  -- a whitening `R` of `P₁₁`
+  obtain ⟨R₀, Ri, hRi, hR₀⟩ := exists_whitening hP11
+  set R := R₀ᴴ with hRdef
+  have hR : Rᴴ * P11 * R = 1 := by
+    rw [hRdef, conjTranspose_conjTranspose]
+    exact hR₀
+  have hRu : IsUnit R.det := by
+    apply isUnit_det_of_right_inverse (B := Riᴴ)
+    rw [hRdef, ← conjTranspose_mul, hRi, conjTranspose_one]
+  have hRinj : Function.Injective R.mulVec := by
+    intro x y h
+    have := congrArg (fun z => R⁻¹ *ᵥ z) h
+    simpa [mulVec_mulVec, Matrix.nonsing_inv_mul _ hRu] using this
+  -- a sorted eigenbasis of `A = Rᴴ M R`
+  have hApsd := rate_posSemidef hP22 R (P12 := P12)
+  have hA : (Rᴴ * (P12 * P22⁻¹ * P12ᴴ) * R).IsHermitian := hApsd.1
+  obtain ⟨U, a, hU1, hU2, hUA, hmono, hev⟩ := exists_sorted_eigen hA
+  have hUinj : Function.Injective U.mulVec := by
+    intro x y h
+    have := congrArg (fun z => Uᴴ *ᵥ z) h
+    simpa [mulVec_mulVec, hU1] using this
+  have hda : (diagonal a).PosSemidef := by
+    have := hApsd.conjTranspose_mul_mul_same U
+    rwa [hUA] at this
+  have ha0 : ∀ j, 0 ≤ a j := fun j => by simpa using hda.diag_nonneg (i := j)
+  have hda1 : (1 - diagonal a).PosDef := by
+    have := (one_sub_rate_posDef hS hR hRinj).conjTranspose_mul_mul_same hUinj
+    rwa [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_one, hU1, hUA] at this
+  have ha1 : ∀ j, a j < 1 := fun j => by simpa using hda1.diag_pos (i := j)
+  -- `λ* = max aⱼ`
+  have hbdd : BddAbove (Set.range a) := (Set.finite_range a).bddAbove
+  have hlam0 : 0 ≤ ⨆ j, a j := Real.iSup_nonneg ha0
+  have hspec : ∀ i, 0 ≤ hA.eigenvalues i ∧ hA.eigenvalues i ≤ ⨆ j, a j ∧
+      hA.eigenvalues i ≤ 1 := by
+    intro i
+    obtain ⟨j, hj⟩ := hev i
+    rw [hj]
+    exact ⟨ha0 j, le_ciSup hbdd j, (ha1 j).le⟩
+  -- the `aⱼ` are the eigenvalues of `T = P₁₁⁻¹ M`
+  have hchar : (P11⁻¹ * (P12 * P22⁻¹ * P12ᴴ)).charpoly = ∏ j, (X - C (a j)) := by
+    have h1 : (P11⁻¹ * (P12 * P22⁻¹ * P12ᴴ)).charpoly
+        = (R⁻¹ * (P11⁻¹ * (P12 * P22⁻¹ * P12ᴴ)) * R).charpoly := by
+      rw [Matrix.mul_assoc R⁻¹ (P11⁻¹ * (P12 * P22⁻¹ * P12ᴴ)) R,
+        charpoly_mul_comm R⁻¹ (P11⁻¹ * (P12 * P22⁻¹ * P12ᴴ) * R),
+        Matrix.mul_assoc (P11⁻¹ * (P12 * P22⁻¹ * P12ᴴ)) R R⁻¹,
+        Matrix.mul_nonsing_inv _ hRu, Matrix.mul_one]
+    have h2 : (Rᴴ * (P12 * P22⁻¹ * P12ᴴ) * R).charpoly
+        = (Uᴴ * (Rᴴ * (P12 * P22⁻¹ * P12ᴴ) * R) * U).charpoly := by
+      rw [Matrix.mul_assoc Uᴴ (Rᴴ * (P12 * P22⁻¹ * P12ᴴ) * R) U,
+        charpoly_mul_comm Uᴴ (Rᴴ * (P12 * P22⁻¹ * P12ᴴ) * R * U),
+        Matrix.mul_assoc (Rᴴ * (P12 * P22⁻¹ * P12ᴴ) * R) U Uᴴ, hU2, Matrix.mul_one]
+    rw [h1, rate_similar_T hR hRu, h2, hUA, charpoly_diagonal]
+  exact ⟨a, hmono, fun j => ⟨ha0 j, ha1 j⟩, hchar, fun l hl =>
+    theorem3 μ₁ x₀ hP11 hM hS hR hRu hU1 hU2 hUA ha0 ha1 hmono hA hlam0 hspec hl⟩
 
 end Core27

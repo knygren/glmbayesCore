@@ -271,4 +271,24 @@ theorem exists_sorted_simultaneous_diag {n : ℕ} {S₁ S₂ : Matrix (Fin n) (F
   rw [simul_charpoly hVW' hW2' hW1' fun j => by simp only [hk j, inv_inv]; exact (hlam _).ne']
   simp only [inv_inv]
 
+/-- **A sorted eigenbasis.** A symmetric `A` on `ℝ^n` has an orthogonal `U`
+with `Uᴴ A U = diag(a)` and `a` ascending; every eigenvalue of `A` (Mathlib's
+`hA.eigenvalues`) is some `aⱼ`. -/
+theorem exists_sorted_eigen {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ} (hA : A.IsHermitian) :
+    ∃ (U : Matrix (Fin n) (Fin n) ℝ) (a : Fin n → ℝ), Uᴴ * U = 1 ∧ U * Uᴴ = 1 ∧
+      Uᴴ * A * U = diagonal a ∧ Monotone a ∧ ∀ i, ∃ j, hA.eigenvalues i = a j := by
+  obtain ⟨U₀, hU1, hU2, hUA⟩ := herm_diag hA
+  set σ := Tuple.sort hA.eigenvalues
+  refine ⟨(U₀ᴴ.submatrix σ id)ᴴ, hA.eigenvalues ∘ σ, ?_, ?_, ?_, Tuple.monotone_sort _,
+    fun i => ⟨σ.symm i, by simp⟩⟩
+  · have h := submatrix_conj U₀ᴴ 1 σ
+    rw [Matrix.mul_one, Matrix.mul_one, conjTranspose_conjTranspose, hU1,
+      submatrix_one_equiv] at h
+    rw [conjTranspose_conjTranspose]
+    exact h
+  · rw [conjTranspose_conjTranspose, conjTranspose_submatrix, conjTranspose_conjTranspose]
+    exact submatrix_left_inv hU2 σ
+  · rw [conjTranspose_conjTranspose, submatrix_conj, conjTranspose_conjTranspose, hUA,
+      submatrix_diagonal_equiv]
+
 end StatFoundations

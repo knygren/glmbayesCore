@@ -2,13 +2,18 @@
 
 ## Stage 1a: target results and assumptions
 
-Status (31 Dec 2026): checked against `vignettes/Core-27.Rmd`. Layers 1–3
+Status (1 Jan 2027): checked against `vignettes/Core-27.Rmd`. Layers 1–3
 of `PLAN.md` are proved in Lean (Remarks 2–5, 8, 11, 12, 17, 18; Claims 2
 and 3 as matrix identities; Lemmas 1 and 2; Theorem 2), with no cited
 assumption: F7, the last one, was proved on 31 Dec 2026 from Stat-Lean's
 χ² law.
-Layer 4 (the Gibbs sampler: Remarks 7, 13, 14; Claims 2–4 for the chain;
-Theorem 3; Corollary 1) is still to do. File names below are the current
+Layer 4 is proved, also with no cited assumption: the chain's law
+(Remarks 7 and 13, Claims 2–4), the sweep as the composition of the two
+block updates (F6's second part, proved), Theorem 3 and Corollary 1, each
+also from the blocks of P alone (`theorem3_core`, `corollary1_core`).
+The block updates are defined by Remark 14's formulas; that these are the
+conditionals of N(μ, Σ) (F6's first part) is not used by any bound and is
+not formalized. Still to do: geometric ergodicity (Definition 7). File names below are the current
 ones; general results are in the `StatFoundations` library
 (`LIBRARY_SPLIT.md`), and `SF/` abbreviates
 `StatFoundations/Probability/`.
@@ -22,7 +27,7 @@ ones; general results are in the `StatFoundations` library
 | F3 invariance under bijections | proved | `SF/TotalVariation/Basic.lean` |
 | F4 common independent factor | proved | `SF/TotalVariation/Basic.lean` |
 | F5 Gaussian transformations | proved, or in Mathlib | `SF/Gaussian/Basic.lean`, `SF/Gaussian/Convolution.lean` |
-| F6 Gaussian conditionals and kernels | **cited**, not yet used | Layer 4 |
+| F6 Gaussian conditionals and kernels | second part (linear-Gaussian kernels) proved; first part (conditioning formulas) not used, not formalized | `SF/Gaussian/LinearKernel.lean`, `Core27/GibbsKernel.lean` |
 | F7 χ law of ‖Z‖ | proved, from Stat-Lean's χ² law (`chiNormLaw`, `chiNormLawAll`) | `SF/Gaussian/ChiLawProof.lean` |
 | F8 spectral theorem | proved, from Mathlib | `StatFoundations/LinearAlgebra/SimultaneousDiag.lean` |
 | F9 Φ(−t) = 1 − Φ(t) | proved | `SF/Gaussian/Basic.lean` |
@@ -390,7 +395,11 @@ measurable inverse, then ‖h#P, h#Q‖_TV = ‖P, Q‖_TV.
   and covariance formulas.
 - If X ~ N(m, S) and Y | X ~ N(c + BX, R), then Y ~ N(c + Bm, BSBᵀ + R).
 - References: Anderson (2003), Ch. 2; Muirhead (1982), Ch. 1.
-- **Cited; not yet in Lean.** Needed only in Layer 4 (Remarks 7, 13, 14).
+- **Second part proved** (`affineGaussKernel_comp`, and for rectangular `B`
+  `affineGaussKernelRect_comp`, in `SF/Gaussian/LinearKernel.lean`).
+- **First part not used.** Lean defines the block updates by Remark 14's
+  formulas (`upd2`, `upd1`), so no bound depends on it; it only connects
+  those formulas to N(μ, Σ). Optional item 4.7 in `PLAN.md`.
 
 **F7. The χ² law of ‖Z‖².** If Z ~ N(0, I_m), then ‖Z‖² ~ χ²_m, with
 density t^{m/2−1} e^{−t/2} / (2^{m/2} Γ(m/2)) for t > 0.
@@ -513,9 +522,9 @@ There the index of the error function and the n in the formula agree.
 
 ## 6. Open items
 
-1. **Pinpoint references.** Exact theorem numbers for F6, the one
-   assumption still cited (Layer 4 only). (F1–F5, F7, F8 and F9 are now
-   proved, so their references are background only.)
+1. **Pinpoint references.** Exact theorem numbers for F6's first part,
+   if it is ever formalized or cited. (Every assumption used is now
+   proved, so the references are background only.)
 2. **Core 27's list of corrections.** Add a note that every mean-term
    constant is Remark 2 at index 1, and fix the typos in Remark 16 and
    Definition 7 (§4).
@@ -523,5 +532,5 @@ There the index of the error function and the n in the formula agree.
    integral), T-R2 is proved by calculus on it, and T-R3 is a theorem.
 4. **Mathlib inventory (Stage 2).** Done for Layer 3
    (`MATHLIB_INVENTORY.md`); F7 was then proved via Stat-Lean. Still open:
-   F6 against Mathlib's, Statlib's and Stat-Lean's kernel and Gaussian
-   conditioning results, for Layer 4.
+   F6's first part against Stat-Lean's Gaussian conditioning results
+   (only if 4.7 is taken up).
