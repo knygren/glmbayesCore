@@ -141,3 +141,13 @@ here as an axiom.
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.block1_comp
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.block2_comp
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.gammaKernel_invariant
+
+-- Round 5c: Theorem 3.1(2), Definition 2.14, Corollary 4.1(2) (uses E1–E4)
+#print axioms TwoBlockGibbs.LogConcaveGroups.sq_integral_le
+#print axioms TwoBlockGibbs.LogConcaveGroups.sqrt_quad_sub_le
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.map_fst_comp_mix
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.lintegral_pairQ_iter
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.lintegral_start_le
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.theorem3_1_2_of_le
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.theorem3_1_2
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.corollary4_1_2
