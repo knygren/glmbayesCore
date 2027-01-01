@@ -13,7 +13,8 @@ block updates (F6's second part, proved), Theorem 3 and Corollary 1, each
 also from the blocks of P alone (`theorem3_core`, `corollary1_core`).
 The block updates are defined by Remark 14's formulas; that these are the
 conditionals of N(μ, Σ) (F6's first part) is not used by any bound and is
-not formalized. Still to do: geometric ergodicity (Definition 7). File names below are the current
+not formalized. Geometric ergodicity (Definition 7) is proved too
+(`geomErgodic_core`). File names below are the current
 ones; general results are in the `StatFoundations` library
 (`LIBRARY_SPLIT.md`), and `SF/` abbreviates
 `StatFoundations/Probability/`.

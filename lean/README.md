@@ -12,7 +12,7 @@ Two kinds of library:
 
 | Folder | Vignette | Status |
 |---|---|---|
-| `Core27/` | Core 27: TV bounds for Gaussian two-block Gibbs samplers (Nygren 2020) | Layers 1–4 done (Remarks 2–5, 7, 8, 11–13, 17, 18; Lemmas 1, 2; Theorems 2, 3; Corollary 1), with no cited assumption (F7 proved from Stat-Lean's χ² law; F6's kernel part proved). Geometric ergodicity (Definition 7) next |
+| `Core27/` | Core 27: TV bounds for Gaussian two-block Gibbs samplers (Nygren 2020) | All layers done (Remarks 2–5, 7, 8, 11–13, 17, 18; Lemmas 1, 2; Theorems 2, 3; Corollary 1), with no cited assumption (F7 proved from Stat-Lean's χ² law; F6's kernel part proved). geometric ergodicity (Definition 7) proved. Complete |
 | `Core28-S02/` | Core 28-S02: the two-block route and `m_convergence` | planned |
 
 ## Building

@@ -21,7 +21,10 @@ shifted by one as in Theorem 3: term `i < n` uses `ã_{i+1}` and `ãᵢ`
   (`remark17_identity`, `remark17`); a term with `rᵢ⁽ˡ⁾ = 1` is `0`;
 * `theorem3_envelope`: Theorem 3's right side is at most the envelope;
 * `corollary1`: Theorem 3 with the envelope, under Theorem 3's hypotheses;
-* `corollary1_core`: the same in Core 27's own terms (from `theorem3_core`).
+* `corollary1_core`: the same in Core 27's own terms (from `theorem3_core`);
+* `geomErgodic_core`: **Definition 7**, the x₁-chain is geometrically
+  ergodic, with rate `t = max(λ*, 1/2)` (any `t ∈ [λ*, 1)`, `t > 0`, works;
+  `t = λ*` itself when `λ* > 0`), from `aᵢ^{2l} ≤ aᵢˡ ≤ tˡ`.
 
 No cited assumption.
 -/
@@ -142,12 +145,12 @@ eigenvalues of `P₁₁⁻¹ M`, such that for every `l ≥ 1`,
 `TV(·, N(μ₁, Σ₁₁)) ≤ (λ*)ˡ √(D₀/(2π)) + Σᵢ aᵢ^{2l}/(√(1−aᵢ²)√(1−aᵢ₋₁²)) √((n−i)/2) c_{n−i}`,
 with `λ* = max aⱼ`. -/
 theorem corollary1_core {n : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
-    (μ₁ x₀ : EuclideanSpace ℝ (Fin n)) {P11 : Matrix (Fin n) (Fin n) ℝ}
+    (μ₁ : EuclideanSpace ℝ (Fin n)) {P11 : Matrix (Fin n) (Fin n) ℝ}
     {P12 : Matrix (Fin n) κ ℝ} {P22 : Matrix κ κ ℝ}
     (hP : (fromBlocks P11 P12 P12ᴴ P22).PosDef) :
     ∃ a : Fin n → ℝ, Monotone a ∧ (∀ j, 0 ≤ a j ∧ a j < 1) ∧
       (P11⁻¹ * (P12 * P22⁻¹ * P12ᴴ)).charpoly = ∏ j, (X - C (a j)) ∧
-      ∀ l, 1 ≤ l →
+      ∀ x₀ : EuclideanSpace ℝ (Fin n), ∀ l, 1 ≤ l →
         tv (lawX1 μ₁ P11 (P12 * P22⁻¹ * P12ᴴ) x₀ l)
             (multivariateGaussian μ₁ (P11 - P12 * P22⁻¹ * P12ᴴ)⁻¹)
           ≤ (⨆ j, a j) ^ l
@@ -155,10 +158,82 @@ theorem corollary1_core {n : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
             + ∑ i ∈ range n, chainA a (i + 1) ^ (2 * l)
                 / (√(1 - chainA a (i + 1) ^ 2) * √(1 - chainA a i ^ 2))
                 * √(((n - i : ℕ) : ℝ) / 2) * erfConst (n - i) := by
-  obtain ⟨a, hmono, hab, hchar, hT3⟩ := theorem3_core μ₁ x₀ hP
+  obtain ⟨a, hmono, hab, hchar, hT3⟩ := theorem3_core μ₁ hP
   have ha0 : ∀ j, 0 ≤ a j := fun j => (hab j).1
-  exact ⟨a, hmono, hab, hchar, fun l hl =>
-    (hT3 l hl).trans (theorem3_envelope hmono ha0 (fun j => (hab j).2)
+  exact ⟨a, hmono, hab, hchar, fun x₀ l hl =>
+    (hT3 x₀ l hl).trans (theorem3_envelope hmono ha0 (fun j => (hab j).2)
       (Real.iSup_nonneg ha0) hl)⟩
+
+/-- **Definition 7: geometric ergodicity.** For `P ≻ 0`, the x₁-chain of the
+two-block sampler is geometrically ergodic: for every start `x₀` and `l ≥ 1`,
+`TV(lawX1 x₀ l, N(μ₁, Σ₁₁)) ≤ g(x₀) tˡ` with `t = max(λ*, 1/2) < 1` and
+`g(x₀) = √(D₀/(2π)) + Σᵢ √((n−i)/2) c_{n−i} / (√(1−ã_{i+1}²) √(1−ãᵢ²))`.
+Any `t ∈ [λ*, 1)` with `t > 0` works the same way; `max(λ*, 1/2)` covers
+`λ* = 0` too. -/
+theorem geomErgodic_core {n : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (μ₁ : EuclideanSpace ℝ (Fin n)) {P11 : Matrix (Fin n) (Fin n) ℝ}
+    {P12 : Matrix (Fin n) κ ℝ} {P22 : Matrix κ κ ℝ}
+    (hP : (fromBlocks P11 P12 P12ᴴ P22).PosDef) :
+    GeomErgodic (fun l (x₀ : EuclideanSpace ℝ (Fin n)) =>
+      tv (lawX1 μ₁ P11 (P12 * P22⁻¹ * P12ᴴ) x₀ l)
+        (multivariateGaussian μ₁ (P11 - P12 * P22⁻¹ * P12ᴴ)⁻¹)) := by
+  obtain ⟨a, -, hab, -, hC⟩ := corollary1_core μ₁ hP
+  have ha0 : ∀ j, 0 ≤ a j := fun j => (hab j).1
+  have hbdd : BddAbove (Set.range a) := (Set.finite_range a).bddAbove
+  set lam := ⨆ j, a j with hlam
+  have hlam0 : 0 ≤ lam := Real.iSup_nonneg ha0
+  have hlam1 : lam < 1 := by
+    rcases isEmpty_or_nonempty (Fin n) with h | h
+    · rw [hlam, Real.iSup_of_isEmpty]
+      exact zero_lt_one
+    · obtain ⟨j, hj⟩ := exists_eq_ciSup_of_finite (f := a)
+      rw [hlam, ← hj]
+      exact (hab j).2
+  set t : ℝ := max lam (1 / 2) with ht
+  have ht0 : 0 < t := lt_max_of_lt_right (by norm_num)
+  have ht1 : t < 1 := max_lt hlam1 (by norm_num)
+  have hlt : lam ≤ t := le_max_left _ _
+  have hc0 : ∀ i, 0 ≤ chainA a i := chainA_nonneg ha0
+  have hcl : ∀ i, chainA a i ≤ lam := by
+    intro i
+    cases i with
+    | zero => exact hlam0
+    | succ i =>
+      simp only [chainA]
+      split_ifs with h
+      · exact le_ciSup hbdd _
+      · exact hlam0
+  set coef : ℕ → ℝ := fun i => 1 / (√(1 - chainA a (i + 1) ^ 2) * √(1 - chainA a i ^ 2))
+      * √(((n - i : ℕ) : ℝ) / 2) * erfConst (n - i) with hcoef
+  refine ⟨fun x₀ =>
+      √((ofLp (x₀ - μ₁) ⬝ᵥ (P11 - P12 * P22⁻¹ * P12ᴴ) *ᵥ ofLp (x₀ - μ₁)) / (2 * π))
+        + ∑ i ∈ range n, coef i, t, ht0, ht1, fun x₀ l hl => (hC x₀ l hl).trans ?_⟩
+  have hpow : ∀ i, chainA a i ^ (2 * l) ≤ t ^ l := fun i =>
+    calc chainA a i ^ (2 * l) ≤ chainA a i ^ l :=
+          pow_le_pow_of_le_one (hc0 i) ((hcl i).trans hlam1.le) (by omega)
+      _ ≤ t ^ l := pow_le_pow_left₀ (hc0 i) ((hcl i).trans hlt) l
+  have hterm : ∀ i ∈ range n, chainA a (i + 1) ^ (2 * l)
+      / (√(1 - chainA a (i + 1) ^ 2) * √(1 - chainA a i ^ 2))
+      * √(((n - i : ℕ) : ℝ) / 2) * erfConst (n - i) ≤ t ^ l * coef i := by
+    intro i hi
+    have hi' := Finset.mem_range.1 hi
+    have hcoef0 : 0 ≤ coef i :=
+      mul_nonneg (mul_nonneg (div_nonneg zero_le_one
+        (mul_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _))) (Real.sqrt_nonneg _))
+        (erfConst_nonneg (by omega))
+    calc _ = chainA a (i + 1) ^ (2 * l) * coef i := by
+          rw [hcoef]
+          ring
+      _ ≤ t ^ l * coef i := mul_le_mul_of_nonneg_right (hpow (i + 1)) hcoef0
+  have hsum := Finset.sum_le_sum hterm
+  rw [← Finset.mul_sum] at hsum
+  have hS := Real.sqrt_nonneg
+    ((ofLp (x₀ - μ₁) ⬝ᵥ (P11 - P12 * P22⁻¹ * P12ᴴ) *ᵥ ofLp (x₀ - μ₁)) / (2 * π))
+  have hlampow : lam ^ l ≤ t ^ l := pow_le_pow_left₀ hlam0 hlt l
+  beta_reduce
+  calc _ ≤ t ^ l * √((ofLp (x₀ - μ₁) ⬝ᵥ (P11 - P12 * P22⁻¹ * P12ᴴ) *ᵥ ofLp (x₀ - μ₁))
+          / (2 * π)) + t ^ l * ∑ i ∈ range n, coef i :=
+        add_le_add (mul_le_mul_of_nonneg_right hlampow hS) hsum
+    _ = _ := by ring
 
 end Core27

@@ -276,12 +276,12 @@ that for every `l ≥ 1` the law of x₁ after `l` sweeps from `x₀` satisfies
 `λ* = max aⱼ`, `rᵢ⁽ˡ⁾ = (1 − ãᵢ^{2l}) / (1 − ã_{i+1}^{2l})` and
 `D₀ = (x₀ − μ₁)ᵀ Σ₁₁⁻¹ (x₀ − μ₁)`. -/
 theorem theorem3_core {n : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
-    (μ₁ x₀ : EuclideanSpace ℝ (Fin n)) {P11 : Matrix (Fin n) (Fin n) ℝ}
+    (μ₁ : EuclideanSpace ℝ (Fin n)) {P11 : Matrix (Fin n) (Fin n) ℝ}
     {P12 : Matrix (Fin n) κ ℝ} {P22 : Matrix κ κ ℝ}
     (hP : (fromBlocks P11 P12 P12ᴴ P22).PosDef) :
     ∃ a : Fin n → ℝ, Monotone a ∧ (∀ j, 0 ≤ a j ∧ a j < 1) ∧
       (P11⁻¹ * (P12 * P22⁻¹ * P12ᴴ)).charpoly = ∏ j, (X - C (a j)) ∧
-      ∀ l, 1 ≤ l →
+      ∀ x₀ : EuclideanSpace ℝ (Fin n), ∀ l, 1 ≤ l →
         tv (lawX1 μ₁ P11 (P12 * P22⁻¹ * P12ᴴ) x₀ l)
             (multivariateGaussian μ₁ (P11 - P12 * P22⁻¹ * P12ᴴ)⁻¹)
           ≤ (∑ i ∈ range n, dTerm (n - i)
@@ -346,7 +346,7 @@ theorem theorem3_core {n : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
         charpoly_mul_comm Uᴴ (Rᴴ * (P12 * P22⁻¹ * P12ᴴ) * R * U),
         Matrix.mul_assoc (Rᴴ * (P12 * P22⁻¹ * P12ᴴ) * R) U Uᴴ, hU2, Matrix.mul_one]
     rw [h1, rate_similar_T hR hRu, h2, hUA, charpoly_diagonal]
-  exact ⟨a, hmono, fun j => ⟨ha0 j, ha1 j⟩, hchar, fun l hl =>
+  exact ⟨a, hmono, fun j => ⟨ha0 j, ha1 j⟩, hchar, fun x₀ l hl =>
     theorem3 μ₁ x₀ hP11 hM hS hR hRu hU1 hU2 hUA ha0 ha1 hmono hA hlam0 hspec hl⟩
 
 end Core27

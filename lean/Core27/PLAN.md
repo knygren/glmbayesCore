@@ -5,7 +5,7 @@ and **which Lean file** will hold each one. The statements, assumptions and
 references are in `ASSUMPTIONS.md`; IDs such as T-L2 and F7 refer to that
 document.
 
-Status (1 Jan 2027): **M1–M4 done; M5 done except geometric ergodicity (4.6b).** Layers 1–3 are proved, built against Mathlib `a202af4c` with no `sorry`; every result depends only on `propext`, `Classical.choice` and `Quot.sound`, with no cited assumption: F7, the last one, was proved on 31 Dec 2026 from Stat-Lean's χ² law (`ChiLawProof.lean`).
+Status (1 Jan 2027): **M1–M5 done.** Layers 1–3 are proved, built against Mathlib `a202af4c` with no `sorry`; every result depends only on `propext`, `Classical.choice` and `Quot.sound`, with no cited assumption: F7, the last one, was proved on 31 Dec 2026 from Stat-Lean's χ² law (`ChiLawProof.lean`).
 
 - Layer 1: Remarks 2, 4, 5, 17 and 18 (`Remark2.lean`, `Envelope.lean`).
 - Layer 2: Remark 12 and the two forms of T (`BlockInverse.lean`); the spectrum of A in [0, 1) and Remark 8 (`RateMatrix.lean`); Claim 3 and Remark 11 (`VarianceAlgebra.lean`); Claim 2's contraction (`Contraction.lean`). All stated for any whitening R of P₁₁ (Rᴴ P₁₁ R = I) instead of P₁₁^{-1/2}.
@@ -15,9 +15,9 @@ On 31 Dec 2026 the general results were moved to the `StatFoundations` library (
 
 Representation (`MATHLIB_INVENTORY.md` §3, agreed): N(μ, Σ) is `multivariateGaussian`; TV is `tvDist / 2`; F6 and F7 stay cited. (Update: F7 proved, 31 Dec 2026.)
 
-- Layer 4: the affine-Gaussian kernels, square and rectangular (`StatFoundations/Probability/Gaussian/LinearKernel.lean`); the chain's law, Remarks 7 and 13, and the sweep as the composition of the two block updates (`GibbsKernel.lean`); Theorem 3 and `theorem3_core` (`Theorem3.lean`); Corollary 1 and `corollary1_core` (`Corollary1.lean`). Status details in §2c.
+- Layer 4: the affine-Gaussian kernels, square and rectangular (`StatFoundations/Probability/Gaussian/LinearKernel.lean`); the chain's law, Remarks 7 and 13, and the sweep as the composition of the two block updates (`GibbsKernel.lean`); Theorem 3 and `theorem3_core` (`Theorem3.lean`); Corollary 1, `corollary1_core` and geometric ergodicity, `geomErgodic_core` (`Corollary1.lean`). Status details in §2c.
 
-Next: `GeomErgodic` (4.6b). Optional: F6's first part (4.7).
+Core 27 is complete. Optional: F6's first part (4.7). Next vignette: Core 28-S02.
 
 ---
 
@@ -67,7 +67,7 @@ lean/                              Lake project (excluded from the R build: ^lea
     Theorem2.lean                  Theorem 2, theorem2_core
     GibbsKernel.lean               (Layer 4) the chain (gibbsX1, lawX1); Remarks 7, 13; the two block updates
     Theorem3.lean                  (Layer 4) Theorem 3, theorem3_core
-    Corollary1.lean                (Layer 4) Corollary 1, corollary1_core (geometric ergodicity to come)
+    Corollary1.lean                (Layer 4) Corollary 1, corollary1_core; geomErgodic_core (Definition 7)
   Core28-S02/                      its own ASSUMPTIONS.md, PLAN.md and Lean files
 ```
 
@@ -277,8 +277,8 @@ lemma for rectangular matrices). **Done 1 Jan 2027:** `rectCLM`, `multivariateGa
 `lawX1_succ_sweep` in `GibbsKernel.lean`.
 M5b: `Core27/Theorem3.lean` (`theorem3` with the spectral data as hypotheses, built;
 `theorem3_core` from the blocks of P, with `exists_sorted_eigen` in `SimultaneousDiag.lean`).
-M5c: `Core27/Corollary1.lean` (`corollary1`, `corollary1_core`). Still open: `GeomErgodic` (4.6b);
-optional 4.7 (F6's first part).
+M5c: `Core27/Corollary1.lean` (`corollary1`, `corollary1_core`). 4.6b done 1 Jan 2027 (`geomErgodic_core`, rate max(λ*, 1/2)).
+Optional: 4.7 (F6's first part).
 
 Written 31 Dec 2026, after M4. Layer 4 turns the Layer 2 algebra and
 Theorem 2 into statements about the sampler. What is already proved and

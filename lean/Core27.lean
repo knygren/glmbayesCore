@@ -186,3 +186,6 @@ grouped by the round of `LIBRARY_SPLIT.md` that moved them.
 #print axioms StatFoundations.affineGaussKernelRect_comp
 #print axioms Core27.gibbsX1_eq_comp
 #print axioms Core27.lawX1_succ_sweep
+
+-- Layer 4 (4.6b): Definition 7
+#print axioms Core27.geomErgodic_core
