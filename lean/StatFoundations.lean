@@ -24,6 +24,7 @@ public import StatFoundations.MeasureTheory.Marginal
 public import StatFoundations.Analysis.ConvexGrowth
 public import StatFoundations.Analysis.ConvexIBP
 public import StatFoundations.Analysis.SecondMoment
+public import StatFoundations.Analysis.ScoreIdentity
 
 /-!
 # StatFoundations

@@ -5,6 +5,8 @@ public import TwoBlockGibbs.LogConcaveGroups.StrongLogConcave
 public import StatFoundations.Analysis.ConvexIBP
 public import StatFoundations.Analysis.ConvexGrowth
 public import StatFoundations.Analysis.SecondMoment
+public import StatFoundations.Analysis.ScoreIdentity
+public import Mathlib.Probability.Moments.Variance
 
 /-!
 # Core 29, Lemmas A.2 and A.6(1): second moments and the covariance bound
@@ -31,7 +33,15 @@ block-1 conditional `fᵢ(· | γ)` with `K = K_i^lo = C_{i,min} + Ψᵢ⁻¹`:
 differentiability of `U` is needed (the proof uses the scaling form of the
 integration by parts).
 
-Lemma A.2(i) and the statement of (iii) with the variance itself come next.
+**Lemma A.2(i)** (`lemma_A2_i`, proved in
+`StatFoundations.score_identity_le`): `E[U'(X; X - c)] ≤ d` for every `c`,
+with `U'(x; x - c)` the one-sided directional derivative (equal to
+`∇U(x)ᵀ(x - c)` wherever `U` is differentiable). This is the direction used
+by Lemma 4.5; equality is proved under Assumption UB, where it is used.
+
+**Lemma A.2(iii) with the variance** (`lemma_A2_iii_variance`) and
+**Lemma A.6(1) with the variance** (`lemma_A6_1_variance`):
+`Var(aᵀX) ≤ aᵀK⁻¹a`, from the moment bound about the mode.
 -/
 
 @[expose] public section
@@ -85,6 +95,42 @@ theorem lemma_A2_iii (hE1 : Literature.SaumardWellner2014.Theorem38) {K : Matrix
     _ ≤ ENNReal.ofReal s * 1 := by gcongr
     _ = ENNReal.ofReal s := mul_one _
 
+/-- **Lemma A.2(iii), variance form.** Under the hypotheses of
+`lemma_A2_iii`, `Var(aᵀX) ≤ aᵀK⁻¹a` for `X ~ p`. -/
+theorem lemma_A2_iii_variance (hE1 : Literature.SaumardWellner2014.Theorem38)
+    {K : Matrix ι ι ℝ} (hK : K.PosDef) {p : (ι → ℝ) → ℝ≥0∞} (hp : Measurable p)
+    (h1 : ∫⁻ x, p x = 1) (hslc : SLC K p) (hpos : ∀ x, p x ≠ 0) {a : ι → ℝ} (ha : a ≠ 0) :
+    ProbabilityTheory.variance (fun x => a ⬝ᵥ x) (volume.withDensity p)
+      ≤ a ⬝ᵥ (K⁻¹ *ᵥ a) := by
+  have : IsProbabilityMeasure (volume.withDensity p) :=
+    ⟨by rw [withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ]; exact h1⟩
+  obtain ⟨c, hc⟩ := lemma_A2_iii hE1 hK hp h1 hslc hpos ha
+  have hs : 0 < a ⬝ᵥ (K⁻¹ *ᵥ a) := by simpa using hK.inv.dotProduct_mulVec_pos ha
+  have hΦ : Measurable fun x : ι → ℝ => a ⬝ᵥ x :=
+    (continuous_const.dotProduct continuous_id).measurable
+  have hm : Measurable fun x : ι → ℝ => (a ⬝ᵥ x - c) ^ 2 := (hΦ.sub_const c).pow_const 2
+  rw [← ProbabilityTheory.variance_sub_const hΦ.aestronglyMeasurable c]
+  refine (ProbabilityTheory.variance_le_expectation_sq
+    (hΦ.sub_const c).aestronglyMeasurable).trans ?_
+  show ∫ x, (a ⬝ᵥ x - c) ^ 2 ∂(volume.withDensity p) ≤ _
+  rw [integral_eq_lintegral_of_nonneg_ae (f := fun x => (a ⬝ᵥ x - c) ^ 2)
+    (ae_of_all _ fun x => sq_nonneg _) hm.aestronglyMeasurable]
+  apply ENNReal.toReal_le_of_le_ofReal hs.le
+  rw [lintegral_withDensity_eq_lintegral_mul _ hp
+    (g := fun x => ENNReal.ofReal ((a ⬝ᵥ x - c) ^ 2)) hm.ennreal_ofReal]
+  simpa only [Pi.mul_apply, mul_comm] using hc
+
+/-- **Lemma A.2(i), in the form `≤ d`.** For `X ∝ e^{-U}` with `U`
+`K`-strongly convex (`K ≻ 0`) and any `c`, `E[U'(X; X - c)] ≤ d`:
+`∫ U'(x; x - c) e^{-U} ≤ d ∫ e^{-U}`, with `U'(x; x - c)` the one-sided
+directional derivative (`StatFoundations.dirDeriv`), which is
+`∇U(x)ᵀ(x - c)` where `U` is differentiable. -/
+theorem lemma_A2_i {K : Matrix ι ι ℝ} (hK : K.PosDef) {U : (ι → ℝ) → ℝ}
+    (hU : StrongConvexWith K U) (c : ι → ℝ) :
+    Integrable (fun x => dirDeriv U c x * Real.exp (-U x)) ∧
+      ∫ x, dirDeriv U c x * Real.exp (-U x) ≤ Fintype.card ι * ∫ x, Real.exp (-U x) :=
+  score_identity_le hK hU c
+
 /-- **Lemma A.2(ii) (second moment about the mode).** For `X ∝ e^{-U}` with
 `U` `K`-strongly convex (`K ≻ 0`) and `x⋆` a minimizer of `U`,
 `E‖X - x⋆‖²_K ≤ d`: `∫ ‖x - x⋆‖²_K e^{-U} ≤ d ∫ e^{-U}`. A minimizer exists
@@ -127,6 +173,30 @@ theorem condNorm_ne_zero (hLC : M.LC) (i : Fin J) (γ : Fin p → ℝ) : M.condN
     ((M.measurable_condDensU hLC i).comp (measurable_const.prodMk measurable_id))
     fun b => (ENNReal.ofReal_pos.2 (Real.exp_pos _)).ne').ne'
 
+/-- The normalized block-1 conditional satisfies the hypotheses of
+Lemma A.2: measurable, a probability density, in `SLC(K_i^lo)`, positive. -/
+theorem condDens_facts (hLC : M.LC) {Cmin : Fin J → Matrix (Fin q) (Fin q) ℝ}
+    (hLB : M.LB Cmin) (i : Fin J) (γ : Fin p → ℝ) :
+    Measurable (fun b => M.condDensU i γ b / M.condNorm i γ) ∧
+      ∫⁻ b, M.condDensU i γ b / M.condNorm i γ = 1 ∧
+      SLC (M.Klo Cmin i) (fun b => M.condDensU i γ b / M.condNorm i γ) ∧
+      ∀ b, M.condDensU i γ b / M.condNorm i γ ≠ 0 := by
+  have hN0 := M.condNorm_ne_zero hLC i γ
+  have hNt := M.condNorm_ne_top hLC hLB i γ
+  have hm : Measurable (M.condDensU i γ) :=
+    (M.measurable_condDensU hLC i).comp (measurable_const.prodMk measurable_id)
+  refine ⟨?_, ?_, ?_, fun b =>
+    (ENNReal.div_pos_iff.2 ⟨(ENNReal.ofReal_pos.2 (Real.exp_pos _)).ne', hNt⟩).ne'⟩
+  · simpa only [div_eq_mul_inv] using hm.mul_const (M.condNorm i γ)⁻¹
+  · simp_rw [div_eq_mul_inv]
+    rw [lintegral_mul_const' _ _ (ENNReal.inv_ne_top.2 hN0)]
+    exact ENNReal.mul_inv_cancel hN0 hNt
+  · have e : (fun b => M.condDensU i γ b / M.condNorm i γ)
+        = fun b => (M.condNorm i γ)⁻¹ * M.condDensU i γ b :=
+      funext fun b => by rw [div_eq_mul_inv, mul_comm]
+    rw [e]
+    exact (M.condDensU_slc hLC hLB i γ).const_mul (ENNReal.inv_ne_top.2 hN0)
+
 /-- **Lemma A.6(1) (covariance upper bound).** Under LC and LB, for every
 `γ` and `a ≠ 0`, some `c` has `E[(aᵀβᵢ - c)² | γ] ≤ aᵀ(K_i^lo)⁻¹a`, that is,
 `Cov(βᵢ | γ) ⪯ (K_i^lo)⁻¹`. Uses Saumard and Wellner (2014), Theorem 3.8. -/
@@ -135,25 +205,18 @@ theorem lemma_A6_1 (hE1 : Literature.SaumardWellner2014.Theorem38) (hLC : M.LC)
     {a : Fin q → ℝ} (ha : a ≠ 0) :
     ∃ c : ℝ, ∫⁻ b, ENNReal.ofReal ((a ⬝ᵥ b - c) ^ 2) * (M.condDensU i γ b / M.condNorm i γ)
       ≤ ENNReal.ofReal (a ⬝ᵥ ((M.Klo Cmin i)⁻¹ *ᵥ a)) := by
-  have hN0 := M.condNorm_ne_zero hLC i γ
-  have hNt := M.condNorm_ne_top hLC hLB i γ
-  have hm : Measurable (M.condDensU i γ) :=
-    (M.measurable_condDensU hLC i).comp (measurable_const.prodMk measurable_id)
-  have hmeas : Measurable fun b => M.condDensU i γ b / M.condNorm i γ := by
-    simpa only [div_eq_mul_inv] using hm.mul_const (M.condNorm i γ)⁻¹
-  have h1 : ∫⁻ b, M.condDensU i γ b / M.condNorm i γ = 1 := by
-    simp_rw [div_eq_mul_inv]
-    rw [lintegral_mul_const' _ _ (ENNReal.inv_ne_top.2 hN0)]
-    exact ENNReal.mul_inv_cancel hN0 hNt
-  have hslc : SLC (M.Klo Cmin i) fun b => M.condDensU i γ b / M.condNorm i γ := by
-    have e : (fun b => M.condDensU i γ b / M.condNorm i γ)
-        = fun b => (M.condNorm i γ)⁻¹ * M.condDensU i γ b :=
-      funext fun b => by rw [div_eq_mul_inv, mul_comm]
-    rw [e]
-    exact (M.condDensU_slc hLC hLB i γ).const_mul (ENNReal.inv_ne_top.2 hN0)
-  have hpos : ∀ b, M.condDensU i γ b / M.condNorm i γ ≠ 0 := fun b =>
-    (ENNReal.div_pos_iff.2 ⟨(ENNReal.ofReal_pos.2 (Real.exp_pos _)).ne', hNt⟩).ne'
+  obtain ⟨hmeas, h1, hslc, hpos⟩ := M.condDens_facts hLC hLB i γ
   exact lemma_A2_iii hE1 (M.Klo_posDef hLB i) hmeas h1 hslc hpos ha
+
+/-- **Lemma A.6(1), variance form.** `Var(aᵀβᵢ | γ) ≤ aᵀ(K_i^lo)⁻¹a`. -/
+theorem lemma_A6_1_variance (hE1 : Literature.SaumardWellner2014.Theorem38) (hLC : M.LC)
+    {Cmin : Fin J → Matrix (Fin q) (Fin q) ℝ} (hLB : M.LB Cmin) (i : Fin J) (γ : Fin p → ℝ)
+    {a : Fin q → ℝ} (ha : a ≠ 0) :
+    ProbabilityTheory.variance (fun b => a ⬝ᵥ b)
+        (volume.withDensity fun b => M.condDensU i γ b / M.condNorm i γ)
+      ≤ a ⬝ᵥ ((M.Klo Cmin i)⁻¹ *ᵥ a) := by
+  obtain ⟨hmeas, h1, hslc, hpos⟩ := M.condDens_facts hLC hLB i γ
+  exact lemma_A2_iii_variance hE1 (M.Klo_posDef hLB i) hmeas h1 hslc hpos ha
 
 end Model
 

@@ -37,6 +37,8 @@ here as an axiom.
 #print axioms StatFoundations.lintegral_comp_smul_pi
 #print axioms StatFoundations.StrongConvexWith.exists_isMin
 #print axioms StatFoundations.second_moment_le_of_min
+#print axioms StatFoundations.dirDeriv_eq_of_hasFDerivAt
+#print axioms StatFoundations.score_identity_le
 
 -- Round 1: measurability of the sampler
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.continuous_ell
@@ -73,3 +75,8 @@ here as an axiom.
 
 -- Round 3c (second part): Lemma A.2(ii)
 #print axioms TwoBlockGibbs.LogConcaveGroups.lemma_A2_ii
+
+-- Round 3c (third part): Lemma A.2(i); variance forms of A.2(iii) and A.6(1)
+#print axioms TwoBlockGibbs.LogConcaveGroups.lemma_A2_i
+#print axioms TwoBlockGibbs.LogConcaveGroups.lemma_A2_iii_variance
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.lemma_A6_1_variance
