@@ -3,6 +3,10 @@ import Core05.Defs
 import Core05.Components
 import Core05.Segments
 import Core05.Envelope
+import Core05.Tightness
+import Core05.GammaPieces
+import Core05.Mass
+import Core05.Exactness
 
 /-!
 # Core 05: root module
@@ -67,3 +71,37 @@ show only `[propext, Classical.choice, Quot.sound]`.
 #print axioms Core05.Data.ell_sub_cellEnv
 #print axioms Core05.Data.correction_le_one
 #print axioms Core05.Data.ell_le_env_grid
+
+-- Lemma 7 and N1 (Section 3.6)
+#print axioms Core05.Data.V_chord
+#print axioms Core05.Data.shape_loss
+#print axioms Core05.Data.conflict_loss
+#print axioms Core05.Data.lemma7
+#print axioms Core05.Data.dV_lip
+#print axioms Core05.Data.dSplus_sub_le
+#print axioms Core05.Data.cellLoss_le_sq
+#print axioms Core05.Data.cellEnv_sub_ell_le_sq
+
+-- Lemma 3: the gamma pieces
+#print axioms Core05.exp_piece_eq
+#print axioms Core05.integrable_exp_piece
+#print axioms Core05.integral_exp_piece
+#print axioms Core05.setIntegral_exp_piece
+#print axioms Core05.Data.cellMass_split
+
+-- The envelope density, its mass, Corollary 1 and N1 (integrated)
+#print axioms Core05.Data.exp_ell_le_envDensity
+#print axioms Core05.Data.integrable_envDensity
+#print axioms Core05.Data.integrable_exp_ell
+#print axioms Core05.Data.ZU_eq
+#print axioms Core05.Data.Zell_pos
+#print axioms Core05.Data.Zell_le_ZU
+#print axioms Core05.Data.corollary1
+#print axioms Core05.Data.corollary1_ratio
+#print axioms Core05.Data.acceptance_ge_mesh
+
+-- Theorem 2 and truncation (Section 4); accept–reject from Stat-Lean
+#print axioms Core05.acceptReject_real
+#print axioms Core05.accept_iff
+#print axioms Core05.Data.theorem2
+#print axioms Core05.Data.theorem2_window

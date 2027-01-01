@@ -53,3 +53,21 @@ a `LOCAL PATCH` comment. The patched copies are in `patches/StatLean/`.
 delete this patch. Importing further Stat-Lean files (for example its Gaussian
 conditioning, for Layer 4) will need the same header change for every
 Stat-Lean file in their import chains.
+
+## Stat-Lean: module headers for rejection sampling (applied 1 Jan 2027)
+
+Core 05's Theorem 2 (`Core05/Exactness.lean`) uses Stat-Lean's proof of
+accept–reject correctness. The two Stat-Lean files in that import chain are
+converted to modules in the same way (header only; in `RejectionSampling.lean`
+also the deprecated `Measure.smul_apply` renamed to `smul_apply`, as Mathlib's
+deprecation notice says):
+
+- `.lake/packages/StatLean/StatLean/ComputationalStatistics/Core/Defs.lean`
+- `.lake/packages/StatLean/StatLean/ComputationalStatistics/MonteCarlo/RejectionSampling.lean`
+
+The patched copies are in `patches/StatLean/ComputationalStatistics/`.
+
+**Re-applying.** After `lake update`:
+
+    Copy-Item patches\StatLean\ComputationalStatistics\Core\Defs.lean .lake\packages\StatLean\StatLean\ComputationalStatistics\Core\ -Force
+    Copy-Item patches\StatLean\ComputationalStatistics\MonteCarlo\RejectionSampling.lean .lake\packages\StatLean\StatLean\ComputationalStatistics\MonteCarlo\ -Force

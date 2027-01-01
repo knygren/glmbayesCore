@@ -108,12 +108,13 @@ carrying a fraction η of Z_U, this is at least (1 − η) e^{−ε}.
 
 ### New: the acceptance tends to 1 under refinement
 
-**N1. Second-order loss.** On a cell [u, v] inside a bounded range
-[ψ_min, ψ_max], Δⱼ ≤ C (v − u)², with an explicit C from the scalars and
-the range: the shape part is at most (r/32)(v − u)² by |V″| ≤ r/8; the
-conflict part is at most C_D (v − u)² with C_D from a bound on the
-derivative of e^ψ S₊′(e^ψ). Hence, for grids with mesh h on the range and
-tails carrying a fraction η of Z_U,
+**N1. Second-order loss.** On a cell [u, v] with v ≤ ψ_max,
+Δⱼ ≤ (r/32 + T₂ e^{2ψ_max}) (v − u)², with T₂ = Σ_{λⱼ>0} tⱼ²: the shape part
+is at most (r/32)(v − u)² because V′ is Lipschitz with constant r/8
+(|V″| ≤ r/8); the conflict part is at most T₂ (e^v − e^u)², because S₊′ is
+Lipschitz on [0, ∞) with constant 2T₂. No lower end of the range is
+needed. **Proved** (pointwise part, `Tightness.lean`). Hence, for grids with
+mesh h on the range and tails carrying a fraction η of Z_U,
 
     π_acc ≥ (1 − η) · exp(−C h²) → 1   as h → 0 and η → 0.
 
