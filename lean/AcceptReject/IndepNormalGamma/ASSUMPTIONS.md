@@ -2,9 +2,11 @@
 
 ## Targets, assumptions and scope
 
-Status: **draft for review** (1 Jan 2027), checked against
+Status (1 Jan 2027): **complete.** Every target below is proved, with only
+Lean's standard axioms, except G1′ (cited). Checked against
 `vignettes/Core-05.Rmd` (the φ1d sampler for the independent normal–gamma
-model). No Lean yet.
+model). `INDEX.md` maps each numbered item to its Lean declarations. The
+corrections of §3 have been made in the vignette itself.
 
 ### Scope: general properties, not the grid rule
 
@@ -178,7 +180,7 @@ concave; a concave function lies below its tangents and above its chords.
 
 ---
 
-## 3. Displays in Core 05 to correct (found while drafting)
+## 3. Displays in Core 05 corrected (found while drafting; fixed in the vignette on 1 Jan 2027)
 
 | Place | Problem | Fix |
 |---|---|---|

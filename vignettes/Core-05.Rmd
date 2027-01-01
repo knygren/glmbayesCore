@@ -558,26 +558,27 @@ properties of the shape term. The bounds rely on the following properties.
 
 **Lemma 2 (properties of the components).** Write \(\tau = e^{\psi}\).
 
-1. *Shape term.* \(V\) is increasing and concave, with
+1. *Shape term.* \(V\) is concave, with
    \(-r/8 \le V''(\psi) \le 0\). Its slope
    \(V'(\psi) = a_0 + \bigl(n_w - p_{\text{eff}}(\tau)\bigr)/2\), where
    \(p_{\text{eff}}(\tau) = \sum_j \tau\lambda_j/(1 + \tau\lambda_j)\),
    decreases from \(a_0 + n_w/2\) (as \(\psi \to -\infty\)) to
    \(a_0 + (n_w - r)/2\) (as \(\psi \to \infty\)), so
-   \(V'(\psi) > a_0 + (n_w - r)/2\) for every \(\psi\).
+   \(V'(\psi) \ge a_0 + (n_w - r)/2\) for every \(\psi\), strictly when
+   \(r \ge 1\). Under Assumption A below, \(V\) is therefore increasing.
 2. *Rate term.* \(-c\,e^{\psi}\) is concave in \(\psi\) and linear in \(\tau\),
    with \(c \ge b_0 > 0\).
 3. *Conflict term, on the \(\tau\) scale.* \(S_+\) is non-negative,
    increasing and concave on \([0, \infty)\), with \(S_+(0) = 0\) and
-   \(S_+(\tau) < \|\hat z\|^2\). Consequently
+   \(S_+(\tau) \le \|\hat z\|^2\), strictly unless \(\hat z = 0\). Consequently
    - \(S_+'\) is non-increasing;
    - \(S_+(\tau)/\tau\) is non-increasing (the chord from the origin
      flattens);
    - on any interval \([\tau_u, \tau_v]\), \(S_+\) lies above every line
      through \((\tau_u, S_+(\tau_u))\) with slope at most \(S_+'(\tau_v)\).
 4. *Conflict term, on the \(\psi\) scale.* \(D\) is non-increasing and
-   bounded, \(-\tfrac12\|\hat z\|^2 < D(\psi) \le 0\), but in general not
-   concave.
+   bounded, \(-\tfrac12\|\hat z\|^2 \le D(\psi) \le 0\) (strictly on the
+   left unless \(\hat z = 0\)), but in general not concave.
 
 The proof is in Appendix B. Item 4 is why the conflict term is not bounded by
 tangent lines in \(\psi\); item 3 is the property every bound on it uses.
@@ -660,7 +661,9 @@ cross,
 \psi^*_j = \frac{V(\psi_{j+1}) - V(\psi_j) + V'(\psi_j)\,\psi_j - V'(\psi_{j+1})\,\psi_{j+1}}{V'(\psi_j) - V'(\psi_{j+1})} \in [\psi_j, \psi_{j+1}];
 \]
 
-each tail uses the tangent at its one finite end. Each piece also carries a
+if \(V'(\psi_j) = V'(\psi_{j+1})\), \(V\) is linear on the cell, the two
+tangents coincide and the cell is a single piece. Each tail uses the
+tangent at its one finite end. Each piece also carries a
 bound on the conflict term that is linear in \(\tau\),
 \(B(\psi) = d - \tfrac{s}{2}\,e^{\psi}\), with a constant \(d\) and a slope
 \(s \ge 0\). Adding the tangent, the exact rate term and the conflict bound
@@ -909,7 +912,7 @@ which gives the conflict bound in the table of Section 3.3. It is linear in
    \(T_j\) on \([u, \psi^*_j]\) and \(T_{j+1}\) on \([\psi^*_j, v]\).
 2. *(Conflict term)* \(D(\psi) \le \tilde D_j - \tfrac{s}{2}e^{\psi}\), with
    equality at \(\psi = u\).
-3. *(Positivity)* both shapes satisfy \(\kappa \ge V'(v) > a_0 + (n_w - r)/2 > 0\),
+3. *(Positivity)* both shapes satisfy \(\kappa \ge V'(v) \ge a_0 + (n_w - r)/2 > 0\),
    and the common rate satisfies \(\rho = c + s/2 \ge c \ge b_0 > 0\).
 
 Hence \(\ell \le U\) on the cell, with equality at \(u\). The proof is in
@@ -993,7 +996,7 @@ the **chord of \(S_+\) through the origin**: because \(S_+(0) = 0\) and
 1. *(Shape term)* \(V \le T_1\), with equality at \(\psi_1\).
 2. *(Conflict term)* \(D(\psi) \le -\tfrac{s_L}{2}e^{\psi}\), with equality at
    \(\psi_1\) and in the limit \(\psi \to -\infty\).
-3. *(Positivity)* \(\kappa = V'(\psi_1) > a_0 + (n_w - r)/2 > 0\) and
+3. *(Positivity)* \(\kappa = V'(\psi_1) \ge a_0 + (n_w - r)/2 > 0\) and
    \(\rho = c + s_L/2 \ge c \ge b_0 > 0\).
 
 Hence \(\ell \le U\) on the left tail, and the piece is a proper
@@ -1020,7 +1023,7 @@ is therefore bounded by a constant.
 1. *(Shape term)* \(V \le T_K\), with equality at \(\psi_K\).
 2. *(Conflict term)* \(D(\psi) \le D(\psi_K)\), because \(D\) is non-increasing
    (Lemma 2(4)).
-3. *(Positivity)* \(\kappa = V'(\psi_K) > a_0 + (n_w - r)/2 > 0\) and
+3. *(Positivity)* \(\kappa = V'(\psi_K) \ge a_0 + (n_w - r)/2 > 0\) and
    \(\rho = c = b_0 + R_0/2 \ge b_0 > 0\).
 
 Hence \(\ell \le U\) on the right tail, and the piece is a proper
@@ -1463,6 +1466,70 @@ of the two bounded parts of the likelihood.
   It does not extend to Gamma regression or other dispersion families, where
   the Core 04 envelopes and the legacy Core 05 envelopes remain the methods of choice.
 
+# 9. Formal verification
+
+Every result of this vignette that the sampler relies on has been proved in
+the Lean 4 proof assistant, against the Mathlib library, in the form stated
+above. The proofs are in the
+[`lean/` folder](https://github.com/knygren/glmbayesCore/blob/main/lean) of
+the package's source repository, which is not part of the installed package.
+The only assumptions are Lean's three standard axioms. One standard fact is
+cited rather than formalized: accepted draws from independent rounds of
+accept–reject are mutually independent [@Devroye1986, Section II.3], which
+is the independence claimed in Theorems 1 and 2.
+
+| Core 05 | Lean theorem | File |
+|---|---|---|
+| Proposition 1 | `complete_square`, `condKernelBeta_gaussian` | [`Model.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/AcceptReject/IndepNormalGamma/Model.lean), [`BetaScale.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/AcceptReject/IndepNormalGamma/BetaScale.lean) |
+| Proposition 2, Lemma 1 | `margDens_exp`, `lemma1_det`, `condKernel_eq_pi`, `S_eq`, `R0_nonneg` | [`Composition.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/AcceptReject/IndepNormalGamma/Composition.lean), [`Model.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/AcceptReject/IndepNormalGamma/Model.lean) |
+| Theorem 1 | `theorem1_beta` | [`BetaScale.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/AcceptReject/IndepNormalGamma/BetaScale.lean) |
+| Lemma 2 | `V_concave`, `dV_ge`, `dV_pos`, `Splus_concave`, `Splus_line`, `D_antitone` | [`Components.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/AcceptReject/IndepNormalGamma/Components.lean) |
+| Lemma 3 (1), (2) | `integral_exp_piece`, `setIntegral_exp_piece` | [`GammaPieces.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/AcceptReject/IndepNormalGamma/GammaPieces.lean) |
+| Propositions 3, 4 | `ell_sub_cellEnv`, `correction_le_one`, `ell_le_env_grid` | [`Envelope.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/AcceptReject/IndepNormalGamma/Envelope.lean) |
+| Lemmas 4–6 | `ell_le_cellEnv`, `ell_le_leftEnv`, `ell_le_rightEnv` | [`Segments.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/AcceptReject/IndepNormalGamma/Segments.lean) |
+| Theorem 2, Section 4 | `theorem2`, `theorem2_window` | [`Exactness.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/AcceptReject/IndepNormalGamma/Exactness.lean) |
+| Lemma 7 | `lemma7` | [`Tightness.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/AcceptReject/IndepNormalGamma/Tightness.lean) |
+| Corollary 1 | `corollary1_ratio`, `acceptance_ge_mesh` | [`Mass.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/AcceptReject/IndepNormalGamma/Mass.lean) |
+
+Three points about the Lean statements:
+
+- **Any grid.** Propositions 3–4 and Theorem 2 are proved for anchors at
+  arbitrary positions, so validity does not depend on the rule of
+  Section 3.7 for building the grid. That rule, the inversion draw of
+  Lemma 3(3) and the numerical routines are not formalized.
+- **Theorem 1 as stated.** The proof checks the formulas of Proposition 1:
+  \(\mu_0 + Hz^*(\tau) = m(\tau)\) and
+  \(H\,\mathrm{diag}\{(1 + \tau\lambda_j)^{-1}\}\,H^\top = Q(\tau)^{-1}\). The joint
+  law of \((\tau, \beta)\) it produces has density proportional to the joint
+  posterior of Section 2, with constant \(|\det H|^{-1}\), which cancels on
+  normalization.
+- **Second-order loss.** A result not stated above makes precise the remark
+  after Lemma 7 that \(\Delta_j\) is of second order in the cell width. On a
+  cell \([u, v]\) with \(v \le \psi_K\),
+  \(\Delta_j \le (r/32 + T_2 e^{2\psi_K})(v - u)^2\), with
+  \(T_2 = \sum_{\lambda_j > 0} t_j^2\). So, if every cell has width at
+  most \(h\) and the tails carry a fraction \(\eta\) of \(Z_U\),
+  \(\pi_{\text{acc}} \ge (1 - \eta)\,e^{-Ch^2}\) with
+  \(C = r/32 + T_2 e^{2\psi_K}\) (`acceptance_ge_mesh`).
+
+The formalization also found five places where the earlier text of this
+vignette overstated or left out a case; all are corrected above:
+
+- Lemma 2(1) said that \(V\) is increasing; that needs Assumption A.
+- Lemma 2(1) and Lemmas 4–6 had \(V' > a_0 + (n_w - r)/2\); with
+  \(r = 0\) this is an equality, so the bound is \(\ge\) (positivity under
+  Assumption A is unaffected).
+- Lemma 2(3)–(4) had strict bounds \(S_+ < \|\hat z\|^2\) and
+  \(D > -\tfrac12\|\hat z\|^2\), which fail when \(\hat z = 0\).
+- The items of the proofs of Lemmas 4–6 did not match the items of the
+  statements.
+- The crossing point \(\psi^*_j\) and the triangle height in the proof of
+  Lemma 7 divide by \(V'(\psi_j) - V'(\psi_{j+1})\), which is 0 when \(V\) is
+  linear on the cell; that case is now treated separately.
+
+The full item-by-item map, including the items that are not formalized, is
+[`lean/AcceptReject/IndepNormalGamma/INDEX.md`](https://github.com/knygren/glmbayesCore/blob/main/lean/AcceptReject/IndepNormalGamma/INDEX.md).
+
 # Appendix A: Structure of the log-marginal
 
 This appendix collects the interpretation of the log-marginal that underlies
@@ -1672,45 +1739,60 @@ because \(S_+' \ge S_+'(\tau_v) \ge s\) on the interval.
 
 (2) and (4) are immediate from (3). \(\square\)
 
-**Proof of Lemma 4.** (1) Add the bound \(V \le \min\{T_j, T_{j+1}\}\), the
-identity for the rate term, and the bound on \(D\). Collecting the terms in
-\(e^{\psi}\) gives the rate \(c + s/2\). At \(\psi = u\) both bounds are
-equalities. That \(\psi^* \in [u, v]\) and that the minimum switches there:
+**Proof of Lemma 4.** (1) Both tangents lie above \(V\) because \(V\) is
+concave. That \(\psi^*_j \in [u, v]\) and that the minimum switches there:
 \(h = T_j - T_{j+1}\) is linear with slope \(V'(u) - V'(v) \ge 0\);
 \(h(u) = V(u) - T_{j+1}(u) \le 0\) and \(h(v) = T_j(v) - V(v) \ge 0\) because
 both tangents lie above \(V\). So \(h\) has its zero \(\psi^*_j\) in \([u, v]\),
-with \(T_j \le T_{j+1}\) to its left and \(T_{j+1} \le T_j\) to its right.
+with \(T_j \le T_{j+1}\) to its left and \(T_{j+1} \le T_j\) to its right. (If
+the slope is 0, then \(h \equiv 0\) and the tangents coincide.)
 
-(2) \(V\) is concave, so \(V'(u) \ge V'(v)\), and by Lemma 2(1)
-\(V'(v) > a_0 + (n_w - r)/2\), which is positive by Assumption A.
+(2) This is the bound derived before the lemma from Lemma 2(3). It is an
+equality at \(\psi = u\).
 
-(3) \(s = s_j = S_+'(e^{v}) = \sum_{\lambda_j > 0} t_j^2/\bigl(\lambda_j(1 + e^{v}\lambda_j)^2\bigr) \ge 0\)
+(3) \(V\) is concave, so \(V'(u) \ge V'(v)\), and by Lemma 2(1)
+\(V'(v) \ge a_0 + (n_w - r)/2\), which is positive by Assumption A. For the
+rate, \(s = s_j = S_+'(e^{v}) = \sum_{\lambda_j > 0} t_j^2/\bigl(\lambda_j(1 + e^{v}\lambda_j)^2\bigr) \ge 0\)
 term by term (Lemma 1(4)), \(R_0 \ge 0\) is a residual sum of squares, and
-\(b_0 > 0\) by assumption. \(\square\)
+\(b_0 > 0\) by assumption.
 
-**Proof of Lemma 5.** (1) Add the bound \(V \le T_1\), the identity for the
-rate term, and the chord bound \(D(\psi) \le -\tfrac{s_L}{2}e^{\psi}\). Both
-bounds are equalities at \(\psi_1\).
+Finally, add the bounds of (1) and (2) and the identity for the rate term.
+Collecting the terms in \(e^{\psi}\) gives the rate \(c + s/2\). At
+\(\psi = u\) both bounds are equalities, so \(\ell \le U\) on the cell, with
+equality at \(u\). \(\square\)
 
-(2) Lemma 2(1) and Assumption A.
+**Proof of Lemma 5.** (1) \(T_1\) lies above \(V\) because \(V\) is concave,
+with equality at \(\psi_1\).
 
-(3) \(s_L = S_+(\tau_1)/\tau_1 \ge 0\) because \(S_+\) is a sum of
+(2) This is the chord bound derived before the lemma: \(S_+(0) = 0\) and
+\(S_+(\tau)/\tau\) is non-increasing (Lemma 2(3)). It is an equality at
+\(\psi_1\).
+
+(3) \(\kappa = V'(\psi_1) \ge a_0 + (n_w - r)/2 > 0\) by Lemma 2(1) and
+Assumption A; \(s_L = S_+(\tau_1)/\tau_1 \ge 0\) because \(S_+\) is a sum of
 non-negative terms (Lemma 1(3)); and \(c \ge b_0 > 0\) as in Lemma 4.
-\(\square\)
 
-**Proof of Lemma 6.** (1) Add the bound \(V \le T_K\), the identity for the
-rate term, and the constant bound \(D(\psi) \le D(\psi_K)\), which holds
-because \(D\) is non-increasing (Lemma 2(4)). Both bounds are equalities at
-\(\psi_K\).
+Adding the bounds of (1) and (2) and the identity for the rate term gives
+\(\ell \le U\) on the left tail, with equality at \(\psi_1\). \(\square\)
 
-(2) Lemma 2(1) and Assumption A.
+**Proof of Lemma 6.** (1) \(T_K\) lies above \(V\) because \(V\) is concave,
+with equality at \(\psi_K\).
 
-(3) \(R_0 \ge 0\) and \(b_0 > 0\). \(\square\)
+(2) \(D\) is non-increasing (Lemma 2(4)), so \(D(\psi) \le D(\psi_K)\) for
+\(\psi \ge \psi_K\).
+
+(3) \(\kappa = V'(\psi_K) \ge a_0 + (n_w - r)/2 > 0\) by Lemma 2(1) and
+Assumption A; \(\rho = c = b_0 + R_0/2 \ge b_0 > 0\) because \(R_0 \ge 0\).
+
+Adding the bounds of (1) and (2) and the identity for the rate term gives
+\(\ell \le U\) on the right tail, with equality at \(\psi_K\). \(\square\)
 
 **Proof of Lemma 7.** The envelope exceeds \(\ell\) by the sum of the two gaps.
 For the shape term, a concave function lies above its chord, so
 \(\min\{T_j, T_{j+1}\} - V\) is at most the height of the triangle formed by
-the two tangents and the chord. With chord slope \(m\), that height is
+the two tangents and the chord. If \(V'(u) = V'(v)\), \(V\) is linear on the
+cell, both tangents equal \(V\) there and this gap is 0. Otherwise, with chord
+slope \(m\), that height is
 \((V'(u) - m)(m - V'(v))(v - u)/\bigl(V'(u) - V'(v)\bigr)\), which is at most
 \((V'(u) - V'(v))(v - u)/4\) by the arithmetic–geometric mean inequality. For
 the conflict term, the gap
