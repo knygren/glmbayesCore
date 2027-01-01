@@ -5,12 +5,13 @@ and **which Lean file** will hold each one. The statements, assumptions and
 references are in `ASSUMPTIONS.md`; IDs such as T-L2 and F7 refer to that
 document.
 
-Status (31 Dec 2026): **M1 and M2 done.** Built against Mathlib `a202af4c` with no `sorry` (every result depends only on `propext`, `Classical.choice` and `Quot.sound`):
+Status (31 Dec 2026): **M1–M4 done.** Layers 1–3 are proved, built against Mathlib `a202af4c` with no `sorry`; every result depends only on `propext`, `Classical.choice` and `Quot.sound`, with F7 the only cited assumption (as the hypothesis `ChiNormLaw` / `ChiNormLawAll`).
 
-- Layer 1: Remarks 2, 4, 5, 17 and 18 (`ErfN.lean`, `Envelope.lean`).
-- Layer 2: Remark 12 and the two forms of T (`BlockInverse.lean`); the Schur complement of a positive-definite P, the spectrum of A in [0, 1) and Remark 8 (`RateMatrix.lean`); Claim 3 and Remark 11 (`VarianceAlgebra.lean`); Claim 2's contraction (`Contraction.lean`). All stated for any whitening R of P₁₁ (Rᴴ P₁₁ R = I) instead of P₁₁^{-1/2}.
+- Layer 1: Remarks 2, 4, 5, 17 and 18 (`Remark2.lean`, `Envelope.lean`).
+- Layer 2: Remark 12 and the two forms of T (`BlockInverse.lean`); the spectrum of A in [0, 1) and Remark 8 (`RateMatrix.lean`); Claim 3 and Remark 11 (`VarianceAlgebra.lean`); Claim 2's contraction (`Contraction.lean`). All stated for any whitening R of P₁₁ (Rᴴ P₁₁ R = I) instead of P₁₁^{-1/2}.
+- Layer 3: Remark 3 (`Remark3.lean`, from F7); Lemma 1 with no cited assumption, also with Core 27's δ (`Lemma1.lean`, M3); Lemma 2, including `lemma2_eigen` (F8, from Mathlib's spectral theorem) and `lemma2_core` in Core 27's terms (`Lemma2.lean`); Theorem 2 and `theorem2_core` (`Theorem2.lean`, M4).
 
-- Layer 3 so far: `TV.lean` (F1–F4, data processing) built cleanly. `Gaussian.lean` (F5, F9) `Chi.lean` (Remark 3, from F7 as the hypothesis `ChiNormLaw`) and `Lemma1.lean` (Lemma 1, M3, with no cited assumption; also with Core 27's δ via `lemma1_mahalanobis`) and `Diagonal.lean` (Lemma 2 steps 2.1, 2.3, 2.4) built cleanly (M3 done). `Lemma2.lean` (steps 2.2, 2.5–2.7, `lemma2_diag`, `lemma2`) built cleanly. `Theorem2.lean` built cleanly (M4 done). `Lemma2Eigen.lean` (`lemma2_eigen`, F8 from Mathlib's spectral theorem; `lemma2_core`, `theorem2_core` in Core 27's terms) is written and not yet built.
+On 31 Dec 2026 the general results were moved to the `StatFoundations` library (`../LIBRARY_SPLIT.md`). Core 27's files keep the numbered results, thin wrappers under Core 27's names, and Core 27's own objects. File names below are the current ones.
 
 Representation (`MATHLIB_INVENTORY.md` §3, agreed): N(μ, Σ) is `multivariateGaussian`; TV is `tvDist / 2`; F6 and F7 stay cited.
 
@@ -23,28 +24,47 @@ Next: Layer 4 (M5). Layer 4 is planned.
 ```
 lean/                              Lake project (excluded from the R build: ^lean$ in .Rbuildignore)
   lean-toolchain                   pinned Lean version
-  lakefile.toml                    one lean_lib per vignette folder; pinned Mathlib
-  README.md                        index of the vignette folders
+  lakefile.toml                    libraries StatFoundations and Core27; Statlib, then Mathlib
+  README.md                        index of the libraries and vignette folders
+  LIBRARY_SPLIT.md                 what is general and what is Core 27, and why
+  STATLIB_INVENTORY.md             what Statlib offers us
+  patches/                         the local Statlib patch
+  StatFoundations.lean             library root
+  StatFoundations/
+    Misc.lean                      card_block, runMax
+    SpecialFunctions/ErfN.lean     Definition 1 (erfN), its Γ form, the Lipschitz bounds
+    LinearAlgebra/Schur.lean       block inverses and Schur complements
+    LinearAlgebra/Spectral.lean    eigenvector and conjugation facts
+    LinearAlgebra/SimultaneousDiag.lean   spectral theorem (F8); sorted simultaneous diagonalization
+    Probability/TotalVariation/Basic.lean         Definition 2 (tv); F1–F4; Scheffé (F2); telescoping
+    Probability/TotalVariation/StatlibBridge.lean Statlib results for tv (built separately)
+    Probability/Gaussian/Basic.lean       F5 affine images and whitening; Φ and F9
+    Probability/Gaussian/Convolution.lean sums of independent normals; the rank-one normal
+    Probability/Gaussian/Diagonal.lean    diagonal normals as products; product densities
+    Probability/Gaussian/ChiLaw.lean      F7 (cited) and ball probabilities
+    Probability/Gaussian/OneDim.lean      TV between 1-D normals; 2Φ(a) − 1 = erf₁(a/√2)
+    Probability/Gaussian/TVSameCovariance.lean  TV between normals with a common covariance
+    Probability/Gaussian/TVSpherical.lean TV between centred spherical normals (sphericalTV)
+  Core27.lean                      Core 27 root; #print axioms checks
   Core27/
     ASSUMPTIONS.md                 statements, assumptions, references
     PLAN.md                        this file
-    Defs.lean                      Definitions 1, 2, 4–7; the normal law; notation
-    Assumptions.lean               F2, F5, F6, F7, F8 as named Props, with references
-    ErfN.lean                      erfₙ basics; Remark 2; the Γ form of cₘ
-    Envelope.lean                  Remark 5; Remark 17's inequality; Remarks 4 and 18 at index 1
-    BlockInverse.lean              Remark 12; the Schur complement
+    MATHLIB_INVENTORY.md           the Stage 2 inventory (historical file names)
+    Defs.lean                      dTerm (Lemma 2's dᵢ), GeomErgodic (Definition 7)
+    Assumptions.lean               placeholder for sampler-specific cited assumptions
+    Remark2.lean                   Remark 2 (wrappers)
+    Envelope.lean                  Remarks 4, 5, 17, 18
+    BlockInverse.lean              Remark 12 (wrappers); the two forms of T
     RateMatrix.lean                spectrum of A (T-SP); Remark 8
     VarianceAlgebra.lean           Claim 3 as a matrix identity; Remark 11
-    TV.lean                        F1–F4 and data processing (proved)
-    Gaussian.lean                  F5 affine images and whitening, F9 symmetry (proved)
-    Chi.lean                       Remark 3 (from F7)
-    Lemma1.lean                    Lemma 1
-    Lemma2.lean                    Lemma 2
-    Theorem2.lean                  Theorem 2
-    GibbsKernel.lean               Remarks 13, 14 and 7; Claims 2 and 4
-    Theorem3.lean                  Theorem 3
-    Corollary1.lean                Corollary 1; geometric ergodicity (Definition 7)
-    Core27.lean                    imports everything; #print axioms checks
+    Contraction.lean               Claim 2's contraction
+    Remark3.lean                   Remark 3 (wrapper, F7)
+    Lemma1.lean                    Lemma 1, erf₁ form and Core 27's δ
+    Lemma2.lean                    Lemma 2: the chain, lemma2, lemma2_eigen, lemma2_core
+    Theorem2.lean                  Theorem 2, theorem2_core
+    GibbsKernel.lean               (Layer 4) Remarks 13, 14 and 7; Claims 2 and 4
+    Theorem3.lean                  (Layer 4) Theorem 3
+    Corollary1.lean                (Layer 4) Corollary 1; geometric ergodicity
   Core28-S02/                      its own ASSUMPTIONS.md, PLAN.md and Lean files
 ```
 
@@ -78,7 +98,7 @@ decision in §3.
 
 ### Layer 1: error functions and envelopes (calculus only)
 
-`ErfN.lean`, `Envelope.lean`
+`Remark2.lean` (from `StatFoundations/SpecialFunctions/ErfN.lean`), `Envelope.lean`
 
 | Order | ID | Result | Depends on | Size |
 |---|---|---|---|---|
@@ -118,8 +138,9 @@ sequence.
 
 ### Layer 3: total variation between normal laws
 
-`TV.lean`, `Gaussian.lean`, `Chi.lean`, `Lemma1.lean`, `Lemma2.lean`,
-`Theorem2.lean`
+`Remark3.lean`, `Lemma1.lean`, `Lemma2.lean`, `Theorem2.lean`, with the
+general parts in `StatFoundations/Probability/` (originally `TV.lean`,
+`Gaussian.lean`, `Chi.lean`, `Diagonal.lean`)
 
 | Order | ID | Result | Depends on | Size |
 |---|---|---|---|---|
@@ -221,10 +242,15 @@ products of 1-D normals and so do have densities.
 | 2.6 | **The probabilities:** Π_j N(0, σ²){Σ x_j² ≤ t} = erf_m(√t/(σ√2)) | `map_pi_eq_stdGaussian`, scaling, F7 (`ChiNormLaw`), `chi_integral` | S–M |
 | 2.7 | **Algebra:** the two erf terms equal Core 27's dᵢ, and dᵢ = 0 when rᵢ = 1 | `dTerm` in `Defs.lean`, log algebra | S |
 
-**Files.** `Diagonal.lean` (2.1, 2.3, 2.4), `Lemma2.lean` (2.2, 2.5–2.7,
-`lemma2_diag`, `lemma2`), `Theorem2.lean` (Theorem 2 from the triangle
-inequality, Lemma 1 and Lemma 2). `lemma2_eigen` later, possibly in its own
-file.
+**Files (as built, after the split).** 2.1, 2.3, 2.4 in
+`StatFoundations/Probability/Gaussian/Diagonal.lean`; 2.2 in
+`TotalVariation/Basic.lean`; 2.5–2.7 in `Gaussian/TVSpherical.lean`;
+`lemma2_diag`, `lemma2`, `lemma2_eigen` and `lemma2_core` in
+`Core27/Lemma2.lean`, with the simultaneous diagonalization in
+`StatFoundations/LinearAlgebra/SimultaneousDiag.lean`. Theorem 2 in
+`Core27/Theorem2.lean`. This section is otherwise kept as the design that
+was agreed; step 2.5 ended up comparing product densities, not Core 27's
+full density.
 
 **Assumptions.** Only F7 stays cited (in 2.6, as `ChiNormLaw` for each
 block dimension m). Everything else uses results already proved or in
@@ -236,7 +262,9 @@ for "j ≥ i" on `Fin n`) are the parts most likely to grow. A fallback for
 N(0, Aᵢ⁻¹) as N(0, common part) ∗ N(0, block part). That gives the upper
 bound directly, and an upper bound is all Lemma 2 needs.
 
-## 3. Decisions to make before Layer 3
+## 3. Decisions made before Layer 3
+
+Decided (`MATHLIB_INVENTORY.md` §3): N(μ, Σ) is Mathlib's `multivariateGaussian`; TV is real-valued, `tvDist / 2`; Lemma 2 is proved for the diagonal case and reduced to it. The original questions follow.
 
 1. **How to represent N(μ, Σ).** One option is the image of the standard
    normal under x ↦ μ + Σ^{1/2}x. The other is a density with respect to

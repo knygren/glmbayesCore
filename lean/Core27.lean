@@ -20,10 +20,14 @@ depends on anything beyond Lean's standard axioms (`propext`,
 `Classical.choice`, `Quot.sound`). In particular, they would list
 `sorryAx` if a proof were incomplete.
 
-Assumptions from `Core27/ASSUMPTIONS.md` (F2, F5, …) enter as explicit
-hypotheses of the theorems that need them, never as axioms. None is used
-yet: Layers 1 and 2 `TV.lean` and `Gaussian.lean` are self-contained.
-From Remark 3 on, F7 enters as the hypothesis `ChiNormLaw`.
+Cited assumptions from `Core27/ASSUMPTIONS.md` enter as explicit
+hypotheses of the theorems that need them, never as axioms. Through
+Layer 3 only F7 is cited, as the hypothesis `ChiNormLaw` (Remark 3) or
+`ChiNormLawAll` (Lemma 2, Theorem 2); F1–F5, F8 and F9 are proved.
+
+General results are in the `StatFoundations` library (imported first);
+their `#print axioms` lines carry the `StatFoundations.` prefix and are
+grouped by the round of `LIBRARY_SPLIT.md` that moved them.
 -/
 
 #print axioms Core27.remark2

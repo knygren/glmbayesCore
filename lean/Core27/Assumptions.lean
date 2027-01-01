@@ -3,10 +3,15 @@ import Core27.Defs
 /-!
 # Core 27: assumptions
 
-The assumptions F2, F5, F6, F7 and F8 of `ASSUMPTIONS.md` §3 become named
-`Prop`s here, each with its reference in the docstring. They are added with
-Layer 3, together with the representation of the normal law (`PLAN.md` §3),
-because their statements need it.
+Originally planned as the home of the cited assumptions as named `Prop`s.
+In the event, each cited assumption is defined next to the results that
+use it, and most were proved instead (`ASSUMPTIONS.md` §3):
 
-Layer 1 (`ErfN.lean`, `Envelope.lean`) uses none of them.
+* F1–F5, F8, F9: proved (in `StatFoundations`, or from Mathlib).
+* F7: cited, as `StatFoundations.ChiNormLaw` and `ChiNormLawAll`
+  (`StatFoundations/Probability/Gaussian/ChiLaw.lean`).
+* F6: cited; to be added with Layer 4 (the Gibbs kernel).
+
+Kept so that Layer 4's cited assumptions have a Core 27 home if they are
+specific to the sampler.
 -/

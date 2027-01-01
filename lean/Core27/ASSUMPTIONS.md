@@ -2,8 +2,28 @@
 
 ## Stage 1a: target results and assumptions
 
-Status: **draft for review** (31 Dec 2026), checked against
-`vignettes/Core-27.Rmd`. No Lean yet.
+Status (31 Dec 2026): checked against `vignettes/Core-27.Rmd`. Layers 1–3
+of `PLAN.md` are proved in Lean (Remarks 2–5, 8, 11, 12, 17, 18; Claims 2
+and 3 as matrix identities; Lemmas 1 and 2; Theorem 2), with only F7 cited.
+Layer 4 (the Gibbs sampler: Remarks 7, 13, 14; Claims 2–4 for the chain;
+Theorem 3; Corollary 1) is still to do. File names below are the current
+ones; general results are in the `StatFoundations` library
+(`LIBRARY_SPLIT.md`), and `SF/` abbreviates
+`StatFoundations/Probability/`.
+
+**Lean status of the assumptions (§3):**
+
+| | Status | Where |
+|---|---|---|
+| F1 TV is a metric | proved | `SF/TotalVariation/Basic.lean` |
+| F2 Scheffé (set form) | proved | `SF/TotalVariation/Basic.lean` |
+| F3 invariance under bijections | proved | `SF/TotalVariation/Basic.lean` |
+| F4 common independent factor | proved | `SF/TotalVariation/Basic.lean` |
+| F5 Gaussian transformations | proved, or in Mathlib | `SF/Gaussian/Basic.lean`, `SF/Gaussian/Convolution.lean` |
+| F6 Gaussian conditionals and kernels | **cited**, not yet used | Layer 4 |
+| F7 χ law of ‖Z‖ | **cited**, hypothesis `ChiNormLaw` / `ChiNormLawAll` | `SF/Gaussian/ChiLaw.lean` |
+| F8 spectral theorem | proved, from Mathlib | `StatFoundations/LinearAlgebra/SimultaneousDiag.lean` |
+| F9 Φ(−t) = 1 − Φ(t) | proved | `SF/Gaussian/Basic.lean` |
 
 ### Scope
 
@@ -119,7 +139,8 @@ Proof, as in Core 27:
    equals the right-hand side.
 
 - Uses: F2, F5 (a linear functional of a normal is normal), F9, T-R3.
-- **Lean (`Lemma1.lean`):** proved with no cited assumption, by a different
+- **Lean (`Core27/Lemma1.lean`, from `SF/Gaussian/TVSameCovariance.lean`
+  and `SF/Gaussian/OneDim.lean`):** proved with no cited assumption, by a different
   route, since Mathlib has no density for a general N(μ, Σ). Whitening;
   a lower bound from projecting on the direction of μ₂ − μ₁; an upper bound
   from N(m, I) = N(m₁, I − bbᵀ) ∗ N(cb, bbᵀ) with a common convolution factor
@@ -168,6 +189,12 @@ Proof, as in Core 27:
   of a normal), F8, T-R3.
 - Used by: the variance term of `.two_block_tv_bound_one()`. It sorts the
   eigenvalues in ascending order, as Lemma 2 requires.
+- **Lean (`Core27/Lemma2.lean`):** proved with F7 cited (`ChiNormLawAll`).
+  Core 27's full-density Scheffé step is replaced by the diagonal chain:
+  each step is the exact TV between two spherical normals
+  (`SF/Gaussian/TVSpherical.lean`, `tv_pi_gaussianReal`), which is `dTerm`.
+  `lemma2_core` states it with k the sorted eigenvalues of Σ₁⁻¹Σ₂ (similar
+  to Σ₂^{1/2}Σ₁⁻¹Σ₂^{1/2}), from `exists_sorted_simultaneous_diag` (F8).
 
 **T-R5. Remark 5 (envelope for dᵢ).** For rᵢ > 1,
 
@@ -311,7 +338,7 @@ chapter level; exact theorem numbers are still to be pinpointed.
 particular, it satisfies the triangle inequality.
 - Reference: Levin, Peres & Wilmer (2017), *Markov Chains and Mixing
   Times*, 2nd ed., Ch. 4.
-- **Proved** in `TV.lean` (`tv_nonneg`, `tv_le_one`, `tv_self`, `tv_comm`,
+- **Proved** in `SF/TotalVariation/Basic.lean` (`tv_nonneg`, `tv_le_one`, `tv_self`, `tv_comm`,
   `tv_triangle`), via `tv_eq_half_tvDist` (Definition 2 = Mathlib's
   `tvDist / 2`).
 
@@ -323,7 +350,7 @@ measure λ, then
 and likewise with ≥ in place of >.
 - References: Scheffé (1947), *Ann. Math. Statist.* 18, 434–438; Tsybakov
   (2009), *Introduction to Nonparametric Estimation*, §2.4.
-- **Proved** in `TV.lean`, set form (`scheffe`, `scheffe'`), with no
+- **Proved** in `SF/TotalVariation/Basic.lean`, set form (`scheffe`, `scheffe'`), with no
   σ-finiteness needed. The ½ ∫ |f − g| form is not proved; Core 27's proofs
   use only the set form.
 
@@ -331,13 +358,13 @@ and likewise with ≥ in place of >.
 measurable inverse, then ‖h#P, h#Q‖_TV = ‖P, Q‖_TV.
 - Reference: Polyanskiy & Wu (2025), *Information Theory: From Coding to
   Learning*, the chapter on f-divergences (data processing).
-- **Proved** in `TV.lean` (`tv_map_equiv`), from data processing
+- **Proved** in `SF/TotalVariation/Basic.lean` (`tv_map_equiv`), from data processing
   (`tv_map_le`).
 
 **F4. A common independent factor.** TV(P ⊗ R, Q ⊗ R) = TV(P, Q).
 - Needed for Lemma 1, after whitening and rotation: the two laws differ only
   in the first coordinate.
-- **Proved** in `TV.lean` (`tv_prod_right`, `tv_prod_left`).
+- **Proved** in `SF/TotalVariation/Basic.lean` (`tv_prod_right`, `tv_prod_left`).
 
 **F5. Gaussian transformations.**
 - Affine maps: x ↦ c + Mx maps N(μ, Σ) to N(c + Mμ, MΣMᵀ).
@@ -346,8 +373,11 @@ measurable inverse, then ‖h#P, h#Q‖_TV = ‖P, Q‖_TV.
 - References: Anderson (2003), *An Introduction to Multivariate Statistical
   Analysis*, 3rd ed., Ch. 2; Muirhead (1982), *Aspects of Multivariate
   Statistical Theory*, Ch. 1.
-- Affine maps and whitening **proved** in `Gaussian.lean`
+- Affine maps and whitening **proved** in `SF/Gaussian/Basic.lean`
   (`multivariateGaussian_map_affine`, `multivariateGaussian_whiten`).
+  Sums of independent normals **proved** in `SF/Gaussian/Convolution.lean`
+  (`multivariateGaussian_conv`), and diagonal normals as products in
+  `SF/Gaussian/Diagonal.lean`.
   Marginals and the product structure are in Mathlib
   (`measurePreserving_eval_multivariateGaussian`,
   `stdGaussian_eq_map_pi_orthonormalBasis`).
@@ -357,6 +387,7 @@ measurable inverse, then ‖h#P, h#Q‖_TV = ‖P, Q‖_TV.
   and covariance formulas.
 - If X ~ N(m, S) and Y | X ~ N(c + BX, R), then Y ~ N(c + Bm, BSBᵀ + R).
 - References: Anderson (2003), Ch. 2; Muirhead (1982), Ch. 1.
+- **Cited; not yet in Lean.** Needed only in Layer 4 (Remarks 7, 13, 14).
 
 **F7. The χ² law of ‖Z‖².** If Z ~ N(0, I_m), then ‖Z‖² ~ χ²_m, with
 density t^{m/2−1} e^{−t/2} / (2^{m/2} Γ(m/2)) for t > 0.
@@ -365,24 +396,30 @@ density t^{m/2−1} e^{−t/2} / (2^{m/2} Γ(m/2)) for t > 0.
 - An alternative is integration of radial functions, possibly available in
   Mathlib as `integral_fun_norm_addHaar`, which would let us prove F7
   rather than assume it.
-- **Cited, in Lean as the hypothesis `ChiNormLaw ι`** (`Chi.lean`), in the
+- **Cited, in Lean as the hypothesis `ChiNormLaw ι`** (`SF/Gaussian/ChiLaw.lean`;
+  `ChiNormLawAll` for every dimension at once), in the
   equivalent χ form for the norm: P(‖Z‖ ≤ α) = ∫₀^α 2^{1−m/2} r^{m−1}
   e^{−r²/2} / Γ(m/2) dr. This is the density above after t = r² (same
   reference, the χ distribution). The norm form makes the substitution into
-  Definition 1 linear. Remark 3 is proved from it (`remark3`).
+  Definition 1 linear. Remark 3 is proved from it (`remark3`, wrapping
+  `multivariateGaussian_ball`).
 
 **F8. Spectral theorem.** Real symmetric matrices are orthogonally
 diagonalizable. For S, S′ ≻ 0, the matrix Σ₂^{1/2}Σ₁⁻¹Σ₂^{1/2} is
 symmetric positive definite with real eigenvalues.
 - Reference: Horn & Johnson (2013), *Matrix Analysis*, 2nd ed., Ch. 4 and
   §7.6.
+- **Proved**, from Mathlib's spectral theorem
+  (`Matrix.IsHermitian.eigenvectorUnitary`), in
+  `StatFoundations/LinearAlgebra/SimultaneousDiag.lean` (`herm_diag`,
+  `exists_simultaneous_diag`, `exists_sorted_simultaneous_diag`).
 
 **F9. The 1-D normal CDF.** Φ is continuous and strictly increasing, and
 Φ(−t) = 1 − Φ(t).
 - Reference: Billingsley (1995), *Probability and Measure*, 3rd ed.
 - Provable from Mathlib's `gaussianReal`.
-- Symmetry **proved** in `Gaussian.lean` (`Phi_neg`). Continuity and strict
-  monotonicity are added if Lemma 1 needs them.
+- Symmetry **proved** in `SF/Gaussian/Basic.lean` (`Phi_neg`). Continuity
+  and strict monotonicity turned out not to be needed.
 
 **Elementary facts, proved rather than assumed:**
 
@@ -392,7 +429,7 @@ symmetric positive definite with real eigenvalues.
 
 F4 is used for Lemma 1, not Lemma 2: Core 27's proof of Lemma 2 applies
 Scheffé to the full density, without a product step. Core 28-S02 can use
-F4 and `tv_map_le` (its G1) from `TV.lean`.
+F4 and `tv_map_le` (its G1) from `SF/TotalVariation/Basic.lean`.
 
 ---
 
@@ -467,14 +504,16 @@ There the index of the error function and the n in the formula agree.
 
 ## 6. Open items
 
-1. **Pinpoint references.** Exact theorem numbers for F2, F3, F5, F6, F7
-   and F8.
+1. **Pinpoint references.** Exact theorem numbers for F6 and F7, the two
+   assumptions still cited. (F2, F3, F5 and F8 are now proved, so their
+   references are background only.)
 2. **Core 27's list of corrections.** Add a note that every mean-term
    constant is Remark 2 at index 1, and fix the typos in Remark 16 and
    Definition 7 (§4).
-3. **The Lean definition of erfₙ.** Use Definition 1 (Brown's integral).
-   Then T-R2 is pure calculus on that integral, and T-R3 becomes a
-   theorem.
-4. **Mathlib inventory (Stage 2).** In particular: F7 against
-   `integral_fun_norm_addHaar`; F5 and F6 against Mathlib's multivariate
-   Gaussian support; F2 and F3 against existing work on total variation.
+3. ~~The Lean definition of erfₙ.~~ Done: `erfN` is Definition 1 (Brown's
+   integral), T-R2 is proved by calculus on it, and T-R3 is a theorem
+   from F7.
+4. **Mathlib inventory (Stage 2).** Done for Layer 3
+   (`MATHLIB_INVENTORY.md`). Still open: F7 against
+   `integral_fun_norm_addHaar` (which could turn F7 into a theorem), and F6
+   against Mathlib's and Statlib's kernel results, for Layer 4.

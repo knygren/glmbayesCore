@@ -1,30 +1,28 @@
 # Proposal: separating general results from Core 27
 
 Assessment of `lean/Core27/` as of 31 Dec 2026 (16 files, about 2,600 lines).
-**Status.** Phase 1 done (31 Dec 2026): the four files that were general in
-their entirety moved whole:
 
-| From | To |
-|---|---|
-| `Core27/TV.lean` (+ `tv` from `Defs.lean`) | `StatFoundations/Probability/TotalVariation/Basic.lean` |
-| `Core27/StatlibBridge.lean` | `StatFoundations/Probability/TotalVariation/StatlibBridge.lean` |
-| `Core27/Gaussian.lean` | `StatFoundations/Probability/Gaussian/Basic.lean` |
-| `Core27/Diagonal.lean` | `StatFoundations/Probability/Gaussian/Diagonal.lean` |
+**Status: complete (31 Dec 2026).** Both phases are done and build cleanly,
+with only Lean's standard axioms.
 
-Phase 2a (linear algebra) and 2b (special functions, χ law) done
-31 Dec 2026; `Core27/ErfN.lean` and `Core27/Chi.lean` became the wrapper
-files `Core27/Remark2.lean` and `Core27/Remark3.lean`. Phase 2c (Gaussian
-TV) written 31 Dec 2026: new library files `Gaussian/OneDim.lean`,
-`Convolution.lean`, `TVSameCovariance.lean`, `TVSpherical.lean` and
-`Misc.lean`; `Core27/Lemma1.lean` and `Core27/Lemma2.lean` keep the erf
-forms, the wrappers and the chain. Phase 2d written 31 Dec 2026: new
-`LinearAlgebra/SimultaneousDiag.lean` (with the diagonal helpers and
-`herm_diag`, kept there rather than in `Spectral.lean` because they use
-`√`), `runMax` into `Misc.lean`; `Core27/Lemma2Eigen.lean` merged away
-(`lemma2_eigen`, `lemma2_core` into `Lemma2.lean`; `theorem2_core` into
-`Theorem2.lean`). Phase 2 splits the
-mixed files. This file flags what is *not* specific to Core
-27 and proposes where it would go.
+- **Phase 1** moved the four files that were general in their entirety:
+  `TV.lean` (with `tv` from `Defs.lean`), `StatlibBridge.lean`,
+  `Gaussian.lean` and `Diagonal.lean`.
+- **Phase 2** split the mixed files, in four rounds (§4): 2a linear
+  algebra; 2b special functions and the χ law (`ErfN.lean` and `Chi.lean`
+  became `Remark2.lean` and `Remark3.lean`); 2c Gaussian TV; 2d simultaneous
+  diagonalization, after which `Lemma2Eigen.lean` was merged into
+  `Lemma2.lean` and `Theorem2.lean`.
+- Two departures from §4: the diagonal helpers and `herm_diag` went to
+  `SimultaneousDiag.lean`, not `Spectral.lean`; and Core 27 keeps `dTerm`,
+  with `dTerm_eq_sphericalTV` (by `rfl`) linking it to the library's
+  `sphericalTV`.
+
+**Result.** `StatFoundations` has 14 files (listed in `README.md`). Core 27
+has 12 files, about 990 lines: its numbered results, one-line wrappers
+under Core 27's names, and its own objects (`dTerm`, `GeomErgodic`, the
+rate matrix, `covSeq`, the Lemma 2 chain). §1–§4 below are the proposal as
+made, kept for the record; file names there are the old ones.
 
 **Test used.** A result is **Core 27** if its statement is one of Core 27's
 numbered results (Remark, Claim, Lemma, Theorem, Corollary), uses Core 27's

@@ -1,5 +1,7 @@
 # Statlib: preliminary inventory
 
+> **Note (31 Dec 2026).** Written before the library split. File names such as `Core27/TV.lean`, `Gaussian.lean`, `Lemma1.lean`, `Diagonal.lean`, `ErfN.lean` and `Chi.lean` are the old names; the general results are now in `StatFoundations/` (see `LIBRARY_SPLIT.md`).
+
 Checked 31 Dec 2026 against `stat-lib/statlib` at commit `4a1ab5a`
 (31 Dec 2026). Preliminary: built from module docstrings and theorem
 signatures, not from compiling anything against our files.

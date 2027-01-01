@@ -1,11 +1,18 @@
 # Lean proofs for glmbayesCore vignettes
 
-One folder per vignette, each with its own `ASSUMPTIONS.md` (statements,
-assumptions and references) and `PLAN.md` (build order and files).
+Two kinds of library:
+
+- **`StatFoundations/`**: general results in probability, statistics and
+  linear algebra, independent of any paper, so that other work (ours or
+  other people's) can use them.
+- **One folder per vignette** (`Core27/`, later `Core28-S02/`): the
+  vignette's numbered results, each folder with its own `ASSUMPTIONS.md`
+  (statements, assumptions and references) and `PLAN.md` (build order and
+  files). A vignette folder imports `StatFoundations`, never the reverse.
 
 | Folder | Vignette | Status |
 |---|---|---|
-| `Core27/` | Core 27: TV bounds for Gaussian two-block Gibbs samplers (Nygren 2020) | M1–M2 done (Layers 1–2 proved); Layer 3 in progress |
+| `Core27/` | Core 27: TV bounds for Gaussian two-block Gibbs samplers (Nygren 2020) | M1–M4 done (Layers 1–3: Remarks 2–5, 8, 11, 12, 17, 18; Lemmas 1, 2; Theorem 2), with F7 the only cited assumption. Layer 4 (Theorem 3, Corollary 1) next |
 | `Core28-S02/` | Core 28-S02: the two-block route and `m_convergence` | planned |
 
 ## Building
@@ -28,5 +35,24 @@ This folder is excluded from the R package build (`^lean$` in
 
 ## Libraries
 
-- `StatFoundations/`: general results, independent of any paper (see `LIBRARY_SPLIT.md`). Phase 1 of the split (31 Dec 2026) moved `TV.lean`, `Gaussian.lean`, `Diagonal.lean` and `StatlibBridge.lean` here whole.
-- `Core27/`: Core 27's numbered results; imports `StatFoundations`.
+**`StatFoundations/`** (see `LIBRARY_SPLIT.md` for what belongs here):
+
+| File | Contents |
+|---|---|
+| `SpecialFunctions/ErfN.lean` | the generalized error function erfₙ, its Γ form, Lipschitz bounds |
+| `LinearAlgebra/Schur.lean` | block inverses, Schur complements |
+| `LinearAlgebra/Spectral.lean` | eigenvector and conjugation facts |
+| `LinearAlgebra/SimultaneousDiag.lean` | spectral theorem; sorted simultaneous diagonalization of two PD matrices |
+| `Probability/TotalVariation/Basic.lean` | TV distance, metric properties, data processing, Scheffé, telescoping |
+| `Probability/TotalVariation/StatlibBridge.lean` | Statlib's TV results for our `tv` (built separately) |
+| `Probability/Gaussian/Basic.lean` | affine images and whitening of normals; Φ |
+| `Probability/Gaussian/Convolution.lean` | sums of independent normals; the rank-one normal |
+| `Probability/Gaussian/Diagonal.lean` | diagonal normals as products, product densities |
+| `Probability/Gaussian/ChiLaw.lean` | the χ law (cited) and ball probabilities |
+| `Probability/Gaussian/OneDim.lean` | TV between 1-D normals; 2Φ(a) − 1 = erf₁(a/√2) |
+| `Probability/Gaussian/TVSameCovariance.lean` | TV between normals with a common covariance, 2Φ(δ/2) − 1 |
+| `Probability/Gaussian/TVSpherical.lean` | exact TV between centred spherical normals |
+| `Misc.lean` | small combinatorial lemmas |
+
+**`Core27/`**: Core 27's numbered results and objects, under Core 27's
+names; see `Core27/PLAN.md` §1 for the file list.

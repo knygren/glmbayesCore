@@ -1,5 +1,7 @@
 # Core 27: Mathlib inventory (Stage 2) and the Layer 3 representation
 
+> **Note (31 Dec 2026).** Written before the library split. File names such as `TV.lean`, `Gaussian.lean` and `Chi.lean` are the old Core 27 names; their contents are now in `StatFoundations/` (see `../LIBRARY_SPLIT.md`).
+
 Checked against Mathlib `a202af4c` (the pinned commit), 31 Dec 2026, by
 reading the source files named below.
 
