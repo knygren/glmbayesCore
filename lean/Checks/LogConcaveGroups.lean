@@ -80,3 +80,10 @@ here as an axiom.
 #print axioms TwoBlockGibbs.LogConcaveGroups.lemma_A2_i
 #print axioms TwoBlockGibbs.LogConcaveGroups.lemma_A2_iii_variance
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.lemma_A6_1_variance
+
+-- Round 4a: Lemma A.3; the rank-one contraction step of Theorem 3.1(1)
+#print axioms StatFoundations.densQuantile_le_add
+#print axioms TwoBlockGibbs.LogConcaveGroups.lemma_A3
+#print axioms TwoBlockGibbs.LogConcaveGroups.lemma_A3_deriv
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.rankOne_contraction
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.rankOne_step

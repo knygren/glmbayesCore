@@ -6,6 +6,7 @@ public import TwoBlockGibbs.LogConcaveGroups.Rate
 public import TwoBlockGibbs.LogConcaveGroups.StrongLogConcave
 public import TwoBlockGibbs.LogConcaveGroups.Projection
 public import TwoBlockGibbs.LogConcaveGroups.Moments
+public import TwoBlockGibbs.LogConcaveGroups.Contraction
 
 /-!
 # Two-block Gibbs samplers with log-concave group likelihoods (Core 29)
