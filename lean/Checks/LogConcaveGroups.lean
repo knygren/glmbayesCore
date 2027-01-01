@@ -87,3 +87,10 @@ here as an axiom.
 #print axioms TwoBlockGibbs.LogConcaveGroups.lemma_A3_deriv
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.rankOne_contraction
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.rankOne_step
+
+-- Round 4b: inversion sampling; the law of aᵢᵀβᵢ in the rank-one case
+#print axioms StatFoundations.map_densQuantile
+#print axioms StatFoundations.measurable_tiltQuantile
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.law_proj_rankOne
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.law_proj_quantile
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.quantile_increment

@@ -26,6 +26,7 @@ public import StatFoundations.Analysis.ConvexIBP
 public import StatFoundations.Analysis.SecondMoment
 public import StatFoundations.Analysis.ScoreIdentity
 public import StatFoundations.Analysis.TiltQuantile
+public import StatFoundations.Analysis.QuantileLaw
 
 /-!
 # StatFoundations
