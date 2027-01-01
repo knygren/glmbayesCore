@@ -1,5 +1,5 @@
-import Core27.TV
-import Core27.Gaussian
+import StatFoundations.Probability.TotalVariation.Basic
+import StatFoundations.Probability.Gaussian.Basic
 import Core27.ErfN
 
 /-!
@@ -22,7 +22,7 @@ Core 27 compares the two densities on a half-space. Mathlib has no density
 for a general `N(μ, Σ)`, so the proof here avoids it (`MATHLIB_INVENTORY.md`
 §3):
 
-1. **Whitening** (`Gaussian.lean`, data processing both ways): TV is the
+1. **Whitening** (StatFoundations `Gaussian/Basic.lean`, data processing both ways): TV is the
    same for `N(Wμᵢ, I)`.
 2. **Lower bound.** Project on the unit vector `b` along `m₂ − m₁`. The two
    laws become `N(a, 1)` and `N(a + δ, 1)` (Mathlib), and data processing
@@ -44,6 +44,8 @@ Every result is proved; nothing is assumed.
 
 open Real MeasureTheory ProbabilityTheory Set Matrix WithLp
 open scoped RealInnerProductSpace
+
+open StatFoundations
 
 namespace Core27
 

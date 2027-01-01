@@ -25,27 +25,11 @@ Any `λ` bounding all eigenvalues works. `λ* = max aᵢ` is the smallest such
 
 open Matrix Finset
 
+open StatFoundations
+
 namespace Core27
 
 variable {m : Type*} [Fintype m] [DecidableEq m]
-
-omit [DecidableEq m] in
-/-- For a symmetric `M` and an eigenvector `u` (`M u = μ u`),
-`(M y) · u = μ (y · u)`. -/
-lemma dot_mulVec_eigen {M : Matrix m m ℝ} (hM : Mᵀ = M) {u : m → ℝ} {μ : ℝ}
-    (hu : M *ᵥ u = μ • u) (y : m → ℝ) : (M *ᵥ y) ⬝ᵥ u = μ * (y ⬝ᵥ u) := by
-  rw [dotProduct_comm, Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose, hM, hu,
-    smul_dotProduct, smul_eq_mul, dotProduct_comm u y]
-
-/-- Parseval in an orthonormal eigenbasis of a symmetric `A`:
-`x · y = Σᵢ (x · uᵢ)(y · uᵢ)`. -/
-lemma dot_eq_sum_eigen {A : Matrix m m ℝ} (hA : A.IsHermitian) (x y : m → ℝ) :
-    x ⬝ᵥ y = ∑ i, (x ⬝ᵥ ⇑(hA.eigenvectorBasis i)) * (y ⬝ᵥ ⇑(hA.eigenvectorBasis i)) := by
-  have h := (hA.eigenvectorBasis).sum_inner_mul_inner (WithLp.toLp 2 x) (WithLp.toLp 2 y)
-  simp only [EuclideanSpace.inner_eq_star_dotProduct, star_trivial] at h
-  rw [dotProduct_comm x y, ← h]
-  refine Finset.sum_congr rfl (fun i _ => ?_)
-  rw [dotProduct_comm x]
 
 /-- **Claim 2, whitened**: for a symmetric `A` whose eigenvalues satisfy
 `0 ≤ aᵢ ≤ λ` and `aᵢ ≤ 1`,
@@ -83,23 +67,6 @@ theorem claim2_contraction {A : Matrix m m ℝ} (hA : A.IsHermitian) {lam : ℝ}
   have hc : 0 ≤ (1 - hA.eigenvalues i) * (w ⬝ᵥ ⇑(hA.eigenvectorBasis i)) ^ 2 :=
     mul_nonneg (by linarith) (sq_nonneg _)
   nlinarith [mul_le_mul_of_nonneg_right hp hc]
-
-omit [DecidableEq m] in
-/-- `(R x) · (S (R x)) = x · ((Rᵀ S R) x)`. -/
-lemma quad_conj (R S : Matrix m m ℝ) (y : m → ℝ) :
-    (R *ᵥ y) ⬝ᵥ (S *ᵥ (R *ᵥ y)) = y ⬝ᵥ ((Rᵀ * S * R) *ᵥ y) := by
-  rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, Matrix.dotProduct_mulVec y Rᵀ,
-    Matrix.vecMul_transpose]
-
-/-- `(R A R⁻¹)ˡ = R Aˡ R⁻¹`. -/
-lemma conj_pow (R A : Matrix m m ℝ) (hRu : IsUnit R.det) (l : ℕ) :
-    (R * A * R⁻¹) ^ l = R * A ^ l * R⁻¹ := by
-  induction l with
-  | zero => simp [Matrix.mul_nonsing_inv _ hRu]
-  | succ l ih =>
-    rw [pow_succ, ih, pow_succ]
-    simp only [Matrix.mul_assoc]
-    rw [← Matrix.mul_assoc R⁻¹ R, Matrix.nonsing_inv_mul _ hRu, Matrix.one_mul]
 
 /-- **Claim 2**, in Core 27's coordinates: with `T = P₁₁⁻¹ M` and
 `Σ₁₁⁻¹ = P₁₁ - M`,

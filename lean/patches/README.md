@@ -11,7 +11,7 @@ a little older than ours (`a202af4`). One file does not build on our Mathlib:
   `setLIntegral_eq_zero_iff hs (ν.measurable_rnDeriv _)`
   → `setLIntegral_eq_zero_iff (ν.measurable_rnDeriv _)`
 
-With this change, `lake build Core27.StatlibBridge` succeeds (Statlib's TV,
+With this change, `lake build StatFoundations.Probability.TotalVariation.StatlibBridge` succeeds (Statlib's TV,
 f-divergence and statistical-information files, and the three bridge
 theorems). Lake reports "Statlib: repository has local changes"; that is
 this patch.
@@ -25,5 +25,5 @@ Statlib `rev` in `lakefile.toml`, run `lake update Statlib`, and delete this
 patch if the build passes without it. Alternatives considered: a fork with
 the fix (declined for now), moving our Mathlib pin back, or dropping Statlib.
 
-Only the Statlib files imported by `Core27/StatlibBridge.lean` have been
+Only the Statlib files imported by `StatFoundations/Probability/TotalVariation/StatlibBridge.lean` have been
 checked. Importing other Statlib files may surface similar one-line breakages.

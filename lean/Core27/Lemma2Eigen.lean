@@ -31,6 +31,8 @@ theorem). `lemma2_core` and `theorem2_core` still use F7 through Lemma 2.
 
 open Real MeasureTheory ProbabilityTheory Matrix WithLp Polynomial
 
+open StatFoundations
+
 namespace Core27
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]

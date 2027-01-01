@@ -20,6 +20,8 @@ whitens `Σ₂` and has the left inverse `V` that Lemma 1 needs.
 
 open Real MeasureTheory ProbabilityTheory Matrix WithLp
 
+open StatFoundations
+
 namespace Core27
 
 /-- **Theorem 2.** Under F7, let `Σ₁, Σ₂ ⪰ 0`, and let `W`, `V` with

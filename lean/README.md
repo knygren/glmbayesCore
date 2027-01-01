@@ -24,4 +24,9 @@ This folder is excluded from the R package build (`^lean$` in
 ## Dependencies
 
 - Mathlib, pinned in `lakefile.toml`.
-- Statlib (pinned commit, with a one-line local patch; see `patches/README.md`). Used only by `Core27/StatlibBridge.lean`, which the main build does not import. Build it with `lake build Core27.StatlibBridge`. See `STATLIB_INVENTORY.md` for what Statlib offers.
+- Statlib (pinned commit, with a one-line local patch; see `patches/README.md`). Used only by `StatFoundations/Probability/TotalVariation/StatlibBridge.lean`, which the main build does not import. Build it with `lake build StatFoundations.Probability.TotalVariation.StatlibBridge`. See `STATLIB_INVENTORY.md` for what Statlib offers.
+
+## Libraries
+
+- `StatFoundations/`: general results, independent of any paper (see `LIBRARY_SPLIT.md`). Phase 1 of the split (31 Dec 2026) moved `TV.lean`, `Gaussian.lean`, `Diagonal.lean` and `StatlibBridge.lean` here whole.
+- `Core27/`: Core 27's numbered results; imports `StatFoundations`.

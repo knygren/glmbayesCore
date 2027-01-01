@@ -1,5 +1,5 @@
 import Core27.ErfN
-import Core27.Gaussian
+import StatFoundations.Probability.Gaussian.Basic
 
 /-!
 # Core 27, Layer 3: Remark 3 (from F7)
@@ -24,11 +24,13 @@ linear.
 Proved here, with no further assumptions:
 * `chi_pointwise`: the substitution identity for the integrands;
 * `chi_integral`: `∫₀^α χₙ(r) dr = erfₙ(α/√2)`;
-* `remark3`: Remark 3, from F7, whitening (`Gaussian.lean`) and
+* `remark3`: Remark 3, from F7, whitening (StatFoundations `Gaussian/Basic.lean`) and
   `chi_integral`.
 -/
 
 open Real MeasureTheory ProbabilityTheory Set Matrix
+
+open StatFoundations
 
 namespace Core27
 

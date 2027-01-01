@@ -1,5 +1,5 @@
 name = "glmbayesCoreLean"
-defaultTargets = ["Core27"]
+defaultTargets = ["StatFoundations", "Core27"]
 
 # Statlib (community library for mathematical statistics, https://github.com/stat-lib/statlib),
 # pinned to the commit inventoried in STATLIB_INVENTORY.md. Listed BEFORE mathlib so that Mathlib's
@@ -20,6 +20,10 @@ rev = "4a1ab5a3212488cbfaed59a4caf14cb8a53b02d0"
 name = "mathlib"
 scope = "leanprover-community"
 rev = "a202af4ca1f4488cb66257ae5a6de97d5758dd35"
+
+# General results, independent of any paper (see LIBRARY_SPLIT.md).
+[[lean_lib]]
+name = "StatFoundations"
 
 # One library per vignette folder. Modules are Core27.Defs, Core27.ErfN, ...
 [[lean_lib]]

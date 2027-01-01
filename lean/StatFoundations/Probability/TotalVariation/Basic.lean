@@ -1,9 +1,12 @@
-import Core27.Defs
+import Mathlib
 
 /-!
-# Core 27, Layer 3: total variation
+# Total variation distance
 
-Bridge lemmas between Core 27's Definition 2 (`Core27.tv`, a supremum over
+Moved from `Core27/TV.lean` (31 Dec 2026). Core 27 calls `tv` its
+Definition 2.
+
+Bridge lemmas between `tv` (Core 27's Definition 2, a supremum over
 measurable sets with values in `[0, 1]`) and Mathlib's `tvDist` (values in
 `[0, 2]`). All results are for probability measures.
 
@@ -23,7 +26,14 @@ Nothing here is assumed: every result is proved from Mathlib.
 open MeasureTheory Set
 open scoped ENNReal
 
-namespace Core27
+namespace StatFoundations
+
+/-- **Total variation distance** (Core 27's Definition 2): the supremum over
+measurable `A` of `|P(A) - Q(A)|`. Intended for probability measures, where
+all values are in `[0, 1]`; `tv_eq_half_tvDist` relates it to Mathlib's
+`tvDist`. -/
+noncomputable def tv {Ω : Type*} [MeasurableSpace Ω] (P Q : Measure Ω) : ℝ :=
+  ⨆ A : {A : Set Ω // MeasurableSet A}, |(P A.1).toReal - (Q A.1).toReal|
 
 variable {Ω Ω' β : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω'] [MeasurableSpace β]
 
@@ -254,4 +264,4 @@ theorem scheffe' (ρ : Measure Ω) {f g : Ω → ℝ≥0∞} (hf : Measurable f)
       exact hx)
   rwa [hc] at this
 
-end Core27
+end StatFoundations

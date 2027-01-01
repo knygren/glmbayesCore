@@ -1,8 +1,11 @@
-import Core27.TV
-import Core27.Gaussian
+import StatFoundations.Probability.TotalVariation.Basic
+import StatFoundations.Probability.Gaussian.Basic
 
 /-!
-# Core 27, Layer 3: diagonal normals (steps 2.1, 2.3, 2.4 of `PLAN.md` §2b)
+# Diagonal normals: products, common coordinates, product densities
+
+Moved from `Core27/Diagonal.lean` (31 Dec 2026); steps 2.1, 2.3 and 2.4
+of Core 27's Lemma 2 plan (`Core27/PLAN.md` §2b).
 
 Tools for Lemma 2, which after whitening compares normals with **diagonal**
 covariance. Diagonal normals are products of 1-D normals, so they have
@@ -25,7 +28,7 @@ Every result is proved; nothing is assumed.
 open Real MeasureTheory ProbabilityTheory Set Matrix WithLp
 open scoped RealInnerProductSpace ENNReal
 
-namespace Core27
+namespace StatFoundations
 
 /-! ### 2.1: diagonal normals are products -/
 
@@ -122,4 +125,4 @@ theorem pi_gaussianReal_withDensity {J : Type*} [Fintype J] {v : NNReal} (hv : v
   exact pi_withDensity_ofReal _ _ (fun _ => integrable_gaussianPDFReal 0 v)
     (fun _ x => gaussianPDFReal_nonneg 0 v x)
 
-end Core27
+end StatFoundations

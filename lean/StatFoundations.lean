@@ -1,0 +1,17 @@
+import StatFoundations.Probability.TotalVariation.Basic
+import StatFoundations.Probability.Gaussian.Basic
+import StatFoundations.Probability.Gaussian.Diagonal
+import StatFoundations.LinearAlgebra.Schur
+import StatFoundations.LinearAlgebra.Spectral
+
+/-!
+# StatFoundations
+
+General results in probability, statistics and linear algebra, proved in
+Lean from Mathlib, independent of any one paper. Paper-specific libraries
+(`Core27`, later `Core28S02`) import this one; this library never imports
+them. See `LIBRARY_SPLIT.md` for what belongs here.
+
+`StatFoundations.Probability.TotalVariation.StatlibBridge` depends on
+Statlib and is built separately.
+-/

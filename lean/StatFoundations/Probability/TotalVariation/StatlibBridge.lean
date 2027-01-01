@@ -1,4 +1,4 @@
-import Core27.TV
+import StatFoundations.Probability.TotalVariation.Basic
 import Statlib.Divergence.TotalVariation
 import Statlib.Divergence.FDiv.CompProd
 
@@ -6,7 +6,7 @@ import Statlib.Divergence.FDiv.CompProd
 # Bridge to Statlib (smoke test)
 
 Checks that Statlib builds against our Mathlib pin, and transfers three of
-its results to Core 27's `tv = tvDist / 2` (`TV.lean`):
+its results to `tv = tvDist / 2` (`TotalVariation/Basic.lean`):
 
 * `tv_comp_le`: data processing for a **Markov kernel**
   (Statlib `tvDist_comp_le`). Core 28-S02's G1.
@@ -16,13 +16,14 @@ its results to Core 27's `tv = tvDist / 2` (`TV.lean`):
   `TV(P ⊗ κ, Q ⊗ κ) = TV(P, Q)` (Statlib `fDiv_compProd_left` with
   `fDiv_tvDivFun`). Core 28-S02's G2, and a kernel form of our F4.
 
-Not imported by `Core27.lean`, so a failure here does not affect the main
-build. Build it on its own with `lake build Core27.StatlibBridge`.
+Not imported by `StatFoundations.lean`, so a failure here does not affect
+the main build. Build it on its own with
+`lake build StatFoundations.Probability.TotalVariation.StatlibBridge`.
 -/
 
 open MeasureTheory ProbabilityTheory
 
-namespace Core27
+namespace StatFoundations
 
 variable {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω']
 
@@ -51,4 +52,4 @@ theorem tv_compProd_left (P Q : Measure Ω) [IsProbabilityMeasure P] [IsProbabil
     ENNReal.toReal_ofReal tvDist_nonneg] at h'
   rw [tv_eq_half_tvDist, tv_eq_half_tvDist, h']
 
-end Core27
+end StatFoundations

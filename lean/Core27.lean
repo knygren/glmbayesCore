@@ -1,3 +1,4 @@
+import StatFoundations
 import Core27.Defs
 import Core27.Assumptions
 import Core27.ErfN
@@ -6,11 +7,8 @@ import Core27.BlockInverse
 import Core27.RateMatrix
 import Core27.VarianceAlgebra
 import Core27.Contraction
-import Core27.TV
-import Core27.Gaussian
 import Core27.Chi
 import Core27.Lemma1
-import Core27.Diagonal
 import Core27.Lemma2
 import Core27.Theorem2
 import Core27.Lemma2Eigen
@@ -45,29 +43,29 @@ From `Chi.lean` on, F7 enters as the hypothesis `ChiNormLaw`.
 #print axioms Core27.covSeq_eq
 #print axioms Core27.claim3_ratio
 #print axioms Core27.remark11_eigen
-#print axioms Core27.schur_posDef
+#print axioms StatFoundations.schur_posDef
 #print axioms Core27.rate_eigen_mem_of_posDef
 #print axioms Core27.claim2_contraction
 #print axioms Core27.claim2_mean
 
 -- Layer 3: total variation (F1-F4, G1, all proved)
-#print axioms Core27.tv_eq_of_isHahn
-#print axioms Core27.tv_eq_half_tvDist
-#print axioms Core27.tv_triangle
-#print axioms Core27.tv_le_one
-#print axioms Core27.tv_map_le
-#print axioms Core27.tv_map_equiv
-#print axioms Core27.tv_prod_right
-#print axioms Core27.tv_prod_left
-#print axioms Core27.scheffe
-#print axioms Core27.scheffe'
+#print axioms StatFoundations.tv_eq_of_isHahn
+#print axioms StatFoundations.tv_eq_half_tvDist
+#print axioms StatFoundations.tv_triangle
+#print axioms StatFoundations.tv_le_one
+#print axioms StatFoundations.tv_map_le
+#print axioms StatFoundations.tv_map_equiv
+#print axioms StatFoundations.tv_prod_right
+#print axioms StatFoundations.tv_prod_left
+#print axioms StatFoundations.scheffe
+#print axioms StatFoundations.scheffe'
 
 -- Layer 3: Gaussian facts (F5, F9, all proved)
-#print axioms Core27.multivariateGaussian_map_linear
-#print axioms Core27.multivariateGaussian_map_const_add
-#print axioms Core27.multivariateGaussian_map_affine
-#print axioms Core27.multivariateGaussian_whiten
-#print axioms Core27.Phi_neg
+#print axioms StatFoundations.multivariateGaussian_map_linear
+#print axioms StatFoundations.multivariateGaussian_map_const_add
+#print axioms StatFoundations.multivariateGaussian_map_affine
+#print axioms StatFoundations.multivariateGaussian_whiten
+#print axioms StatFoundations.Phi_neg
 
 -- Layer 3: Remark 3 (F7 as the hypothesis ChiNormLaw)
 #print axioms Core27.chi_const
@@ -89,11 +87,11 @@ From `Chi.lean` on, F7 enters as the hypothesis `ChiNormLaw`.
 #print axioms Core27.lemma1_mahalanobis
 
 -- Layer 3: diagonal normals, for Lemma 2 (all proved)
-#print axioms Core27.multivariateGaussian_diagonal
-#print axioms Core27.tv_pi_eq_subtype
-#print axioms Core27.tv_diagonal_block
-#print axioms Core27.pi_withDensity_ofReal
-#print axioms Core27.pi_gaussianReal_withDensity
+#print axioms StatFoundations.multivariateGaussian_diagonal
+#print axioms StatFoundations.tv_pi_eq_subtype
+#print axioms StatFoundations.tv_diagonal_block
+#print axioms StatFoundations.pi_withDensity_ofReal
+#print axioms StatFoundations.pi_gaussianReal_withDensity
 
 -- Layer 3: Lemma 2 (F7 as the hypothesis ChiNormLawAll)
 #print axioms Core27.tv_telescope
@@ -117,3 +115,12 @@ From `Chi.lean` on, F7 enters as the hypothesis `ChiNormLaw`.
 #print axioms Core27.lemma2_eigen
 #print axioms Core27.lemma2_core
 #print axioms Core27.theorem2_core
+
+-- StatFoundations linear algebra (phase 2a)
+#print axioms StatFoundations.blockInv_schur
+#print axioms StatFoundations.blockInv_offdiag
+#print axioms StatFoundations.inv_eq_of_whitening
+#print axioms StatFoundations.pow_mulVec_eigen
+#print axioms StatFoundations.dot_eq_sum_eigen
+#print axioms StatFoundations.quad_conj
+#print axioms StatFoundations.conj_pow

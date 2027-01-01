@@ -1,7 +1,10 @@
-import Core27.Defs
+import Mathlib
 
 /-!
-# Core 27, Layer 3: Gaussian facts (F5, F9)
+# Gaussian facts: affine images, whitening, the normal CDF
+
+Moved from `Core27/Gaussian.lean` (31 Dec 2026). In Core 27 these are
+F5 and F9.
 
 N(μ, Σ) is Mathlib's `multivariateGaussian μ Σ` on `EuclideanSpace ℝ ι`
 (`MATHLIB_INVENTORY.md` §3). Matrices act through `Matrix.toEuclideanCLM`,
@@ -26,7 +29,7 @@ Every result is proved; nothing is assumed.
 open MeasureTheory ProbabilityTheory Set Matrix
 open scoped RealInnerProductSpace
 
-namespace Core27
+namespace StatFoundations
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
@@ -108,4 +111,4 @@ theorem Phi_neg (t : ℝ) : Phi (-t) = 1 - Phi t := by
   unfold Phi
   rw [h1, ← compl_Iio, probReal_compl_eq_one_sub measurableSet_Iio, h2]
 
-end Core27
+end StatFoundations

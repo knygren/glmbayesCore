@@ -53,11 +53,8 @@ noncomputable def dTerm (m : ℕ) (r : ℝ) : ℝ :=
       - erfN m (√(1 / (r - 1) * ((m : ℝ) * log r / 2)))
   else 0
 
-/-- **Definition 2**: the total variation distance between two measures,
-`sup over measurable A of |P(A) - Q(A)|`. Intended for probability
-measures, where all values are in `[0, 1]`. -/
-noncomputable def tv {Ω : Type*} [MeasurableSpace Ω] (P Q : Measure Ω) : ℝ :=
-  ⨆ A : {A : Set Ω // MeasurableSet A}, |(P A.1).toReal - (Q A.1).toReal|
+-- Definition 2 (total variation) is `StatFoundations.tv`
+-- (`StatFoundations/Probability/TotalVariation/Basic.lean`).
 
 /-- **Definition 7** (geometric ergodicity), stated for a family of
 distances: `d l x` is the distance after `l` steps from the start `x` to

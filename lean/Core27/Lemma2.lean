@@ -1,5 +1,5 @@
 import Core27.Chi
-import Core27.Diagonal
+import StatFoundations.Probability.Gaussian.Diagonal
 import Core27.Lemma1
 
 /-!
@@ -19,10 +19,10 @@ Here indices are shifted by one (`i ↦ i + 1`), so the sum is
   `vᵢ j = 1/k_{j+1}` for `j < i` and `1/kᵢ` otherwise, runs from
   `A₀⁻¹ = I` to `Aₙ⁻¹ = diag(1/k_{j+1})`.
   * 2.2 `tv_telescope`: the triangle inequality along the chain.
-  * 2.3 (`Diagonal.lean`): consecutive laws agree for `j < i`, so each step
+  * 2.3 (StatFoundations `Gaussian/Diagonal.lean`): consecutive laws agree for `j < i`, so each step
     is the TV of the spherical block `j ≥ i`, of size `m = n − i`.
   * 2.5–2.7 `tv_block`: on the block, Scheffé with the product densities
-    (`Diagonal.lean` 2.4). One density exceeds the other exactly on the
+    (StatFoundations `Gaussian/Diagonal.lean` 2.4). One density exceeds the other exactly on the
     ball `‖x‖² ≤ t` (`dens_le_iff`), and each law gives the ball
     probability `erf_m(·)` by Remark 3 (`pi_gaussian_ball`, F7). The
     difference is exactly `dTerm m r`.
@@ -37,6 +37,8 @@ every block dimension). Everything else is proved.
 
 open Real MeasureTheory ProbabilityTheory Set Matrix WithLp
 open scoped RealInnerProductSpace ENNReal
+
+open StatFoundations
 
 namespace Core27
 

@@ -1,4 +1,5 @@
 import Core27.RateMatrix
+import StatFoundations.LinearAlgebra.Spectral
 
 /-!
 # Core 27, Layer 2: the variance recursion as algebra (Claim 3, Remark 11)
@@ -26,6 +27,8 @@ With `W = P₁₁⁻¹` and `M = P₁₂ P₂₂⁻¹ P₂₁`, Remark 13 reads
 -/
 
 open Matrix Finset
+
+open StatFoundations
 
 namespace Core27
 
@@ -82,14 +85,6 @@ theorem claim3_ratio {P11 M R : Matrix m m ℝ} (hR : Rᴴ * P11 * R = 1) (hRu :
     _ = R * ((∑ i ∈ range (2 * l), A ^ i) * (1 - A)) * R⁻¹ := by
         rw [hK]; simp only [Matrix.mul_assoc]
     _ = R * (1 - A ^ (2 * l)) * R⁻¹ := by rw [hg]
-
-/-- `Aᵏ v = aᵏ v` for an eigenvector `v` of `A`. -/
-lemma pow_mulVec_eigen {A : Matrix m m ℝ} {a : ℝ} {v : m → ℝ} (hv : A *ᵥ v = a • v) (k : ℕ) :
-    (A ^ k) *ᵥ v = a ^ k • v := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [pow_succ', ← Matrix.mulVec_mulVec, ih, Matrix.mulVec_smul, hv, smul_smul, pow_succ]
 
 /-- **Remark 11**: if `A v = a v`, then `(I - A^{2l}) v = (1 - a^{2l}) v`.
 With `kᵢ⁽ˡ⁾ = 1/(1 - aᵢ^{2l})` this gives
