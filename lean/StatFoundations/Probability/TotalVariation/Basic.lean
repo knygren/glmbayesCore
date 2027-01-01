@@ -19,6 +19,9 @@ measurable sets with values in `[0, 1]`) and Mathlib's `tvDist` (values in
 * **F4** (common factor): `tv_prod_right`, `tv_prod_left`.
 * **F2** (Scheffé, set form): `tv_withDensity_of_le_on`, `scheffe`,
   `scheffe'`.
+* `tv_telescope` (triangle inequality along a chain) and
+  `tv_conv_left_le` (a common convolution factor cannot increase TV).
+  Moved from `Core27/Lemma2.lean` and `Core27/Lemma1.lean` (round 2c).
 
 Nothing here is assumed: every result is proved from Mathlib.
 -/
@@ -263,5 +266,27 @@ theorem scheffe' (ρ : Measure Ω) {f g : Ω → ℝ≥0∞} (hf : Measurable f)
       simp only [mem_compl_iff, mem_ofPred_eq, not_lt] at hx
       exact hx)
   rwa [hc] at this
+
+/-! ### Chains and convolution -/
+
+/-- **Telescoping.** `TV(Pₙ, P₀) ≤ Σ_{i<n} TV(P_{i+1}, Pᵢ)`. -/
+theorem tv_telescope (P : ℕ → Measure Ω) [∀ i, IsProbabilityMeasure (P i)] (n : ℕ) :
+    tv (P n) (P 0) ≤ ∑ i ∈ Finset.range n, tv (P (i + 1)) (P i) := by
+  induction n with
+  | zero => simp [tv_self]
+  | succ n ih =>
+    rw [Finset.sum_range_succ]
+    have := tv_triangle (P (n + 1)) (P n) (P 0)
+    linarith
+
+/-- A common convolution factor cannot increase TV:
+`TV(R ∗ P, R ∗ Q) ≤ TV(P, Q)` (F4 and data processing). -/
+theorem tv_conv_left_le {ι : Type*} [Fintype ι] (R P Q : Measure (EuclideanSpace ℝ ι))
+    [IsProbabilityMeasure R] [IsProbabilityMeasure P] [IsProbabilityMeasure Q] :
+    tv (R ∗ P) (R ∗ Q) ≤ tv P Q := by
+  unfold Measure.conv
+  calc tv ((R.prod P).map fun x => x.1 + x.2) ((R.prod Q).map fun x => x.1 + x.2)
+      ≤ tv (R.prod P) (R.prod Q) := tv_map_le _ _ (measurable_fst.add measurable_snd)
+    _ = tv P Q := tv_prod_left P Q R
 
 end StatFoundations

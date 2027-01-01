@@ -74,16 +74,9 @@ From Remark 3 on, F7 enters as the hypothesis `ChiNormLaw`.
 #print axioms Core27.remark3
 
 -- Layer 3: Lemma 1 (milestone M3; no cited assumption)
-#print axioms Core27.tv_gaussianReal_std
-#print axioms Core27.multivariateGaussian_conv
-#print axioms Core27.tv_conv_left_le
-#print axioms Core27.multivariateGaussian_rankOne
 #print axioms Core27.lemma1_std
-#print axioms Core27.tv_map_linear_eq
 #print axioms Core27.lemma1_Phi
-#print axioms Core27.two_Phi_sub_one
 #print axioms Core27.lemma1
-#print axioms Core27.whiten_norm_sq
 #print axioms Core27.lemma1_mahalanobis
 
 -- Layer 3: diagonal normals, for Lemma 2 (all proved)
@@ -94,10 +87,6 @@ From Remark 3 on, F7 enters as the hypothesis `ChiNormLaw`.
 #print axioms StatFoundations.pi_gaussianReal_withDensity
 
 -- Layer 3: Lemma 2 (F7 as the hypothesis ChiNormLawAll)
-#print axioms Core27.tv_telescope
-#print axioms Core27.dens_le_iff
-#print axioms Core27.pi_gaussian_ball
-#print axioms Core27.card_block
 #print axioms Core27.tv_block
 #print axioms Core27.tv_chain_step
 #print axioms Core27.lemma2_diag
@@ -131,3 +120,20 @@ From Remark 3 on, F7 enters as the hypothesis `ChiNormLaw`.
 #print axioms StatFoundations.erfN_sub_le
 #print axioms StatFoundations.erfN_le_mul
 #print axioms StatFoundations.multivariateGaussian_ball
+
+-- StatFoundations Gaussian total variation (phase 2c)
+#print axioms StatFoundations.tv_gaussianReal_std
+#print axioms StatFoundations.tv_gaussianReal_shift
+#print axioms StatFoundations.two_Phi_sub_one
+#print axioms StatFoundations.multivariateGaussian_conv
+#print axioms StatFoundations.multivariateGaussian_rankOne
+#print axioms StatFoundations.tv_conv_left_le
+#print axioms StatFoundations.tv_telescope
+#print axioms StatFoundations.tv_map_linear_eq
+#print axioms StatFoundations.tv_gaussian_id_cov
+#print axioms StatFoundations.tv_gaussian_same_cov
+#print axioms StatFoundations.whiten_norm_sq
+#print axioms StatFoundations.dens_le_iff
+#print axioms StatFoundations.pi_gaussian_ball
+#print axioms StatFoundations.tv_pi_gaussianReal
+#print axioms StatFoundations.card_block

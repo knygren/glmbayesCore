@@ -13,7 +13,11 @@ their entirety moved whole:
 
 Phase 2a (linear algebra) and 2b (special functions, χ law) done
 31 Dec 2026; `Core27/ErfN.lean` and `Core27/Chi.lean` became the wrapper
-files `Core27/Remark2.lean` and `Core27/Remark3.lean`. Phase 2 splits the
+files `Core27/Remark2.lean` and `Core27/Remark3.lean`. Phase 2c (Gaussian
+TV) written 31 Dec 2026: new library files `Gaussian/OneDim.lean`,
+`Convolution.lean`, `TVSameCovariance.lean`, `TVSpherical.lean` and
+`Misc.lean`; `Core27/Lemma1.lean` and `Core27/Lemma2.lean` keep the erf
+forms, the wrappers and the chain. Phase 2 splits the
 mixed files. This file flags what is *not* specific to Core
 27 and proposes where it would go.
 

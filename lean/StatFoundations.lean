@@ -5,6 +5,11 @@ import StatFoundations.LinearAlgebra.Schur
 import StatFoundations.LinearAlgebra.Spectral
 import StatFoundations.SpecialFunctions.ErfN
 import StatFoundations.Probability.Gaussian.ChiLaw
+import StatFoundations.Probability.Gaussian.OneDim
+import StatFoundations.Probability.Gaussian.Convolution
+import StatFoundations.Probability.Gaussian.TVSameCovariance
+import StatFoundations.Probability.Gaussian.TVSpherical
+import StatFoundations.Misc
 
 /-!
 # StatFoundations

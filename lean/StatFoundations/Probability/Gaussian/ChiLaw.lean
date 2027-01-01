@@ -17,6 +17,9 @@ Proved here, with no further assumptions:
 * `chi_pointwise`, `chi_integral`: `∫₀^α χₙ(r) dr = erfₙ(α/√2)`;
 * `multivariateGaussian_ball`: for `X ~ N(μ, S)` and any `W` with
   `W S Wᴴ = 1`, `P(‖W (X - μ)‖ ≤ α) = erfₙ(α/√2)` (Core 27's Remark 3).
+
+`ChiNormLawAll` is F7 in every dimension (moved from `Core27/Lemma2.lean`,
+round 2c).
 -/
 
 open Real MeasureTheory ProbabilityTheory Set Matrix
@@ -105,5 +108,8 @@ theorem multivariateGaussian_ball (hF7 : ChiNormLaw ι) (hn : 1 ≤ Fintype.card
   simp only [Measure.real] at hstd ⊢
   rw [hpre, ← Measure.map_apply hm hset, multivariateGaussian_whiten μ hS hW, hstd,
     chi_integral hn hα]
+
+/-- **F7 (cited), in every dimension.** A named hypothesis, not an axiom. -/
+def ChiNormLawAll : Prop := ∀ (J : Type) [Fintype J], ChiNormLaw J
 
 end StatFoundations
