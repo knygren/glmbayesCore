@@ -1,7 +1,7 @@
 # Core 29: Lean build plan
 
 Which Lean file holds each target of `ASSUMPTIONS.md`, and in which order.
-Status (1 Jan 2027): rounds 1–2 built; axioms checked. Round 3a built; axioms checked. Round 3b built; axioms checked. Round 3c part 1 (A.2(iii), A.6(1)) built; axioms checked. Part 2 (A.2(ii)) built; axioms checked. Part 3 (A.2(i) as ≤ d; variance forms of A.2(iii), A.6(1)) built. Round 3 complete. Round 4 is split: 4a (Lemma A.3 in increment and derivative form; the deterministic rank-one contraction step) built; 4b (inversion sampling: the law of the quantile of a uniform; the law of aᵢᵀβᵢ under block 1 as a tilt, via Lemma A.1) built; 4c (the coupled kernel and Theorem 3.1(1), rank-one) to come. Equality in A.2(i) is deferred to round 9 (under UB).
+Status (1 Jan 2027): rounds 1–2 built; axioms checked. Round 3a built; axioms checked. Round 3b built; axioms checked. Round 3c part 1 (A.2(iii), A.6(1)) built; axioms checked. Part 2 (A.2(ii)) built; axioms checked. Part 3 (A.2(i) as ≤ d; variance forms of A.2(iii), A.6(1)) built. Round 3 complete. Round 4 is split: 4a (Lemma A.3 in increment and derivative form; the deterministic rank-one contraction step) built; 4b (inversion sampling: the law of the quantile of a uniform; the law of aᵢᵀβᵢ under block 1 as a tilt, via Lemma A.1) built; 4c (the coupled kernel and Theorem 3.1(1), rank-one) built. Round 4 complete (rank-one case of Theorem 3.1(1); general Aᵢ is round 8). Equality in A.2(i) is deferred to round 9 (under UB).
 
 ## Files
 

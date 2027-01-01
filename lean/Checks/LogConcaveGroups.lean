@@ -94,3 +94,10 @@ here as an axiom.
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.law_proj_rankOne
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.law_proj_quantile
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.quantile_increment
+
+-- Round 4c: the coupled kernel; Theorem 3.1(1) for rank-one Aᵢ
+#print axioms StatFoundations.withDensity_pi
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.block1_eq_pi
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.gammaKernel_eq_sampler
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.sampler_contraction
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.theorem3_1_1_rankOne
