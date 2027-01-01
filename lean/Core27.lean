@@ -13,6 +13,7 @@ import Core27.Lemma1
 import Core27.Diagonal
 import Core27.Lemma2
 import Core27.Theorem2
+import Core27.Lemma2Eigen
 
 /-!
 # Core 27: root module
@@ -106,3 +107,13 @@ From `Chi.lean` on, F7 enters as the hypothesis `ChiNormLaw`.
 
 -- Layer 3: Theorem 2 (milestone M4; F7 as the hypothesis ChiNormLawAll)
 #print axioms Core27.theorem2
+
+-- Layer 3: simultaneous diagonalization (F8, from Mathlib) and Core 27's statements
+#print axioms Core27.herm_diag
+#print axioms Core27.exists_whitening
+#print axioms Core27.exists_simultaneous_diag
+#print axioms Core27.simul_le_one
+#print axioms Core27.simul_charpoly
+#print axioms Core27.lemma2_eigen
+#print axioms Core27.lemma2_core
+#print axioms Core27.theorem2_core

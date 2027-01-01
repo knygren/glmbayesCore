@@ -20,3 +20,8 @@ Needs elan (https://github.com/leanprover/elan). From this folder:
 
 This folder is excluded from the R package build (`^lean$` in
 `.Rbuildignore`).
+
+## Dependencies
+
+- Mathlib, pinned in `lakefile.toml`.
+- Statlib (pinned commit, with a one-line local patch; see `patches/README.md`). Used only by `Core27/StatlibBridge.lean`, which the main build does not import. Build it with `lake build Core27.StatlibBridge`. See `STATLIB_INVENTORY.md` for what Statlib offers.

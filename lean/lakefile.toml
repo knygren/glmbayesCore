@@ -1,6 +1,17 @@
 name = "glmbayesCoreLean"
 defaultTargets = ["Core27"]
 
+# Statlib (community library for mathematical statistics, https://github.com/stat-lib/statlib),
+# pinned to the commit inventoried in STATLIB_INVENTORY.md. Listed BEFORE mathlib so that Mathlib's
+# own dependency versions (batteries etc.) take precedence over Statlib's.
+# LOCAL PATCH (31 Dec 2026): this Statlib commit needs a one-line fix to build on our
+# Mathlib; see patches/README.md. `lake update` undoes the patch, so avoid it (or re-apply
+# the patch afterwards) until Statlib moves to a newer Mathlib.
+[[require]]
+name = "Statlib"
+git = "https://github.com/stat-lib/statlib"
+rev = "4a1ab5a3212488cbfaed59a4caf14cb8a53b02d0"
+
 # Pinned to the Mathlib commit of the first successful build (31 Dec 2026),
 # whose toolchain is lean-toolchain (v4.38.0-rc2). To move to a newer Mathlib,
 # change rev, copy .lake/packages/mathlib/lean-toolchain to lean-toolchain,
