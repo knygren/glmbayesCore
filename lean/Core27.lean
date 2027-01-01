@@ -12,6 +12,7 @@ import Core27.Lemma1
 import Core27.Lemma2
 import Core27.Theorem2
 import Core27.GibbsKernel
+import Core27.Theorem3
 
 /-!
 # Core 27: root module
@@ -166,3 +167,7 @@ grouped by the round of `LIBRARY_SPLIT.md` that moved them.
 #print axioms Core27.covSeq_posSemidef
 #print axioms Core27.remark7
 #print axioms Core27.lawX1_mean
+
+-- Layer 4 (M5b): Theorem 3
+#print axioms Core27.conj_pow_orth
+#print axioms Core27.theorem3
