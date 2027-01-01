@@ -63,4 +63,6 @@ This folder is excluded from the R package build (`^lean$` in
 | `Misc.lean` | small combinatorial lemmas |
 
 **`Core27/`**: Core 27's numbered results and objects, under Core 27's
-names; see `Core27/PLAN.md` §1 for the file list.
+names. `Core27/INDEX.md` maps each numbered item of Core 27 to its Lean
+declaration; `Core27/PLAN.md` §1 lists the files. Core 27 itself links
+back from its section "Formal verification".

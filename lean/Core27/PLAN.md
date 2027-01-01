@@ -51,6 +51,7 @@ lean/                              Lake project (excluded from the R build: ^lea
   Core27.lean                      Core 27 root; #print axioms checks
   Core27/
     ASSUMPTIONS.md                 statements, assumptions, references
+    INDEX.md                       Core 27 item → Lean declaration map, with status
     PLAN.md                        this file
     MATHLIB_INVENTORY.md           the Stage 2 inventory (historical file names)
     Defs.lean                      dTerm (Lemma 2's dᵢ), GeomErgodic (Definition 7)

@@ -2,7 +2,8 @@
 
 ## Stage 1a: target results and assumptions
 
-Status (1 Jan 2027): checked against `vignettes/Core-27.Rmd`. Layers 1–3
+Status (1 Jan 2027): checked against `vignettes/Core-27.Rmd`. The
+item-by-item map from Core 27 to the Lean declarations is `INDEX.md`. Layers 1–3
 of `PLAN.md` are proved in Lean (Remarks 2–5, 8, 11, 12, 17, 18; Claims 2
 and 3 as matrix identities; Lemmas 1 and 2; Theorem 2), with no cited
 assumption: F7, the last one, was proved on 31 Dec 2026 from Stat-Lean's
@@ -455,15 +456,22 @@ F4 and `tv_map_le` (its G1) from `SF/TotalVariation/Basic.lean`.
 ## 4. Displays in Core 27 that are wrong as written
 
 These were checked against the 2020 manuscript
-(`Multivariate_Normal_Distances_07_20_20.pdf`), whose displays Core 27
-reproduces. The code already uses the corrected forms.
+(`Multivariate_Normal_Distances_07_20_20.pdf`). The code uses the
+corrected forms, and since 1 Jan 2027 so does Core 27: its displays are
+corrected in place and listed in its section "Corrections to the
+manuscript's displays".
+
+Constants are labelled as in Core 27's implementation notes, by the
+exponent: cₘ = 2e^{−m/2}(m/2)^{m/2}/Γ((m+1)/2) is Remark 2's constant for
+erf_{m+1} (in Lean, `erfConst (m+1)`). So c₀ = 2/√π is the constant for
+erf₁.
 
 **1. The mean-term constant needs Remark 2 at index 1 (one slip, five
 places).**
 - Remark 2 is correct for erfₙ, where n is the index of the error
   function.
 - The mean terms bound **erf₁**, so they need Remark 2 with index 1, which
-  gives c₁ = 2/√π.
+  gives c₀ = 2/√π.
 - The manuscript instead writes n, which in these results is the dimension
   of the normals. It does so in:
   - Remark 4: Remark 2's full constant with n;
@@ -471,15 +479,12 @@ places).**
     free index i;
   - Remarks 16 and 18: 1/∫₀^∞ e^{−u²}u^{n−1}du.
 - Read with the dimension n, the bounds fail:
-  - Remark 4 for n ≥ 2, since cₙ < c₁ there (c₂ = 0.858, c₃ = 0.830, …,
-    tending to 2/√(2π) ≈ 0.798);
+  - Remark 4 for n ≥ 2, since c_{n−1} < c₀ there (c₁ = 0.858, c₂ = 0.830,
+    …, tending to 2/√(2π) ≈ 0.798);
   - Remarks 16 and 18 for n ≥ 6, where 1/∫₀^∞ e^{−u²}u^{n−1}du drops below
-    c₁; at n = 6 it equals 1.
-- Read with index 1, all of them give c₁ and are correct.
-- Core 27's notes on the implementation already evaluate Remark 18 at
-  n = 1, and the code uses c₁.
-- **Suggested:** state once in Core 27 that every mean-term constant is
-  Remark 2 at index 1.
+    c₀; at n = 6 it equals 1.
+- Read with index 1, all of them give c₀ and are correct.
+- **Done:** Core 27 now states every mean-term constant as 2/√π.
 
 **2. The variance-term constants are correct.** Remark 5 and Corollary 1
 bound erf_{n+1−i} and use Remark 2 at index n+1−i, with exponent n−i.
@@ -492,6 +497,12 @@ There the index of the error function and the n in the formula agree.
 | Corollary 1, variance term | The factor √((n+1−i)/2) of Remark 5 is missing. | Include it. Already noted in Core 27. |
 | Remark 16, variance term | Has (n+1−i)/2 where Remark 5 has √((n+1−i)/2). For m = n+1−i ≥ 2 this is weaker, so still valid. For m = 1 it is not justified by Remark 5's chain of inequalities, but checked numerically for r ∈ [1.001, 20] it still holds, because Remark 5 has slack (for example, at r = 2 the actual dᵢ is 0.166 against 0.399). | A typo; use √((n+1−i)/2). |
 | Definition 7 | Has t^k. | Use t^l. |
+| Remarks 6, 16, mean term | Σ⁻¹ | Σ₂⁻¹, as in Theorem 2. |
+| Definition 4, x₂-update | Mean μ₂ + Σ₁₂Σ₂₂⁻¹(x₁ − μ₁); the dimensions do not match unless the blocks have the same size. | μ₂ + Σ₂₁Σ₁₁⁻¹(x₁ − μ₁) = μ₂ − P₂₂⁻¹P₂₁(x₁ − μ₁). Found while formalizing Layer 4. |
+| Remarks 11, 17, Theorem 3 | "The ith eigenvalue", order not stated. | Ascending, as Lemma 2 needs. |
+| Corollary 1, ergodicity | t = λ*. | Fails for λ* = 0 (Definition 7 needs t > 0); any t ∈ (0, 1) then. Lean uses max(λ*, ½). |
+
+All of these are now corrected in Core 27 (1 Jan 2027).
 
 ---
 
@@ -526,9 +537,8 @@ There the index of the error function and the n in the formula agree.
 1. **Pinpoint references.** Exact theorem numbers for F6's first part,
    if it is ever formalized or cited. (Every assumption used is now
    proved, so the references are background only.)
-2. **Core 27's list of corrections.** Add a note that every mean-term
-   constant is Remark 2 at index 1, and fix the typos in Remark 16 and
-   Definition 7 (§4).
+2. ~~Core 27's list of corrections.~~ Done 1 Jan 2027: Core 27's displays
+   are corrected and the corrections listed there (§4).
 3. ~~The Lean definition of erfₙ.~~ Done: `erfN` is Definition 1 (Brown's
    integral), T-R2 is proved by calculus on it, and T-R3 is a theorem.
 4. **Mathlib inventory (Stage 2).** Done for Layer 3

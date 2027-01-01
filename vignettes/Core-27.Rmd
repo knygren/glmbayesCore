@@ -31,7 +31,11 @@ two-block Gibbs samplers*, which is the reference the package's convergence
 machinery is built on. Definitions, remarks, lemmas, claims, theorems and
 the corollary are stated in the manuscript's own numbering so that code
 comments and help pages citing "Remark 8" or "Theorem 3" can be read
-against this vignette directly.
+against this vignette directly. Where a display in the 2020 manuscript is
+wrong as written, the statement here is the corrected one; each correction
+is listed in [Corrections to the manuscript's displays], and every result
+the package relies on has been checked by a formal proof
+([Formal verification]).
 
 The vignette is deliberately model-free. Everything here concerns two
 multivariate normal densities and a two-block Gibbs sampler in the
@@ -173,8 +177,12 @@ only through the Mahalanobis length of their difference.
 > \mathrm{erf}_1\!\left(\frac{0.5\sqrt{(\mu_2-\mu_1)^{T}\Sigma^{-1}(\mu_2-\mu_1)}}{\sqrt{2}}\right)
 > \le
 > \left[\frac{0.5\sqrt{(\mu_2-\mu_1)^{T}\Sigma^{-1}(\mu_2-\mu_1)}}{\sqrt{2}}\right]
-> \frac{e^{-(n-1)/2}\left[\sqrt{(n-1)/2}\right]^{n-1}}{\int_0^{\infty}e^{-u^2}u^{\,n-1}du}.
+> \frac{2}{\sqrt{\pi}}.
 > \]
+> This is Remark 2 with index 1, since the left side is
+> \(\mathrm{erf}_1\); its constant is
+> \(1/\int_0^{\infty}e^{-u^2}du = 2/\sqrt{\pi}\), whatever the dimension
+> \(n\).
 
 ## Distance between multivariate normal densities with the same mean vectors
 
@@ -274,8 +282,8 @@ its covariance with the second.
 > &\mathrm{erf}_1\!\left(\frac{0.5\sqrt{(\mu_2-\mu_1)^{T}\Sigma_2^{-1}(\mu_2-\mu_1)}}{\sqrt{2}}\right)
 > + \left[\sum_{i=1}^{n} d_i\right] \\[4pt]
 > &\quad\le
-> \left[\frac{0.5\sqrt{(\mu_2-\mu_1)^{T}\Sigma^{-1}(\mu_2-\mu_1)}}{\sqrt{2}}\right]
-> \left[\frac{e^{-(n-i)/2}\left[\sqrt{(n-i)/2}\right]^{n-i}}{\int_0^{\infty}e^{-u^2}u^{\,n-i}du}\right] \\[4pt]
+> \left[\frac{0.5\sqrt{(\mu_2-\mu_1)^{T}\Sigma_2^{-1}(\mu_2-\mu_1)}}{\sqrt{2}}\right]
+> \frac{2}{\sqrt{\pi}} \\[4pt]
 > &\qquad + \sum_{i=1}^{n}\left[\left[\sqrt{r_i}-\sqrt{\tfrac{1}{r_i}}\right]
 > \sqrt{\frac{n+1-i}{2}}
 > \left[\frac{e^{-(n-i)/2}\left[\sqrt{(n-i)/2}\right]^{n-i}}{\int_0^{\infty}e^{-u^2}u^{\,n-i}du}\right]\right].
@@ -295,7 +303,7 @@ its covariance with the second.
 > \begin{aligned}
 > Q\!\left(\left(x_1^{(l-1)}, x_2^{(l-1)}\right), \left(x_1^{(l)}, x_2^{(l)}\right)\right)
 > =\;& N_1\!\left(x_1^{(l)} \,\middle|\, \mu_1 + \Sigma_{12}\Sigma_{22}^{-1}\left(x_2^{(l)}-\mu_2\right),\; \Sigma_{11}-\Sigma_{12}\Sigma_{22}^{-1}\Sigma_{21}\right) \\
-> &\times N_2\!\left(x_2^{(l)} \,\middle|\, \mu_2 + \Sigma_{12}\Sigma_{22}^{-1}\left(x_1^{(l-1)}-\mu_1\right),\; \Sigma_{22}-\Sigma_{21}\Sigma_{11}^{-1}\Sigma_{12}\right).
+> &\times N_2\!\left(x_2^{(l)} \,\middle|\, \mu_2 + \Sigma_{21}\Sigma_{11}^{-1}\left(x_1^{(l-1)}-\mu_1\right),\; \Sigma_{22}-\Sigma_{21}\Sigma_{11}^{-1}\Sigma_{12}\right).
 > \end{aligned}
 > \]
 > As the densities on the right above do not depend on \(x_2^{(l-1)}\), we
@@ -348,7 +356,7 @@ covariance. Those are the subjects of the next two subsections.
 > \(x_1^{(0)}\),
 > \[
 > \left\|Q^{(l)}_{X_1}\!\left(x_1^{(0)},\cdot\right), N_1(\cdot\mid\mu_1,\Sigma_{11})\right\|_{TV}
-> \;\le\; g\!\left(x_1^{(0)}\right) t^{\,k}
+> \;\le\; g\!\left(x_1^{(0)}\right) t^{\,l}
 > \]
 > for \(l = 1, 2, 3, \dots\).
 
@@ -441,7 +449,8 @@ rate of the mean**. This is an equality, which is what makes it usable as a
 diagnostic rather than merely a bound.
 
 > **Remark 11.** Denote by \(a_i\) the \(i\)th eigenvalue for the matrix
-> \(A\) and let \(a_0 = 0\). Then after \(l\) iterations, the constants
+> \(A\), in ascending order \(0 \le a_1 \le \dots \le a_n < 1\), and let
+> \(a_0 = 0\). Then after \(l\) iterations, the constants
 > \(k_i^{(l)}, r_i^{(l)}\) are given by
 > \[
 > k_i^{(l)} = \frac{1}{1-a_i^{2l}}
@@ -473,8 +482,9 @@ explicit functions of the eigenvalues of \(A\) and the sweep count \(l\).
 > + \mathrm{erf}_1\!\left(\frac{0.5(\lambda^{*})^{l}\sqrt{\left(x_1^{(0)}-\mu_1\right)^{T}\Sigma_{11}^{-1}\left(x_1^{(0)}-\mu_1\right)}}{\sqrt{2}}\right)
 > \end{aligned}
 > \]
-> where the constant \(r_i^{(l)}\) in each \(d_i^{(l)}\) term is given by
-> \(r_i^{(l)} = \dfrac{1-a_{i-1}^{2l}}{1-a_i^{2l}}\).
+> for \(l \ge 1\), where the constant \(r_i^{(l)}\) in each \(d_i^{(l)}\)
+> term is given by \(r_i^{(l)} = \dfrac{1-a_{i-1}^{2l}}{1-a_i^{2l}}\), with
+> the \(a_i\) in ascending order as in Remark 11.
 
 The first inequality is Theorem 2's triangle-inequality split, applied to
 the \(l\)-step kernel via Remark 7. The variance term is Lemma 2 evaluated
@@ -490,17 +500,22 @@ contraction.
 > \begin{aligned}
 > &\left\|N\!\left(\cdot\middle|E\!\left[x_1^{(l)}\middle|x_1^{(0)}\right],\Sigma^{(l)}_{11}\right), N(\cdot\mid\mu_1,\Sigma_{11})\right\|_{TV} \\
 > &\quad\le \frac{0.5(\lambda^{*})^{l}\sqrt{\left(x_1^{(0)}-\mu_1\right)^{T}\Sigma_{11}^{-1}\left(x_1^{(0)}-\mu_1\right)}}{\sqrt{2}}
-> \left[\frac{e^{-(n-i)/2}\left[\sqrt{(n-i)/2}\right]^{n-i}}{\int_0^{\infty}e^{-u^2}u^{\,n-i}du}\right] \\
+> \;\frac{2}{\sqrt{\pi}} \\
 > &\qquad + \sum_{i=1}^{n}\left[\frac{a_i^{2l}}{\sqrt{1-a_i^{2}}\sqrt{1-a_{i-1}^{2}}}\right]
+> \sqrt{\frac{n+1-i}{2}}
 > \left[\frac{e^{-(n-i)/2}\left[\sqrt{(n-i)/2}\right]^{n-i}}{\int_0^{\infty}e^{-u^2}u^{\,n-i}du}\right]
 > \end{aligned}
 > \]
-> where the constants \(\lambda^{*}\) and \(a_i\) in each term are defined
-> as above. Hence the two-block Gibbs sampler is geometrically ergodic.
+> for \(l \ge 1\), where the constants \(\lambda^{*}\) and \(a_i\) in each
+> term are defined as above. Hence the two-block Gibbs sampler is
+> geometrically ergodic.
 
 Every term decays like \(a_i^{2l}\) (or \((\lambda^{*})^{l}\) for the mean
 term), with explicit constants, which is Definition 7's requirement with
-\(t = \lambda^{*}\).
+\(t = \lambda^{*}\), since \(a_i^{2l} \le a_i^{l} \le (\lambda^{*})^{l}\). If
+\(\lambda^{*} = 0\) (the blocks are independent, \(P_{12} = 0\)), the bound is
+0 for every \(l \ge 1\) and any \(t \in (0, 1)\) will do; Definition 7 needs
+\(t > 0\).
 
 # Proofs
 
@@ -695,13 +710,13 @@ and hence \(\Sigma_{11}^{-1/2}\Sigma^{(l)}_{11}\Sigma_{11}^{-1/2} = \left[I-A^{2
 > \[
 > \begin{aligned}
 > &\mathrm{erf}_1\!\left(\frac{0.5\sqrt{(\mu_2-\mu_1)^{T}\Sigma_2^{-1}(\mu_2-\mu_1)}}{\sqrt{2}}\right)+\left[\sum_{i=1}^{n}d_i\right] \\
-> &\quad\le \left[\frac{0.5\sqrt{(\mu_2-\mu_1)^{T}\Sigma^{-1}(\mu_2-\mu_1)}}{\sqrt{2}}\right]\left[\frac{1}{\int_0^{\infty}e^{-u^2}u^{\,n-1}du}\right] \\
-> &\qquad + \sum_{i=1}^{n}\left[\sqrt{r_i}-\sqrt{\tfrac{1}{r_i}}\right]\left[\frac{n+1-i}{2}\right]\left[\frac{e^{-(n-i)/2}\left[\sqrt{(n-i)/2}\right]^{n-i}}{\int_0^{\infty}e^{-u^2}u^{\,n-i}du}\right].
+> &\quad\le \left[\frac{0.5\sqrt{(\mu_2-\mu_1)^{T}\Sigma_2^{-1}(\mu_2-\mu_1)}}{\sqrt{2}}\right]\frac{2}{\sqrt{\pi}} \\
+> &\qquad + \sum_{i=1}^{n}\left[\sqrt{r_i}-\sqrt{\tfrac{1}{r_i}}\right]\sqrt{\frac{n+1-i}{2}}\left[\frac{e^{-(n-i)/2}\left[\sqrt{(n-i)/2}\right]^{n-i}}{\int_0^{\infty}e^{-u^2}u^{\,n-i}du}\right].
 > \end{aligned}
 > \]
 
 > **Remark 17.** Denote by \(a_i\) the \(i\)th eigenvalue for the matrix
-> \(A\) and let \(a_0 = 0\). Then after \(l\) iterations, the constants
+> \(A\), in ascending order, and let \(a_0 = 0\). Then after \(l\) iterations, the constants
 > \(k_i^{(l)}, r_i^{(l)}\), and the expression
 > \(\sqrt{k_i^{(l)}}-\sqrt{1/k_i^{(l)}}\) are given by
 > \[
@@ -728,9 +743,11 @@ times a constant that no longer depends on \(l\).
 > \begin{aligned}
 > \mathrm{erf}_1\!\left(\frac{0.5\sqrt{\left(E[\mu_1^{(l)}|\mu_1^{(0)}]-\mu_1^{*}\right)^{T}\Sigma_{11}^{-1}\left(E[\mu_1^{(l)}|\mu_1^{(0)}]-\mu_1^{*}\right)}}{\sqrt{2}}\right)
 > &\le \mathrm{erf}_1\!\left(\frac{0.5(\lambda^{*})^{l}\sqrt{\left(\mu_1^{(0)}-\mu_1^{*}\right)^{T}\Sigma_{11}^{-1}\left(\mu_1^{(0)}-\mu_1^{*}\right)}}{\sqrt{2}}\right) \\
-> &\le \frac{0.5(\lambda^{*})^{l}\sqrt{\left(\mu_1^{(0)}-\mu_1^{*}\right)^{T}\Sigma_{11}^{-1}\left(\mu_1^{(0)}-\mu_1^{*}\right)}}{\sqrt{2}}\left[\frac{1}{\int_0^{\infty}e^{-u^2}u^{\,n-1}du}\right].
+> &\le \frac{0.5(\lambda^{*})^{l}\sqrt{\left(\mu_1^{(0)}-\mu_1^{*}\right)^{T}\Sigma_{11}^{-1}\left(\mu_1^{(0)}-\mu_1^{*}\right)}}{\sqrt{2}}\;\frac{2}{\sqrt{\pi}}
+> = (\lambda^{*})^{l}\sqrt{\frac{D_0}{2\pi}},
 > \end{aligned}
 > \]
+> where \(D_0 = \left(\mu_1^{(0)}-\mu_1^{*}\right)^{T}\Sigma_{11}^{-1}\left(\mu_1^{(0)}-\mu_1^{*}\right)\).
 
 ## Special case derivations
 
@@ -740,6 +757,27 @@ In the multivariate normal case,
 = \left\|\pi(\cdot\mid\nu,I) - Q^{(l)}\!\left(\cdot\middle|\nu,\Sigma_{11}^{-1/2}\Sigma^{(l)}_{11}\Sigma_{11}^{-1/2}\right)\right\|_{TV}
 = \left\|\pi(\cdot\mid\nu,I) - Q^{(l)}\!\left(\cdot\middle|\nu,\left[I-A^{(2l)}\right]\right)\right\|_{TV}.
 \]
+
+# Corrections to the manuscript's displays
+
+The statements above follow @Nygren2020 except in the places below, where
+the manuscript's display is wrong as written. The corrected forms are the
+ones the package evaluates and the ones proved formally
+([Formal verification]).
+
+| Result | Manuscript | Corrected here | Why |
+|---|---|---|---|
+| Remarks 4, 6, 16, 18 and the mean term of Corollary 1 | the error-function constant of Remark 2 with index \(n\) (the dimension; a free index \(i\) in Remark 6 and Corollary 1) | Remark 2 with index 1: \(c_0 = 2/\sqrt{\pi}\) | the mean terms bound \(\mathrm{erf}_1\). With the dimension, the bound fails: Remark 4 for \(n \ge 2\), where Remark 2's constant drops below \(2/\sqrt{\pi}\) (0.858, 0.830, … towards \(2/\sqrt{2\pi}\)), and Remarks 16 and 18 for \(n \ge 6\) |
+| Remarks 6 and 16, mean term | \(\Sigma^{-1}\) | \(\Sigma_2^{-1}\) | the mean term of Theorem 2 |
+| Corollary 1, variance term | no factor \(\sqrt{(n+1-i)/2}\) | includes it | Remark 5 has it; without it the chain from Remark 5 through Remark 17 does not close |
+| Remark 16, variance term | \((n+1-i)/2\) | \(\sqrt{(n+1-i)/2}\) | as in Remark 5 |
+| Definition 4, the \(x_2\)-update | mean \(\mu_2 + \Sigma_{12}\Sigma_{22}^{-1}(x_1-\mu_1)\) | \(\mu_2 + \Sigma_{21}\Sigma_{11}^{-1}(x_1-\mu_1)\) | the conditional mean of \(x_2\) given \(x_1\) (Remark 14), \(= \mu_2 - P_{22}^{-1}P_{21}(x_1-\mu_1)\) by Remark 12; as written the dimensions do not match unless the blocks have the same size |
+| Definition 7 | \(t^{k}\) | \(t^{l}\) | a typo |
+| Remarks 11 and 17, Theorem 3 | "the \(i\)th eigenvalue" | in ascending order | Lemma 2 needs \(k_1 \le \dots \le k_n\), and \(k_i^{(l)} = 1/(1-a_i^{2l})\) is ascending exactly when the \(a_i\) are |
+| Corollary 1, geometric ergodicity | \(t = \lambda^{*}\) | \(t = \lambda^{*}\) if \(\lambda^{*} > 0\); any \(t \in (0,1)\) if \(\lambda^{*} = 0\) | Definition 7 needs \(t > 0\) |
+
+Theorem 3 and Corollary 1 also hold only for \(l \ge 1\), which the
+manuscript leaves implicit (Definition 7 already takes \(l = 1, 2, \dots\)).
 
 # How the package evaluates these results
 
@@ -795,17 +833,9 @@ d_i^{(l)} \;\le\; \frac{a_i^{2l}}{\sqrt{1-a_i^{2}}\sqrt{1-a_{i-1}^{2}}}
 \sqrt{\frac{n+1-i}{2}}\; c_{\,n-i},
 \]
 and the mean term is \((\lambda^{*})^{l}\sqrt{D_0/(2\pi)}\), which is
-Remark 18's final line with \(n = 1\).
-
-Two points where the implementation departs from the manuscript's display
-are worth recording. First, the Corollary 1 display omits the factor
-\(\sqrt{(n+1-i)/2}\) that appears in Remark 5; it is required for the chain
-of inequalities from Remark 5 through Remark 17 to close, and the
-implementation includes it. Second, the Corollary 1 display carries a free
-index \(i\) in the mean term's constant, which does not depend on \(i\);
-the implementation uses Remark 18's form, in which that constant is
-evaluated at \(n = 1\) and reduces to \(1/\sqrt{2\pi}\) after combining
-with the leading \(0.5/\sqrt{2}\).
+Remark 18's final line. Both are exactly Corollary 1 as stated above, in
+its corrected form (see [Corrections to the manuscript's displays]); in
+this notation the mean-term constant is \(c_0 = 2/\sqrt{\pi}\).
 
 Finally, \(D_0 = \left(x_1^{(0)}-\mu_1\right)^{T}\Sigma_{11}^{-1}\left(x_1^{(0)}-\mu_1\right)\)
 is the only place the starting point enters either bound. Starting a chain
@@ -827,6 +857,37 @@ The coupling argument of Core 29 needs no Gaussian likelihood, and its bound
 decays like \(\rho^{k}\) from any start in its admissible set. For
 Gaussian models with known variance components the results of this
 vignette are sharper, and `rlmerb()` uses them.
+
+# Formal verification
+
+Every result of this vignette that the package relies on has been proved
+in the Lean 4 proof assistant, against the Mathlib library, in the
+corrected form stated above. The proofs are in the
+[`lean/` folder](https://github.com/knygren/glmbayesCore/blob/main/lean) of the package's source repository, which is
+not part of the installed package. The assumptions are only Lean's three
+standard axioms; no result is assumed. The one part of the setting that is
+not formalized is that the two updates of Definition 4 are the conditional
+distributions of \(N(\mu, \Sigma)\) (Remark 14); the updates are defined
+by those formulas, and none of the bounds depends on it.
+
+| Core 27 | Lean theorem | File |
+|---|---|---|
+| Remarks 2, 3 | `remark2`, `remark3` | [`Remark2.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/Core27/Remark2.lean), [`Remark3.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/Core27/Remark3.lean) |
+| Lemma 1 | `lemma1` | [`Lemma1.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/Core27/Lemma1.lean) |
+| Lemma 2 | `lemma2_core` | [`Lemma2.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/Core27/Lemma2.lean) |
+| Theorem 2 | `theorem2_core` | [`Theorem2.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/Core27/Theorem2.lean) |
+| Remarks 4, 5, 17, 18 | `remark4`, `remark5`, `remark17`, `remark18` | [`Envelope.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/Core27/Envelope.lean) |
+| Definitions 4–6, Remarks 7, 13 | `upd2`, `upd1`, `gibbsX1_eq_comp`, `remark7` | [`GibbsKernel.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/Core27/GibbsKernel.lean) |
+| Remark 8 | `rate_similar_T` | [`RateMatrix.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/Core27/RateMatrix.lean) |
+| Claims 2, 3; Remarks 11, 12 | `claim2_mean`, `claim3_ratio`, `remark11_eigen`, `remark12_schur` | [`Contraction.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/Core27/Contraction.lean), [`VarianceAlgebra.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/Core27/VarianceAlgebra.lean), [`BlockInverse.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/Core27/BlockInverse.lean) |
+| Theorem 3 | `theorem3_core` | [`Theorem3.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/Core27/Theorem3.lean) |
+| Corollary 1, geometric ergodicity | `corollary1_core`, `geomErgodic_core` | [`Corollary1.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/Core27/Corollary1.lean) |
+
+The full item-by-item map, including the items that are not formalized
+(the Kullback–Leibler route of Definition 3, Theorem 1 and Claim 1,
+Brown's closed forms in Remark 1, and Remarks 6, 9, 10 and 15, none of
+which the package uses), is
+[`lean/Core27/INDEX.md`](https://github.com/knygren/glmbayesCore/blob/main/lean/Core27/INDEX.md).
 
 # See also
 
