@@ -11,7 +11,6 @@ import Core27.Remark3
 import Core27.Lemma1
 import Core27.Lemma2
 import Core27.Theorem2
-import Core27.Lemma2Eigen
 
 /-!
 # Core 27: root module
@@ -96,11 +95,6 @@ From Remark 3 on, F7 enters as the hypothesis `ChiNormLaw`.
 #print axioms Core27.theorem2
 
 -- Layer 3: simultaneous diagonalization (F8, from Mathlib) and Core 27's statements
-#print axioms Core27.herm_diag
-#print axioms Core27.exists_whitening
-#print axioms Core27.exists_simultaneous_diag
-#print axioms Core27.simul_le_one
-#print axioms Core27.simul_charpoly
 #print axioms Core27.lemma2_eigen
 #print axioms Core27.lemma2_core
 #print axioms Core27.theorem2_core
@@ -137,3 +131,12 @@ From Remark 3 on, F7 enters as the hypothesis `ChiNormLaw`.
 #print axioms StatFoundations.pi_gaussian_ball
 #print axioms StatFoundations.tv_pi_gaussianReal
 #print axioms StatFoundations.card_block
+
+-- StatFoundations simultaneous diagonalization (phase 2d)
+#print axioms StatFoundations.herm_diag
+#print axioms StatFoundations.exists_whitening
+#print axioms StatFoundations.exists_simultaneous_diag
+#print axioms StatFoundations.simul_le_one
+#print axioms StatFoundations.simul_charpoly
+#print axioms StatFoundations.exists_sorted_simultaneous_diag
+#print axioms StatFoundations.runMax_eq

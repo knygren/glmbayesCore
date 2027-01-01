@@ -15,7 +15,9 @@ exactly (same covariance, different means). The same `W` serves both: it
 whitens `Σ₂` and has the left inverse `V` that Lemma 1 needs.
 
 **Assumptions.** F7 only, through Lemma 2 (`ChiNormLawAll`). The `W` and
-`k` of Lemma 2 are hypotheses until `lemma2_eigen` (F8) constructs them.
+`k` of Lemma 2 are hypotheses in `theorem2`; `theorem2_core` constructs
+them with `lemma2_eigen` (F8) and states Theorem 2 in Core 27's own terms
+(moved here from `Lemma2Eigen.lean` in round 2d).
 -/
 
 open Real MeasureTheory ProbabilityTheory Matrix WithLp
@@ -42,5 +44,21 @@ theorem theorem2 (hF7 : ChiNormLawAll) {n : ℕ} (μ₁ μ₂ : EuclideanSpace �
   have h3 := tv_triangle (multivariateGaussian μ₁ S₁) (multivariateGaussian μ₁ S₂)
     (multivariateGaussian μ₂ S₂)
   linarith
+
+open Polynomial in
+/-- **Theorem 2 (Core 27's statement).** Under F7, for `Σ₁, Σ₂ ≻ 0` with
+`Σ₁⁻¹ − Σ₂⁻¹ ⪰ 0`, with `k` as in `lemma2_core`,
+`TV(N(μ₁, Σ₁), N(μ₂, Σ₂)) ≤ Σᵢ dᵢ + erf₁(½ √((μ₂−μ₁)ᵀΣ₂⁻¹(μ₂−μ₁)) / √2)`. -/
+theorem theorem2_core (hF7 : ChiNormLawAll) {n : ℕ} (μ₁ μ₂ : EuclideanSpace ℝ (Fin n))
+    {S₁ S₂ : Matrix (Fin n) (Fin n) ℝ} (h₁ : S₁.PosDef) (h₂ : S₂.PosDef)
+    (hle : (S₁⁻¹ - S₂⁻¹).PosSemidef) :
+    ∃ k : ℕ → ℝ, k 0 = 1 ∧ Monotone k ∧
+      (S₁⁻¹ * S₂).charpoly = ∏ j : Fin n, (X - C (k ((j : ℕ) + 1))) ∧
+      tv (multivariateGaussian μ₁ S₁) (multivariateGaussian μ₂ S₂)
+        ≤ (∑ i ∈ Finset.range n, dTerm (n - i) (k (i + 1) / k i))
+          + erfN 1 (√(ofLp (μ₂ - μ₁) ⬝ᵥ S₂⁻¹ *ᵥ ofLp (μ₂ - μ₁)) / 2 / √2) := by
+  obtain ⟨W, V, k, hVW, hW2, hW1, hk0, hmono, hchar⟩ := lemma2_eigen h₁ h₂ hle
+  exact ⟨k, hk0, hmono, hchar,
+    theorem2 hF7 μ₁ μ₂ h₁.posSemidef h₂.posSemidef hVW hW2 hW1 hk0 hmono⟩
 
 end Core27

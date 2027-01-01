@@ -2,6 +2,7 @@ import Core27.Defs
 import StatFoundations.Probability.Gaussian.TVSpherical
 import StatFoundations.Probability.Gaussian.TVSameCovariance
 import StatFoundations.Misc
+import StatFoundations.LinearAlgebra.SimultaneousDiag
 
 /-!
 # Core 27, Layer 3: Lemma 2
@@ -29,11 +30,15 @@ Here indices are shifted by one (`i ↦ i + 1`), so the sum is
     `sphericalTV`, which is Core 27's `dTerm`).
 * **General case** (`lemma2`): map by a `W` with `W Σ₂ Wᴴ = 1`,
   `W Σ₁ Wᴴ = diag(1/k_{j+1})`, and remove the common mean by a translation.
-  Such a `W` is constructed in `Lemma2Eigen.lean`.
+  Such a `W` and `k` exist (`lemma2_eigen`, from StatFoundations
+  `LinearAlgebra/SimultaneousDiag.lean`, F8 from Mathlib's spectral theorem),
+  which gives `lemma2_core`, Lemma 2 in Core 27's own terms.
 
 **Assumptions.** F7 only, as the hypothesis `ChiNormLawAll` (the χ law in
 every block dimension, StatFoundations `Gaussian/ChiLaw.lean`). Everything
-else is proved. (Round 2c moved the general results to StatFoundations.)
+else is proved. (Rounds 2c and 2d moved the general results to
+StatFoundations; round 2d merged `Lemma2Eigen.lean` into this file and
+`Theorem2.lean`.)
 -/
 
 open Real MeasureTheory ProbabilityTheory Set Matrix WithLp
@@ -165,5 +170,37 @@ theorem lemma2 (hF7 : ChiNormLawAll) {n : ℕ} (μ : EuclideanSpace ℝ (Fin n))
     rw [multivariateGaussian_map_const_add, add_zero]
   rw [e1, e2]
   exact (tv_map_le _ _ (measurable_const_add _)).trans (lemma2_diag hF7 hk0 hmono)
+
+/-! ### Lemma 2 in Core 27's terms -/
+
+open Polynomial in
+/-- **F8 for Lemma 2** (`StatFoundations.exists_sorted_simultaneous_diag`).
+For `Σ₁, Σ₂ ≻ 0` with `Σ₁⁻¹ − Σ₂⁻¹ ⪰ 0` there are `W`, `V` and `k : ℕ → ℝ`
+satisfying the hypotheses of `lemma2`, with the `k (j+1)` the eigenvalues of
+`Σ₁⁻¹Σ₂` in ascending order. -/
+theorem lemma2_eigen {n : ℕ} {S₁ S₂ : Matrix (Fin n) (Fin n) ℝ} (h₁ : S₁.PosDef)
+    (h₂ : S₂.PosDef) (hle : (S₁⁻¹ - S₂⁻¹).PosSemidef) :
+    ∃ (W V : Matrix (Fin n) (Fin n) ℝ) (k : ℕ → ℝ),
+      V * W = 1 ∧ W * S₂ * Wᴴ = 1 ∧
+      W * S₁ * Wᴴ = diagonal (fun j : Fin n => (k ((j : ℕ) + 1))⁻¹) ∧
+      k 0 = 1 ∧ Monotone k ∧
+      (S₁⁻¹ * S₂).charpoly = ∏ j : Fin n, (X - C (k ((j : ℕ) + 1))) :=
+  exists_sorted_simultaneous_diag h₁ h₂ hle
+
+open Polynomial in
+/-- **Lemma 2 (Core 27's statement).** Under F7, for `Σ₁, Σ₂ ≻ 0` with
+`Σ₁⁻¹ − Σ₂⁻¹ ⪰ 0`, let `1 = k₀ ≤ k₁ ≤ … ≤ kₙ` with `k₁, …, kₙ` the
+eigenvalues of `Σ₁⁻¹Σ₂` (equivalently of `Σ₂^{1/2}Σ₁⁻¹Σ₂^{1/2}`). Then
+`TV(N(μ, Σ₁), N(μ, Σ₂)) ≤ Σ_{i<n} dTerm (n − i) (k_{i+1}/kᵢ)`. -/
+theorem lemma2_core (hF7 : ChiNormLawAll) {n : ℕ} (μ : EuclideanSpace ℝ (Fin n))
+    {S₁ S₂ : Matrix (Fin n) (Fin n) ℝ} (h₁ : S₁.PosDef) (h₂ : S₂.PosDef)
+    (hle : (S₁⁻¹ - S₂⁻¹).PosSemidef) :
+    ∃ k : ℕ → ℝ, k 0 = 1 ∧ Monotone k ∧
+      (S₁⁻¹ * S₂).charpoly = ∏ j : Fin n, (X - C (k ((j : ℕ) + 1))) ∧
+      tv (multivariateGaussian μ S₁) (multivariateGaussian μ S₂)
+        ≤ ∑ i ∈ Finset.range n, dTerm (n - i) (k (i + 1) / k i) := by
+  obtain ⟨W, V, k, hVW, hW2, hW1, hk0, hmono, hchar⟩ := lemma2_eigen h₁ h₂ hle
+  exact ⟨k, hk0, hmono, hchar,
+    lemma2 hF7 μ h₁.posSemidef h₂.posSemidef hVW hW2 hW1 hk0 hmono⟩
 
 end Core27

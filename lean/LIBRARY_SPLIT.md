@@ -17,7 +17,12 @@ files `Core27/Remark2.lean` and `Core27/Remark3.lean`. Phase 2c (Gaussian
 TV) written 31 Dec 2026: new library files `Gaussian/OneDim.lean`,
 `Convolution.lean`, `TVSameCovariance.lean`, `TVSpherical.lean` and
 `Misc.lean`; `Core27/Lemma1.lean` and `Core27/Lemma2.lean` keep the erf
-forms, the wrappers and the chain. Phase 2 splits the
+forms, the wrappers and the chain. Phase 2d written 31 Dec 2026: new
+`LinearAlgebra/SimultaneousDiag.lean` (with the diagonal helpers and
+`herm_diag`, kept there rather than in `Spectral.lean` because they use
+`√`), `runMax` into `Misc.lean`; `Core27/Lemma2Eigen.lean` merged away
+(`lemma2_eigen`, `lemma2_core` into `Lemma2.lean`; `theorem2_core` into
+`Theorem2.lean`). Phase 2 splits the
 mixed files. This file flags what is *not* specific to Core
 27 and proposes where it would go.
 

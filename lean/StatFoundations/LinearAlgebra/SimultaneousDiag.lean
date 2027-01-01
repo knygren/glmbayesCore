@@ -1,14 +1,16 @@
-import Core27.Lemma2
-import Core27.Theorem2
+import Mathlib
+import StatFoundations.Misc
 
 /-!
-# Core 27, Layer 3: simultaneous diagonalization for Lemma 2 (F8)
+# Simultaneous diagonalization of two positive definite matrices
 
-`lemma2` and `theorem2` take a `W` and `k` as hypotheses. Here they are
-constructed from `Σ₁, Σ₂ ≻ 0` with `Σ₁⁻¹ − Σ₂⁻¹ ⪰ 0`, giving Lemma 2 and
-Theorem 2 in Core 27's own terms (`lemma2_core`, `theorem2_core`).
+Moved from `Core27/Lemma2Eigen.lean` (round 2d, 31 Dec 2026). For
+`Σ₁ ⪰ 0`, `Σ₂ ≻ 0` there is an invertible `W` with `W Σ₂ Wᴴ = I` and
+`W Σ₁ Wᴴ` diagonal; if also `Σ₁ ≻ 0` and `Σ₁⁻¹ − Σ₂⁻¹ ⪰ 0`, the diagonal can
+be written `diag(1/kⱼ)` with `1 ≤ k₁ ≤ … ≤ kₙ` the eigenvalues of `Σ₁⁻¹Σ₂`.
+This is a standard consequence of the spectral theorem.
 
-## Construction (`lemma2_eigen`)
+## Construction (`exists_sorted_simultaneous_diag`)
 
 1. **Whitening `Σ₂`** (`exists_whitening`): with `Σ₂ = U₂ diag(μ) U₂ᴴ`
    (Mathlib's spectral theorem, F8), `R = diag(μ^{-1/2}) U₂ᴴ` has
@@ -26,14 +28,12 @@ Theorem 2 in Core 27's own terms (`lemma2_core`, `theorem2_core`).
    similar to Core 27's `Σ₂^{1/2} Σ₁⁻¹ Σ₂^{1/2}`.
 
 Every result is proved; nothing is assumed (F8 is Mathlib's spectral
-theorem). `lemma2_core` and `theorem2_core` still use F7 through Lemma 2.
+theorem).
 -/
 
 open Real MeasureTheory ProbabilityTheory Matrix WithLp Polynomial
 
-open StatFoundations
-
-namespace Core27
+namespace StatFoundations
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
@@ -212,34 +212,14 @@ lemma submatrix_left_inv {W V : Matrix ι ι ℝ} (hVW : V * W = 1) (σ : Equiv.
     V.submatrix id σ * W.submatrix σ id = 1 := by
   rw [← submatrix_mul V W id σ id σ.bijective, hVW, submatrix_id_id]
 
-/-- The running maximum `k 0 = 1`, `k (i+1) = max (k i) (a i)`. -/
-noncomputable def runMax (a : ℕ → ℝ) : ℕ → ℝ
-  | 0 => 1
-  | i + 1 => max (runMax a i) (a i)
+/-! ### The sorted simultaneous diagonalization -/
 
-lemma runMax_mono (a : ℕ → ℝ) : Monotone (runMax a) :=
-  monotone_nat_of_le_succ fun _ => le_max_left _ _
-
-lemma runMax_eq (a : ℕ → ℝ) (m : ℕ) (ha1 : ∀ i < m, 1 ≤ a i)
-    (hmono : ∀ i j, i ≤ j → j < m → a i ≤ a j) : ∀ i < m, runMax a (i + 1) = a i := by
-  intro i
-  induction i with
-  | zero =>
-    intro h
-    show max 1 (a 0) = a 0
-    exact max_eq_right (ha1 0 h)
-  | succ i ih =>
-    intro h
-    show max (runMax a (i + 1)) (a (i + 1)) = a (i + 1)
-    rw [ih (by omega)]
-    exact max_eq_right (hmono i (i + 1) (Nat.le_succ i) h)
-
-/-! ### `lemma2_eigen`, and Lemma 2 and Theorem 2 in Core 27's terms -/
-
-/-- **F8 for Lemma 2.** For `Σ₁, Σ₂ ≻ 0` with `Σ₁⁻¹ − Σ₂⁻¹ ⪰ 0` there are
-`W`, `V` and `k : ℕ → ℝ` satisfying the hypotheses of `lemma2`, with the
-`k (j+1)` the eigenvalues of `Σ₁⁻¹Σ₂` in ascending order. -/
-theorem lemma2_eigen {n : ℕ} {S₁ S₂ : Matrix (Fin n) (Fin n) ℝ} (h₁ : S₁.PosDef)
+/-- **Sorted simultaneous diagonalization.** For `Σ₁, Σ₂ ≻ 0` with
+`Σ₁⁻¹ − Σ₂⁻¹ ⪰ 0` there are `W`, `V` and `k : ℕ → ℝ` with `V W = 1`,
+`W Σ₂ Wᴴ = I`, `W Σ₁ Wᴴ = diag(1/k_{j+1})`, `k 0 = 1`, `k` monotone, and the
+`k (j+1)` the eigenvalues of `Σ₁⁻¹Σ₂` in ascending order. (Core 27's
+`lemma2_eigen`.) -/
+theorem exists_sorted_simultaneous_diag {n : ℕ} {S₁ S₂ : Matrix (Fin n) (Fin n) ℝ} (h₁ : S₁.PosDef)
     (h₂ : S₂.PosDef) (hle : (S₁⁻¹ - S₂⁻¹).PosSemidef) :
     ∃ (W V : Matrix (Fin n) (Fin n) ℝ) (k : ℕ → ℝ),
       V * W = 1 ∧ W * S₂ * Wᴴ = 1 ∧
@@ -287,34 +267,4 @@ theorem lemma2_eigen {n : ℕ} {S₁ S₂ : Matrix (Fin n) (Fin n) ℝ} (h₁ : 
   rw [simul_charpoly hVW' hW2' hW1' fun j => by simp only [hk j, inv_inv]; exact (hlam _).ne']
   simp only [inv_inv]
 
-/-- **Lemma 2 (Core 27's statement).** Under F7, for `Σ₁, Σ₂ ≻ 0` with
-`Σ₁⁻¹ − Σ₂⁻¹ ⪰ 0`, let `1 = k₀ ≤ k₁ ≤ … ≤ kₙ` with `k₁, …, kₙ` the
-eigenvalues of `Σ₁⁻¹Σ₂` (equivalently of `Σ₂^{1/2}Σ₁⁻¹Σ₂^{1/2}`). Then
-`TV(N(μ, Σ₁), N(μ, Σ₂)) ≤ Σ_{i<n} dTerm (n − i) (k_{i+1}/kᵢ)`. -/
-theorem lemma2_core (hF7 : ChiNormLawAll) {n : ℕ} (μ : EuclideanSpace ℝ (Fin n))
-    {S₁ S₂ : Matrix (Fin n) (Fin n) ℝ} (h₁ : S₁.PosDef) (h₂ : S₂.PosDef)
-    (hle : (S₁⁻¹ - S₂⁻¹).PosSemidef) :
-    ∃ k : ℕ → ℝ, k 0 = 1 ∧ Monotone k ∧
-      (S₁⁻¹ * S₂).charpoly = ∏ j : Fin n, (X - C (k ((j : ℕ) + 1))) ∧
-      tv (multivariateGaussian μ S₁) (multivariateGaussian μ S₂)
-        ≤ ∑ i ∈ Finset.range n, dTerm (n - i) (k (i + 1) / k i) := by
-  obtain ⟨W, V, k, hVW, hW2, hW1, hk0, hmono, hchar⟩ := lemma2_eigen h₁ h₂ hle
-  exact ⟨k, hk0, hmono, hchar,
-    lemma2 hF7 μ h₁.posSemidef h₂.posSemidef hVW hW2 hW1 hk0 hmono⟩
-
-/-- **Theorem 2 (Core 27's statement).** Under F7, for `Σ₁, Σ₂ ≻ 0` with
-`Σ₁⁻¹ − Σ₂⁻¹ ⪰ 0`, with `k` as in `lemma2_core`,
-`TV(N(μ₁, Σ₁), N(μ₂, Σ₂)) ≤ Σᵢ dᵢ + erf₁(½ √((μ₂−μ₁)ᵀΣ₂⁻¹(μ₂−μ₁)) / √2)`. -/
-theorem theorem2_core (hF7 : ChiNormLawAll) {n : ℕ} (μ₁ μ₂ : EuclideanSpace ℝ (Fin n))
-    {S₁ S₂ : Matrix (Fin n) (Fin n) ℝ} (h₁ : S₁.PosDef) (h₂ : S₂.PosDef)
-    (hle : (S₁⁻¹ - S₂⁻¹).PosSemidef) :
-    ∃ k : ℕ → ℝ, k 0 = 1 ∧ Monotone k ∧
-      (S₁⁻¹ * S₂).charpoly = ∏ j : Fin n, (X - C (k ((j : ℕ) + 1))) ∧
-      tv (multivariateGaussian μ₁ S₁) (multivariateGaussian μ₂ S₂)
-        ≤ (∑ i ∈ Finset.range n, dTerm (n - i) (k (i + 1) / k i))
-          + erfN 1 (√(ofLp (μ₂ - μ₁) ⬝ᵥ S₂⁻¹ *ᵥ ofLp (μ₂ - μ₁)) / 2 / √2) := by
-  obtain ⟨W, V, k, hVW, hW2, hW1, hk0, hmono, hchar⟩ := lemma2_eigen h₁ h₂ hle
-  exact ⟨k, hk0, hmono, hchar,
-    theorem2 hF7 μ₁ μ₂ h₁.posSemidef h₂.posSemidef hVW hW2 hW1 hk0 hmono⟩
-
-end Core27
+end StatFoundations

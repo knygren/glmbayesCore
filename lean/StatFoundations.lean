@@ -10,6 +10,7 @@ import StatFoundations.Probability.Gaussian.Convolution
 import StatFoundations.Probability.Gaussian.TVSameCovariance
 import StatFoundations.Probability.Gaussian.TVSpherical
 import StatFoundations.Misc
+import StatFoundations.LinearAlgebra.SimultaneousDiag
 
 /-!
 # StatFoundations
