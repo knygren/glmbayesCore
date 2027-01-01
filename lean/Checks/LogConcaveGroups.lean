@@ -149,5 +149,22 @@ here as an axiom.
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.lintegral_pairQ_iter
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.lintegral_start_le
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.theorem3_1_2_of_le
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.theorem3_1_2_of_normalizable
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.corollary4_1_2_of_normalizable
+
+-- Round 5d: joint strong log-concavity, normalizability, Lemma A.7(2) (E1), Lemma A.8 at
+-- the mode; Theorem 3.1(2) and Corollary 4.1(2) without extra hypotheses (E1–E4)
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.quad_jointPrec
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.jointPrec_posDef
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.strongConvexWith_jointPot
+#print axioms StatFoundations.SLC.exists_potential
+#print axioms StatFoundations.StrongConvexWith.mono
+#print axioms TwoBlockGibbs.LogConcaveGroups.map_flat_volume
+#print axioms TwoBlockGibbs.LogConcaveGroups.lintegral_joint
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.piGammaU_ne_top
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.quad_schurQ_ge
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.lemma_A7_2
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.mode_admissible
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.theorem3_1_2
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.corollary4_1_2
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.corollary4_1_2_mode

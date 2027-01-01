@@ -15,6 +15,9 @@ public import TwoBlockGibbs.LogConcaveGroups.GeneralCoupling
 public import TwoBlockGibbs.LogConcaveGroups.Smoothing
 public import TwoBlockGibbs.LogConcaveGroups.Stationary
 public import TwoBlockGibbs.LogConcaveGroups.TotalVariationBound
+public import TwoBlockGibbs.LogConcaveGroups.JointSLC
+public import TwoBlockGibbs.LogConcaveGroups.MarginalPosterior
+public import TwoBlockGibbs.LogConcaveGroups.AdmissibleSet
 
 /-!
 # Two-block Gibbs samplers with log-concave group likelihoods (Core 29)

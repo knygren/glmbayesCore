@@ -461,7 +461,7 @@ theorem theorem3_1_2_of_le (hE1 : Literature.SaumardWellner2014.Theorem38)
 E1–E4 and `π_γ` normalizable: for every start `γ⁽⁰⁾`, every `k ≥ 1` and every
 admissible `c` (Definition 2.14),
 `TV(L(γ⁽ᵏ⁾), π_γ) ≤ ρ_hi^k/√(2π) · (‖γ⁽⁰⁾ - c‖_{P₀} + √(p/(1 - ρ_hi)))`. -/
-theorem theorem3_1_2 (hE1 : Literature.SaumardWellner2014.Theorem38)
+theorem theorem3_1_2_of_normalizable (hE1 : Literature.SaumardWellner2014.Theorem38)
     (hE2 : Literature.BobkovLedoux2000.Proposition42) (hE3 : Literature.Villani2009.Theorem41)
     (hE4 : Literature.Villani2009.Corollary522) (hLC : M.LC) (hLB : M.LB Cmin)
     (hP0 : M.P0.PosDef) (hR : M.ConditionR Cmin) (hZ0 : M.piGammaU univ ≠ 0)
@@ -475,7 +475,7 @@ theorem theorem3_1_2 (hE1 : Literature.SaumardWellner2014.Theorem38)
 
 /-- **Core 29, Corollary 4.1(2).** From an admissible start,
 `TV(L(γ⁽ᵏ⁾), π_γ) ≤ ρ_hi^k √(p/(2π(1 - ρ_hi)))` for `k ≥ 1`. -/
-theorem corollary4_1_2 (hE1 : Literature.SaumardWellner2014.Theorem38)
+theorem corollary4_1_2_of_normalizable (hE1 : Literature.SaumardWellner2014.Theorem38)
     (hE2 : Literature.BobkovLedoux2000.Proposition42) (hE3 : Literature.Villani2009.Theorem41)
     (hE4 : Literature.Villani2009.Corollary522) (hLC : M.LC) (hLB : M.LB Cmin)
     (hP0 : M.P0.PosDef) (hR : M.ConditionR Cmin) (hZ0 : M.piGammaU univ ≠ 0)
@@ -483,7 +483,7 @@ theorem corollary4_1_2 (hE1 : Literature.SaumardWellner2014.Theorem38)
     {k : ℕ} (hk : 1 ≤ k) :
     tv (M.chainLaw (Measure.dirac γ0) k) M.piGamma
       ≤ M.rhoHi Cmin ^ k * √(p / (2 * π * (1 - M.rhoHi Cmin))) := by
-  have h := M.theorem3_1_2 hE1 hE2 hE3 hE4 hLC hLB hP0 hR hZ0 hZt γ0 γ0 hγ0 hk
+  have h := M.theorem3_1_2_of_normalizable hE1 hE2 hE3 hE4 hLC hLB hP0 hR hZ0 hZt γ0 γ0 hγ0 hk
   rw [sub_self, zero_dotProduct, Real.sqrt_zero, zero_add] at h
   have hd : p / (2 * π * (1 - M.rhoHi Cmin)) = p / (1 - M.rhoHi Cmin) / (2 * π) := by
     rw [div_div, mul_comm]
