@@ -1,5 +1,7 @@
-import StatFoundations.Probability.Gaussian.OneDim
-import StatFoundations.Probability.Gaussian.Convolution
+module
+
+public import StatFoundations.Probability.Gaussian.OneDim
+public import StatFoundations.Probability.Gaussian.Convolution
 
 /-!
 # Total variation between normals with a common covariance
@@ -24,6 +26,8 @@ has no density for a general `N(μ, Σ)`, so the proof here avoids it:
 
 `whiten_norm_sq` identifies `‖W d‖²` with `dᵀ Σ⁻¹ d`. Nothing is assumed.
 -/
+
+@[expose] public section
 
 open Real MeasureTheory ProbabilityTheory Set Matrix WithLp
 open scoped RealInnerProductSpace

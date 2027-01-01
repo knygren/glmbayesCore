@@ -27,3 +27,29 @@ the fix (declined for now), moving our Mathlib pin back, or dropping Statlib.
 
 Only the Statlib files imported by `StatFoundations/Probability/TotalVariation/StatlibBridge.lean` have been
 checked. Importing other Statlib files may surface similar one-line breakages.
+
+## Stat-Lean: module headers for the χ² files (applied 31 Dec 2026)
+
+Stat-Lean (commit `c5092dc`, pinned in `lakefile.toml`) does not use the Lean
+module system, and Lean refuses to let a `module` file import a non-module
+file ("cannot import non-`module` … from `module`"). Our files are modules, and
+`StatFoundations/Probability/Gaussian/ChiLawProof.lean` imports Stat-Lean's χ²
+law, so the three Stat-Lean files in that import chain are converted to modules:
+
+- `.lake/packages/StatLean/StatLean/MultipleTesting/ForMathlib/GammaMoments.lean`
+- `.lake/packages/StatLean/StatLean/MultipleTesting/ForMathlib/GaussianSquareMGF.lean`
+- `.lake/packages/StatLean/StatLean/MultipleTesting/ForMathlib/ChiSquared.lean`
+
+Change (header only, the mathematics is unchanged): a `module` line before the
+imports, `import` → `public import`, and `@[expose] public section` after the
+module docstring, following Mathlib's convention. Each patched copy starts with
+a `LOCAL PATCH` comment. The patched copies are in `patches/StatLean/`.
+
+**Re-applying.** `lake update` restores Stat-Lean's original files. To re-apply:
+
+    Copy-Item patches\StatLean\*.lean .lake\packages\StatLean\StatLean\MultipleTesting\ForMathlib\ -Force
+
+**Retiring it.** If Stat-Lean adopts the module system, bump its `rev` and
+delete this patch. Importing further Stat-Lean files (for example its Gaussian
+conditioning, for Layer 4) will need the same header change for every
+Stat-Lean file in their import chains.

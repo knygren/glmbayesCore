@@ -1,6 +1,8 @@
-import StatFoundations.Probability.TotalVariation.Basic
-import Statlib.Divergence.TotalVariation
-import Statlib.Divergence.FDiv.CompProd
+module
+
+public import StatFoundations.Probability.TotalVariation.Basic
+public import Statlib.Divergence.TotalVariation
+public import Statlib.Divergence.FDiv.CompProd
 
 /-!
 # Bridge to Statlib (smoke test)
@@ -20,6 +22,8 @@ Not imported by `StatFoundations.lean`, so a failure here does not affect
 the main build. Build it on its own with
 `lake build StatFoundations.Probability.TotalVariation.StatlibBridge`.
 -/
+
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory
 

@@ -1,4 +1,6 @@
-import StatFoundations.Probability.Gaussian.Basic
+module
+
+public import StatFoundations.Probability.Gaussian.Basic
 
 /-!
 # Sums of independent normals and the rank-one normal
@@ -12,6 +14,8 @@ Moved from `Core27/Lemma1.lean` (round 2c, 31 Dec 2026).
 
 Nothing is assumed.
 -/
+
+@[expose] public section
 
 open Real MeasureTheory ProbabilityTheory Set Matrix WithLp
 open scoped RealInnerProductSpace

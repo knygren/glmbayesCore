@@ -1,4 +1,6 @@
-import Core27.Defs
+module
+
+public import Core27.Defs
 
 /-!
 # Core 27, Layer 1: Remark 2
@@ -11,6 +13,8 @@ Proved in `StatFoundations/SpecialFunctions/ErfN.lean` as `erfN_sub_le` and
 `erfN_le_mul`; restated here under Core 27's names. (Formerly
 `Core27/ErfN.lean`.)
 -/
+
+@[expose] public section
 
 open StatFoundations
 

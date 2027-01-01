@@ -1,6 +1,8 @@
-import StatFoundations.Probability.TotalVariation.Basic
-import StatFoundations.Probability.Gaussian.Diagonal
-import StatFoundations.Probability.Gaussian.ChiLawProof
+module
+
+public import StatFoundations.Probability.TotalVariation.Basic
+public import StatFoundations.Probability.Gaussian.Diagonal
+public import StatFoundations.Probability.Gaussian.ChiLawProof
 
 /-!
 # Total variation between centred spherical normals
@@ -20,6 +22,8 @@ density is larger exactly on the ball `‖x‖² ≤ m ln r · s s'/(s' − s)`
 `ChiLawProof.lean` from Stat-Lean's χ² law. Core 27 calls `sphericalTV`
 `dTerm` and uses `tv_pi_gaussianReal` in its Lemma 2.
 -/
+
+@[expose] public section
 
 open Real MeasureTheory ProbabilityTheory Set Matrix WithLp
 open scoped RealInnerProductSpace ENNReal

@@ -1,4 +1,6 @@
-import StatFoundations.Probability.Gaussian.ChiLawProof
+module
+
+public import StatFoundations.Probability.Gaussian.ChiLawProof
 
 /-!
 # Core 27, Layer 3: Remark 3
@@ -13,6 +15,8 @@ itself proved there from Stat-Lean's χ² law; restated here under Core 27's
 name. No cited assumption. (Formerly `Core27/Chi.lean`; until 31 Dec 2026
 F7 was a hypothesis of this theorem.)
 -/
+
+@[expose] public section
 
 open Real MeasureTheory ProbabilityTheory Matrix StatFoundations
 

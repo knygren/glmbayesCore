@@ -1,4 +1,6 @@
-import Mathlib
+module
+
+public import Mathlib
 
 /-!
 # The generalized error function
@@ -15,6 +17,8 @@ function `P(n/2, x²)`, and `erfN 1` is the usual error function.
 * `erfN_sub_le`, `erfN_le_mul`: the Lipschitz and linear bounds with
   constant `erfConst n` (Core 27's Remark 2).
 -/
+
+@[expose] public section
 
 open Real MeasureTheory Set
 

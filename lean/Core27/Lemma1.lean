@@ -1,4 +1,6 @@
-import StatFoundations.Probability.Gaussian.TVSameCovariance
+module
+
+public import StatFoundations.Probability.Gaussian.TVSameCovariance
 
 /-!
 # Core 27, Layer 3: Lemma 1
@@ -24,6 +26,8 @@ proved directly, so Lemma 1 needs no cited assumption (F7 is not used).
 Every result is proved; nothing is assumed. (Round 2c moved the general
 results; formerly all of them were in this file.)
 -/
+
+@[expose] public section
 
 open Real MeasureTheory ProbabilityTheory Set Matrix WithLp
 open scoped RealInnerProductSpace

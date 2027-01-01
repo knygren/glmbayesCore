@@ -1,4 +1,6 @@
-import Mathlib
+module
+
+public import Mathlib
 
 /-!
 # Miscellaneous elementary facts
@@ -11,6 +13,8 @@ Small combinatorial lemmas used by several files.
   round 2d): the running maximum started at `1`, which is monotone and
   reproduces a sequence that is already ascending and `≥ 1`.
 -/
+
+@[expose] public section
 
 namespace StatFoundations
 

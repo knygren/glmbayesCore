@@ -1,4 +1,6 @@
-import Mathlib
+module
+
+public import Mathlib
 
 /-!
 # Block matrices: block inverse and Schur complements
@@ -12,6 +14,8 @@ Moved from `Core27/BlockInverse.lean` and `Core27/RateMatrix.lean`
 * `schur_posDef`: the Schur complement of a positive-definite block matrix
   is positive definite.
 -/
+
+@[expose] public section
 
 open Matrix
 

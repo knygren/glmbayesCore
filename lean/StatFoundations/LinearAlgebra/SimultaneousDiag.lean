@@ -1,5 +1,7 @@
-import Mathlib
-import StatFoundations.Misc
+module
+
+public import Mathlib
+public import StatFoundations.Misc
 
 /-!
 # Simultaneous diagonalization of two positive definite matrices
@@ -30,6 +32,8 @@ This is a standard consequence of the spectral theorem.
 Every result is proved; nothing is assumed (F8 is Mathlib's spectral
 theorem).
 -/
+
+@[expose] public section
 
 open Real MeasureTheory ProbabilityTheory Matrix WithLp Polynomial
 

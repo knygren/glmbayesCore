@@ -1,5 +1,7 @@
-import StatFoundations.Probability.Gaussian.ChiLaw
-import StatLean.MultipleTesting.ForMathlib.ChiSquared
+module
+
+public import StatFoundations.Probability.Gaussian.ChiLaw
+public import StatLean.MultipleTesting.ForMathlib.ChiSquared
 
 /-!
 # F7 proved: the χ law of a standard normal vector
@@ -23,6 +25,8 @@ Proved here:
 * `multivariateGaussian_ball`: ball probabilities of a normal (Core 27's
   Remark 3), with no hypothesis.
 -/
+
+@[expose] public section
 
 open Real MeasureTheory ProbabilityTheory Set
 

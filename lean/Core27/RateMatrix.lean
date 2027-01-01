@@ -1,4 +1,6 @@
-import StatFoundations.LinearAlgebra.Schur
+module
+
+public import StatFoundations.LinearAlgebra.Schur
 
 /-!
 # Core 27, Layer 2: the rate matrix (spectrum of A, Remark 8)
@@ -28,6 +30,8 @@ Results:
 * `rate_eigen_mem_of_posDef`: the spectrum result with `P ≻ 0` as its only
   matrix hypothesis.
 -/
+
+@[expose] public section
 
 open Matrix
 

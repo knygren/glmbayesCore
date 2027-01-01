@@ -1,5 +1,7 @@
-import StatFoundations.Probability.TotalVariation.Basic
-import StatFoundations.Probability.Gaussian.Basic
+module
+
+public import StatFoundations.Probability.TotalVariation.Basic
+public import StatFoundations.Probability.Gaussian.Basic
 
 /-!
 # Diagonal normals: products, common coordinates, product densities
@@ -24,6 +26,8 @@ densities even though Mathlib gives none for a general `N(μ, Σ)`.
 
 Every result is proved; nothing is assumed.
 -/
+
+@[expose] public section
 
 open Real MeasureTheory ProbabilityTheory Set Matrix WithLp
 open scoped RealInnerProductSpace ENNReal

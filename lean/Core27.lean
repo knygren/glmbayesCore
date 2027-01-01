@@ -11,11 +11,18 @@ import Core27.Remark3
 import Core27.Lemma1
 import Core27.Lemma2
 import Core27.Theorem2
+import Core27.GibbsKernel
 
 /-!
 # Core 27: root module
 
-Imports every Core 27 file. The `#print axioms` lines check that no result
+Imports every Core 27 file. Deliberately **not** a `module`: under the
+module system, the proofs of imported theorems are not loaded, so
+`#print axioms` would start a separate `lake collect-axioms` process that
+reloads all of Mathlib's private data, which is very slow, especially during
+`lake build`. A non-module file loads everything, so the checks run directly.
+It imports only our own modules (not Mathlib directly), so Lake's
+module-system warning does not apply. The `#print axioms` lines check that no result
 depends on anything beyond Lean's standard axioms (`propext`,
 `Classical.choice`, `Quot.sound`). In particular, they would list
 `sorryAx` if a proof were incomplete.
@@ -29,6 +36,7 @@ General results are in the `StatFoundations` library (imported first);
 their `#print axioms` lines carry the `StatFoundations.` prefix and are
 grouped by the round of `LIBRARY_SPLIT.md` that moved them.
 -/
+
 
 #print axioms Core27.remark2
 #print axioms Core27.remark4
@@ -150,3 +158,11 @@ grouped by the round of `LIBRARY_SPLIT.md` that moved them.
 #print axioms StatFoundations.chiNormLaw
 #print axioms StatFoundations.chiNormLawAll
 #print axioms StatFoundations.multivariateGaussian_ball_of_chiNormLaw
+
+-- Layer 4 (M5a): affine-Gaussian kernels and the law of the x₁-chain
+#print axioms StatFoundations.multivariateGaussian_zero_cov
+#print axioms StatFoundations.affineGaussKernel_apply
+#print axioms StatFoundations.affineGaussKernel_comp
+#print axioms Core27.covSeq_posSemidef
+#print axioms Core27.remark7
+#print axioms Core27.lawX1_mean

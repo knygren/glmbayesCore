@@ -1,17 +1,20 @@
-import StatFoundations.Probability.TotalVariation.Basic
-import StatFoundations.Probability.Gaussian.Basic
-import StatFoundations.Probability.Gaussian.Diagonal
-import StatFoundations.LinearAlgebra.Schur
-import StatFoundations.LinearAlgebra.Spectral
-import StatFoundations.SpecialFunctions.ErfN
-import StatFoundations.Probability.Gaussian.ChiLaw
-import StatFoundations.Probability.Gaussian.ChiLawProof
-import StatFoundations.Probability.Gaussian.OneDim
-import StatFoundations.Probability.Gaussian.Convolution
-import StatFoundations.Probability.Gaussian.TVSameCovariance
-import StatFoundations.Probability.Gaussian.TVSpherical
-import StatFoundations.Misc
-import StatFoundations.LinearAlgebra.SimultaneousDiag
+module
+
+public import StatFoundations.Probability.TotalVariation.Basic
+public import StatFoundations.Probability.Gaussian.Basic
+public import StatFoundations.Probability.Gaussian.Diagonal
+public import StatFoundations.LinearAlgebra.Schur
+public import StatFoundations.LinearAlgebra.Spectral
+public import StatFoundations.SpecialFunctions.ErfN
+public import StatFoundations.Probability.Gaussian.ChiLaw
+public import StatFoundations.Probability.Gaussian.ChiLawProof
+public import StatFoundations.Probability.Gaussian.OneDim
+public import StatFoundations.Probability.Gaussian.Convolution
+public import StatFoundations.Probability.Gaussian.TVSameCovariance
+public import StatFoundations.Probability.Gaussian.TVSpherical
+public import StatFoundations.Probability.Gaussian.LinearKernel
+public import StatFoundations.Misc
+public import StatFoundations.LinearAlgebra.SimultaneousDiag
 
 /-!
 # StatFoundations
@@ -25,3 +28,5 @@ them. See `LIBRARY_SPLIT.md` for what belongs here.
 Statlib and is built separately. `Probability.Gaussian.ChiLawProof` depends
 on Stat-Lean (its χ² law) and is part of the main build.
 -/
+
+@[expose] public section

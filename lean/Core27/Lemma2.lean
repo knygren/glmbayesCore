@@ -1,8 +1,10 @@
-import Core27.Defs
-import StatFoundations.Probability.Gaussian.TVSpherical
-import StatFoundations.Probability.Gaussian.TVSameCovariance
-import StatFoundations.Misc
-import StatFoundations.LinearAlgebra.SimultaneousDiag
+module
+
+public import Core27.Defs
+public import StatFoundations.Probability.Gaussian.TVSpherical
+public import StatFoundations.Probability.Gaussian.TVSameCovariance
+public import StatFoundations.Misc
+public import StatFoundations.LinearAlgebra.SimultaneousDiag
 
 /-!
 # Core 27, Layer 3: Lemma 2
@@ -40,6 +42,8 @@ law (until 31 Dec 2026 it was the hypothesis `ChiNormLawAll`). (Rounds 2c and 2d
 StatFoundations; round 2d merged `Lemma2Eigen.lean` into this file and
 `Theorem2.lean`.)
 -/
+
+@[expose] public section
 
 open Real MeasureTheory ProbabilityTheory Set Matrix WithLp
 open scoped RealInnerProductSpace ENNReal

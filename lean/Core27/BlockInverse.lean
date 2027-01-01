@@ -1,4 +1,6 @@
-import StatFoundations.LinearAlgebra.Schur
+module
+
+public import StatFoundations.LinearAlgebra.Schur
 
 /-!
 # Core 27, Layer 2: block-inverse identities (Remark 12)
@@ -18,6 +20,8 @@ Pure linear algebra; no assumptions are used. The two Remark 12 identities
 are general block-inverse facts, proved in `StatFoundations.LinearAlgebra.Schur`;
 here they are restated under Core 27's names.
 -/
+
+@[expose] public section
 
 open Matrix
 

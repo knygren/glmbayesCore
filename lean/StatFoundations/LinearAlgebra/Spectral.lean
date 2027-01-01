@@ -1,4 +1,6 @@
-import Mathlib
+module
+
+public import Mathlib
 
 /-!
 # Eigenvectors, eigenbases and conjugation
@@ -12,6 +14,8 @@ Moved from `Core27/VarianceAlgebra.lean` and `Core27/Contraction.lean`
 * `quad_conj`: `(R y) · (S (R y)) = y · ((Rᵀ S R) y)`;
 * `conj_pow`: `(R A R⁻¹)ˡ = R Aˡ R⁻¹`.
 -/
+
+@[expose] public section
 
 open Matrix Finset
 

@@ -1,4 +1,6 @@
-import StatFoundations.SpecialFunctions.ErfN
+module
+
+public import StatFoundations.SpecialFunctions.ErfN
 
 /-!
 # Core 27, Layer 0: definitions
@@ -10,6 +12,8 @@ with Layers 3–4, once the representation of `N(μ, Σ)` is decided
 
 Numbering follows `vignettes/Core-27.Rmd`.
 -/
+
+@[expose] public section
 
 open Real MeasureTheory Set
 

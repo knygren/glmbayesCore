@@ -1,6 +1,8 @@
-import StatFoundations.Probability.TotalVariation.Basic
-import StatFoundations.Probability.Gaussian.Basic
-import StatFoundations.SpecialFunctions.ErfN
+module
+
+public import StatFoundations.Probability.TotalVariation.Basic
+public import StatFoundations.Probability.Gaussian.Basic
+public import StatFoundations.SpecialFunctions.ErfN
 
 /-!
 # Total variation between 1-D normals, and `2Φ(a) − 1 = erf₁(a/√2)`
@@ -16,6 +18,8 @@ Moved from `Core27/Lemma1.lean` (round 2c, 31 Dec 2026).
 These are classical facts, proved here from Mathlib because Mathlib has no
 results on TV between normals. Nothing is assumed.
 -/
+
+@[expose] public section
 
 open Real MeasureTheory ProbabilityTheory Set Matrix WithLp
 open scoped RealInnerProductSpace

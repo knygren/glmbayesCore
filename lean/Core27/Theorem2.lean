@@ -1,5 +1,7 @@
-import Core27.Lemma1
-import Core27.Lemma2
+module
+
+public import Core27.Lemma1
+public import Core27.Lemma2
 
 /-!
 # Core 27, Layer 3: Theorem 2
@@ -20,6 +22,8 @@ StatFoundations `Gaussian/ChiLawProof.lean`). The `W` and
 them with `lemma2_eigen` (F8) and states Theorem 2 in Core 27's own terms
 (moved here from `Lemma2Eigen.lean` in round 2d).
 -/
+
+@[expose] public section
 
 open Real MeasureTheory ProbabilityTheory Matrix WithLp
 

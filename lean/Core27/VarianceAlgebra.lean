@@ -1,5 +1,7 @@
-import Core27.RateMatrix
-import StatFoundations.LinearAlgebra.Spectral
+module
+
+public import Core27.RateMatrix
+public import StatFoundations.LinearAlgebra.Spectral
 
 /-!
 # Core 27, Layer 2: the variance recursion as algebra (Claim 3, Remark 11)
@@ -25,6 +27,8 @@ With `W = P₁₁⁻¹` and `M = P₁₂ P₂₂⁻¹ P₂₁`, Remark 13 reads
   So the eigenvalues of the covariance ratio are `1 - aᵢ^{2l}`, and
   `kᵢ⁽ˡ⁾ = 1/(1 - aᵢ^{2l})` as in Remark 11.
 -/
+
+@[expose] public section
 
 open Matrix Finset
 

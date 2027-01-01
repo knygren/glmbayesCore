@@ -1,5 +1,7 @@
-import StatFoundations.SpecialFunctions.ErfN
-import StatFoundations.Probability.Gaussian.Basic
+module
+
+public import StatFoundations.SpecialFunctions.ErfN
+public import StatFoundations.Probability.Gaussian.Basic
 
 /-!
 # The χ law of a standard normal vector, and ball probabilities
@@ -24,6 +26,8 @@ assumption; `ChiLawProof.lean` now proves `ChiNormLaw` and `ChiNormLawAll`
 from Stat-Lean's χ² law and states the ball probabilities unconditionally
 (`multivariateGaussian_ball`).
 -/
+
+@[expose] public section
 
 open Real MeasureTheory ProbabilityTheory Set Matrix
 

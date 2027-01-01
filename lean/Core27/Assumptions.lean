@@ -1,4 +1,6 @@
-import Core27.Defs
+module
+
+public import Core27.Defs
 
 /-!
 # Core 27: assumptions
@@ -15,3 +17,5 @@ use it, and most were proved instead (`ASSUMPTIONS.md` §3):
 Kept so that Layer 4's cited assumptions have a Core 27 home if they are
 specific to the sampler.
 -/
+
+@[expose] public section

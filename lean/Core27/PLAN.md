@@ -265,6 +265,13 @@ bound directly, and an upper bound is all Lemma 2 needs.
 
 ## 2c. Design: Layer 4 in Lean (to agree before coding)
 
+**Status (31 Dec 2026).** M5a written: `StatFoundations/Probability/Gaussian/LinearKernel.lean`
+(4.0a–c, square matrices) and `Core27/GibbsKernel.lean` (4.1–4.3, plus the chain's mean).
+Change from the plan below: `gibbsX1` is defined directly as the composed x₁ → x₁ kernel
+`x₁ ↦ N(μ₁ + T(x₁ − μ₁), W + WMW)`, so only square matrices are needed. New item **4.1b**:
+prove that this equals `upd1 ∘ₖ upd2` for the two block updates (needs the affine-image
+lemma for rectangular matrices).
+
 Written 31 Dec 2026, after M4. Layer 4 turns the Layer 2 algebra and
 Theorem 2 into statements about the sampler. What is already proved and
 will be reused:

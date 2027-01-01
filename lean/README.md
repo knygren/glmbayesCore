@@ -22,6 +22,11 @@ Needs elan (https://github.com/leanprover/elan). From this folder:
     lake exe cache get     # downloads prebuilt Mathlib (a few minutes, once)
     lake build
 
+All our files use the Lean module system (`module`, `public import`,
+`@[expose] public section`), following Mathlib. The one exception is the root file `Core27.lean`,
+which holds the `#print axioms` checks and stays a non-module so that they run
+directly (see its header).
+
 `#print axioms` checks are in `Core27.lean`; they should list only
 `propext`, `Classical.choice` and `Quot.sound`.
 
@@ -31,7 +36,7 @@ This folder is excluded from the R package build (`^lean$` in
 ## Dependencies
 
 - Mathlib, pinned in `lakefile.toml`.
-- Stat-Lean (https://github.com/StatLean/Stat-Lean, pinned commit, no patch needed). Used by `StatFoundations/Probability/Gaussian/ChiLawProof.lean` for the χ² law (F7); part of the main build.
+- Stat-Lean (https://github.com/StatLean/Stat-Lean, pinned commit; its three χ² files are patched to the module system, see `patches/README.md`). Used by `StatFoundations/Probability/Gaussian/ChiLawProof.lean` for the χ² law (F7); part of the main build.
 - Statlib (pinned commit, with a one-line local patch; see `patches/README.md`). Used only by `StatFoundations/Probability/TotalVariation/StatlibBridge.lean`, which the main build does not import. Build it with `lake build StatFoundations.Probability.TotalVariation.StatlibBridge`. See `STATLIB_INVENTORY.md` for what Statlib offers.
 
 ## Libraries

@@ -17,6 +17,8 @@ rev = "4a1ab5a3212488cbfaed59a4caf14cb8a53b02d0"
 # (F7); see StatFoundations/Probability/Gaussian/ChiLawProof.lean. Stat-Lean is developed on
 # Lean v4.35.0, so its files are compiled here with our newer toolchain and Mathlib; only the
 # modules we import are built. Listed BEFORE mathlib, like Statlib, so that our Mathlib pin wins.
+# LOCAL PATCH (31 Dec 2026): the three chi-squared files are converted to the module system
+# (header only); see patches/README.md. `lake update` undoes it.
 [[require]]
 name = "StatLean"
 git = "https://github.com/StatLean/Stat-Lean"

@@ -1,4 +1,6 @@
-import Core27.Remark2
+module
+
+public import Core27.Remark2
 
 /-!
 # Core 27, Layer 1: envelopes
@@ -16,6 +18,8 @@ Plan items 1.4, 1.6 and 1.7 (`PLAN.md`):
 
 Item 1.5 (`c₁` is optimal) is not yet included.
 -/
+
+@[expose] public section
 
 open Real
 

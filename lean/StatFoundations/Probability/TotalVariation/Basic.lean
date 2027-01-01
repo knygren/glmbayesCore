@@ -1,4 +1,6 @@
-import Mathlib
+module
+
+public import Mathlib
 
 /-!
 # Total variation distance
@@ -25,6 +27,8 @@ measurable sets with values in `[0, 1]`) and Mathlib's `tvDist` (values in
 
 Nothing here is assumed: every result is proved from Mathlib.
 -/
+
+@[expose] public section
 
 open MeasureTheory Set
 open scoped ENNReal

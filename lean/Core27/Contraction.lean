@@ -1,4 +1,6 @@
-import Core27.VarianceAlgebra
+module
+
+public import Core27.VarianceAlgebra
 
 /-!
 # Core 27, Layer 2: Claim 2's contraction
@@ -22,6 +24,8 @@ with `T = P₁₁⁻¹ M`, `M = P₁₂ P₂₂⁻¹ P₂₁`, `Σ₁₁⁻¹ = 
 Any `λ` bounding all eigenvalues works. `λ* = max aᵢ` is the smallest such
 `λ`, and with it this is Claim 2.
 -/
+
+@[expose] public section
 
 open Matrix Finset
 

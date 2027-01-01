@@ -1,4 +1,6 @@
-import Mathlib
+module
+
+public import Mathlib
 
 /-!
 # Gaussian facts: affine images, whitening, the normal CDF
@@ -25,6 +27,8 @@ standard normal, and its invariance under linear isometries.
 
 Every result is proved; nothing is assumed.
 -/
+
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory Set Matrix
 open scoped RealInnerProductSpace
