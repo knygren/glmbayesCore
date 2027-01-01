@@ -1,7 +1,7 @@
 # Core 29: Lean build plan
 
 Which Lean file holds each target of `ASSUMPTIONS.md`, and in which order.
-Status (1 Jan 2027): rounds 1–2 built; axioms checked. Round 3a built; axioms checked. Round 3b built; axioms checked. Round 3c (first part: A.2(iii), A.6(1)) written.
+Status (1 Jan 2027): rounds 1–2 built; axioms checked. Round 3a built; axioms checked. Round 3b built; axioms checked. Round 3c part 1 (A.2(iii), A.6(1)) built; axioms checked. Part 2 (A.2(ii)) written; A.2(i) and the variance form of A.2(iii) to follow.
 
 ## Files
 

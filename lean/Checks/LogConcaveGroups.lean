@@ -33,6 +33,10 @@ here as an axiom.
 #print axioms StatFoundations.ibp_core
 #print axioms StatFoundations.moment_bound_1d
 #print axioms StatFoundations.SLC1.exists_potential
+#print axioms StatFoundations.ray_incr
+#print axioms StatFoundations.lintegral_comp_smul_pi
+#print axioms StatFoundations.StrongConvexWith.exists_isMin
+#print axioms StatFoundations.second_moment_le_of_min
 
 -- Round 1: measurability of the sampler
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.continuous_ell
@@ -66,3 +70,6 @@ here as an axiom.
 #print axioms TwoBlockGibbs.LogConcaveGroups.lemma_A2_iii
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.condNorm_ne_top
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.lemma_A6_1
+
+-- Round 3c (second part): Lemma A.2(ii)
+#print axioms TwoBlockGibbs.LogConcaveGroups.lemma_A2_ii

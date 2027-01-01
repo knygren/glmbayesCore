@@ -4,6 +4,7 @@ public import TwoBlockGibbs.LogConcaveGroups.Projection
 public import TwoBlockGibbs.LogConcaveGroups.StrongLogConcave
 public import StatFoundations.Analysis.ConvexIBP
 public import StatFoundations.Analysis.ConvexGrowth
+public import StatFoundations.Analysis.SecondMoment
 
 /-!
 # Core 29, Lemmas A.2 and A.6(1): second moments and the covariance bound
@@ -24,8 +25,13 @@ block-1 conditional `fᵢ(· | γ)` with `K = K_i^lo = C_{i,min} + Ψᵢ⁻¹`:
 `Cov(βᵢ | γ) ⪯ (K_i^lo)⁻¹`. On the way: the normalizing constant
 `condNorm` is positive and finite (`condNorm_ne_zero`, `condNorm_ne_top`).
 
-The `d`-dimensional Lemma A.2(i)–(ii), and the statement of (iii) with the
-variance itself, come in the second part of round 3c.
+**Lemma A.2(ii)** (`lemma_A2_ii`, proved in
+`StatFoundations.second_moment_le_of_min`): for `X ∝ e^{-U}` with `U`
+`K`-strongly convex and `x⋆` its minimizer, `E‖X - x⋆‖²_K ≤ d`. No
+differentiability of `U` is needed (the proof uses the scaling form of the
+integration by parts).
+
+Lemma A.2(i) and the statement of (iii) with the variance itself come next.
 -/
 
 @[expose] public section
@@ -78,6 +84,16 @@ theorem lemma_A2_iii (hE1 : Literature.SaumardWellner2014.Theorem38) {K : Matrix
           one_mul]
     _ ≤ ENNReal.ofReal s * 1 := by gcongr
     _ = ENNReal.ofReal s := mul_one _
+
+/-- **Lemma A.2(ii) (second moment about the mode).** For `X ∝ e^{-U}` with
+`U` `K`-strongly convex (`K ≻ 0`) and `x⋆` a minimizer of `U`,
+`E‖X - x⋆‖²_K ≤ d`: `∫ ‖x - x⋆‖²_K e^{-U} ≤ d ∫ e^{-U}`. A minimizer exists
+(`StatFoundations.StrongConvexWith.exists_isMin`). -/
+theorem lemma_A2_ii {K : Matrix ι ι ℝ} (hK : K.PosDef) {U : (ι → ℝ) → ℝ}
+    (hU : StrongConvexWith K U) {xs : ι → ℝ} (hmin : ∀ x, U xs ≤ U x) :
+    ∫⁻ x, ENNReal.ofReal ((x - xs) ⬝ᵥ (K *ᵥ (x - xs)) * Real.exp (-U x))
+      ≤ (Fintype.card ι : ℝ≥0∞) * ∫⁻ x, ENNReal.ofReal (Real.exp (-U x)) :=
+  second_moment_le_of_min hK hU hmin
 
 end General
 
