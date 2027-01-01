@@ -11,7 +11,10 @@ their entirety moved whole:
 | `Core27/Gaussian.lean` | `StatFoundations/Probability/Gaussian/Basic.lean` |
 | `Core27/Diagonal.lean` | `StatFoundations/Probability/Gaussian/Diagonal.lean` |
 
-Phase 2 splits the mixed files. This file flags what is *not* specific to Core
+Phase 2a (linear algebra) and 2b (special functions, χ law) done
+31 Dec 2026; `Core27/ErfN.lean` and `Core27/Chi.lean` became the wrapper
+files `Core27/Remark2.lean` and `Core27/Remark3.lean`. Phase 2 splits the
+mixed files. This file flags what is *not* specific to Core
 27 and proposes where it would go.
 
 **Test used.** A result is **Core 27** if its statement is one of Core 27's
@@ -142,7 +145,7 @@ lines and plan documents stay as they are.
 | From | Moves | New name | To | Stays in Core 27 |
 |---|---|---|---|---|
 | `Defs.lean` | `erfIntegrand`, `erfDen`, `erfN`, `erfMax`, `erfConst` | same | `SpecialFunctions/ErfN.lean` | `dTerm`, `GeomErgodic` |
-| `ErfN.lean` | everything | `remark2` → `erfN_sub_le`; `remark2_bound` → `erfN_sub_le_mul` | `SpecialFunctions/ErfN.lean`; helpers `one_le_natCast`, `rpow_mul_exp_neg_le` with it | wrappers `remark2`, `remark2_bound` (file renamed `Core27/Remark2.lean`) |
+| `ErfN.lean` | everything | `remark2` → `erfN_sub_le`; `remark2_bound` → `erfN_le_mul` | `SpecialFunctions/ErfN.lean`; helpers `one_le_natCast`, `rpow_mul_exp_neg_le` with it | wrappers `remark2`, `remark2_bound` (file renamed `Core27/Remark2.lean`) |
 | `Chi.lean` | `chiDensity`, `ChiNormLaw`, `chi_const`, `chi_pointwise`, `chi_integral`, `remark3` | `remark3` → `multivariateGaussian_ball` | `Probability/Gaussian/ChiLaw.lean` | wrapper `remark3` (file renamed `Core27/Remark3.lean`) |
 
 `Envelope.lean` (Remarks 4, 5, 17, 18) stays whole; its helper

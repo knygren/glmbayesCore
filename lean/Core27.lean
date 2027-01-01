@@ -1,13 +1,13 @@
 import StatFoundations
 import Core27.Defs
 import Core27.Assumptions
-import Core27.ErfN
+import Core27.Remark2
 import Core27.Envelope
 import Core27.BlockInverse
 import Core27.RateMatrix
 import Core27.VarianceAlgebra
 import Core27.Contraction
-import Core27.Chi
+import Core27.Remark3
 import Core27.Lemma1
 import Core27.Lemma2
 import Core27.Theorem2
@@ -24,7 +24,7 @@ depends on anything beyond Lean's standard axioms (`propext`,
 Assumptions from `Core27/ASSUMPTIONS.md` (F2, F5, …) enter as explicit
 hypotheses of the theorems that need them, never as axioms. None is used
 yet: Layers 1 and 2 `TV.lean` and `Gaussian.lean` are self-contained.
-From `Chi.lean` on, F7 enters as the hypothesis `ChiNormLaw`.
+From Remark 3 on, F7 enters as the hypothesis `ChiNormLaw`.
 -/
 
 #print axioms Core27.remark2
@@ -68,9 +68,9 @@ From `Chi.lean` on, F7 enters as the hypothesis `ChiNormLaw`.
 #print axioms StatFoundations.Phi_neg
 
 -- Layer 3: Remark 3 (F7 as the hypothesis ChiNormLaw)
-#print axioms Core27.chi_const
-#print axioms Core27.chi_pointwise
-#print axioms Core27.chi_integral
+#print axioms StatFoundations.chi_const
+#print axioms StatFoundations.chi_pointwise
+#print axioms StatFoundations.chi_integral
 #print axioms Core27.remark3
 
 -- Layer 3: Lemma 1 (milestone M3; no cited assumption)
@@ -124,3 +124,10 @@ From `Chi.lean` on, F7 enters as the hypothesis `ChiNormLaw`.
 #print axioms StatFoundations.dot_eq_sum_eigen
 #print axioms StatFoundations.quad_conj
 #print axioms StatFoundations.conj_pow
+
+-- StatFoundations special functions and the χ law (phase 2b)
+#print axioms StatFoundations.erfDen_eq
+#print axioms StatFoundations.erfN_mono
+#print axioms StatFoundations.erfN_sub_le
+#print axioms StatFoundations.erfN_le_mul
+#print axioms StatFoundations.multivariateGaussian_ball

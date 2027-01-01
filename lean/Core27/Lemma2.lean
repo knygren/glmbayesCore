@@ -1,4 +1,5 @@
-import Core27.Chi
+import Core27.Remark3
+import Core27.Defs
 import StatFoundations.Probability.Gaussian.Diagonal
 import Core27.Lemma1
 

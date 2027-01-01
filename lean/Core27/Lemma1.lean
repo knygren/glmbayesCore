@@ -1,6 +1,6 @@
 import StatFoundations.Probability.TotalVariation.Basic
 import StatFoundations.Probability.Gaussian.Basic
-import Core27.ErfN
+import StatFoundations.SpecialFunctions.ErfN
 
 /-!
 # Core 27, Layer 3: Lemma 1

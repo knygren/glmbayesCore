@@ -3,6 +3,8 @@ import StatFoundations.Probability.Gaussian.Basic
 import StatFoundations.Probability.Gaussian.Diagonal
 import StatFoundations.LinearAlgebra.Schur
 import StatFoundations.LinearAlgebra.Spectral
+import StatFoundations.SpecialFunctions.ErfN
+import StatFoundations.Probability.Gaussian.ChiLaw
 
 /-!
 # StatFoundations

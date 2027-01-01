@@ -1,4 +1,4 @@
-import Core27.ErfN
+import Core27.Remark2
 
 /-!
 # Core 27, Layer 1: envelopes
@@ -18,6 +18,8 @@ Item 1.5 (`c₁` is optimal) is not yet included.
 -/
 
 open Real
+
+open StatFoundations
 
 namespace Core27
 

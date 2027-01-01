@@ -1,23 +1,52 @@
-import Core27.Defs
+import Mathlib
 
 /-!
-# Core 27, Layer 1: the generalized error function and Remark 2
+# The generalized error function
 
-Plan items 1.1–1.3 (`PLAN.md`):
+Moved from `Core27/Defs.lean` and `Core27/ErfN.lean` (31 Dec 2026).
 
-* basic properties of `erfN`: nonnegative integrand, continuity,
-  `erfN n 0 = 0`, monotone;
-* the denominator in closed form, `∫₀^∞ e^{-u²}u^{n-1}du = Γ(n/2)/2`, from
-  Mathlib's `integral_rpow_mul_exp_neg_rpow`;
-* **Remark 2**: `erfₙ(x₁) - erfₙ(x₂) ≤ (x₁ - x₂) cₙ` and `erfₙ(x) ≤ x cₙ`.
+`erfN n x = ∫₀ˣ e^{-u²}u^{n-1}du / ∫₀^∞ e^{-u²}u^{n-1}du` (Brown 1963;
+Core 27's Definition 1). It is the regularized lower incomplete gamma
+function `P(n/2, x²)`, and `erfN 1` is the usual error function.
 
-No measure theory beyond one-dimensional integrals, and no assumptions
-(`ASSUMPTIONS.md` F-list) are used.
+* basic properties: nonnegative continuous integrand, `erfN n 0 = 0`,
+  monotone;
+* the denominator in closed form, `Γ(n/2)/2` (`erfDen_eq`);
+* `erfN_sub_le`, `erfN_le_mul`: the Lipschitz and linear bounds with
+  constant `erfConst n` (Core 27's Remark 2).
 -/
 
 open Real MeasureTheory Set
 
-namespace Core27
+namespace StatFoundations
+
+/-- The integrand `u ^ (n - 1) * exp (-u ^ 2)` of Definition 1, with real
+exponents. For `n = 1` it is `exp (-u ^ 2)`, since `u ^ (0 : ℝ) = 1`
+(including `u = 0`). -/
+noncomputable def erfIntegrand (n : ℕ) (u : ℝ) : ℝ :=
+  u ^ ((n : ℝ) - 1) * exp (-u ^ (2 : ℝ))
+
+/-- The denominator `∫₀^∞ e^{-u²} u^{n-1} du` of Definition 1. -/
+noncomputable def erfDen (n : ℕ) : ℝ :=
+  ∫ u in Ioi (0 : ℝ), erfIntegrand n u
+
+/-- **Definition 1** (Brown 1963): the generalized `n`-dimensional error
+function `erfₙ(x) = ∫₀ˣ e^{-u²}u^{n-1}du / ∫₀^∞ e^{-u²}u^{n-1}du`, for
+`x ≥ 0`. -/
+noncomputable def erfN (n : ℕ) (x : ℝ) : ℝ :=
+  (∫ u in (0 : ℝ)..x, erfIntegrand n u) / erfDen n
+
+/-- The maximum of the integrand over `u ≥ 0`, attained at
+`u* = √((n-1)/2)`. In Core 27's notation this is
+`e^{-(n-1)/2} [√((n-1)/2)]^{n-1}`, written here as
+`((n-1)/2)^((n-1)/2) * e^{-(n-1)/2}`. For `n = 1` it is `1`. -/
+noncomputable def erfMax (n : ℕ) : ℝ :=
+  (((n : ℝ) - 1) / 2) ^ (((n : ℝ) - 1) / 2) * exp (-(((n : ℝ) - 1) / 2))
+
+/-- The constant of **Remark 2**: `cₙ = erfMax n / erfDen n`. In the code it
+is `c_m` with `m = n - 1`. -/
+noncomputable def erfConst (n : ℕ) : ℝ :=
+  erfMax n / erfDen n
 
 lemma one_le_natCast {n : ℕ} (hn : 1 ≤ n) : (1 : ℝ) ≤ n := by exact_mod_cast hn
 
@@ -99,11 +128,11 @@ lemma erfIntegrand_le {n : ℕ} (hn : 1 ≤ n) {u : ℝ} (hu : 0 ≤ u) :
   rw [hrw]
   exact key
 
-/-- **Remark 2** (Lipschitz form): for `x₁ ≥ x₂ ≥ 0`,
+/-- **Lipschitz bound for `erfN`** (Core 27's Remark 2): for `x₁ ≥ x₂ ≥ 0`,
 `erfₙ(x₁) - erfₙ(x₂) ≤ (x₁ - x₂) cₙ`, with
 `cₙ = e^{-(n-1)/2}[√((n-1)/2)]^{n-1} / ∫₀^∞ e^{-u²}u^{n-1}du`.
 Here `n` is the index of the error function. -/
-theorem remark2 {n : ℕ} (hn : 1 ≤ n) {x₁ x₂ : ℝ} (h0 : 0 ≤ x₂) (h12 : x₂ ≤ x₁) :
+theorem erfN_sub_le {n : ℕ} (hn : 1 ≤ n) {x₁ x₂ : ℝ} (h0 : 0 ≤ x₂) (h12 : x₂ ≤ x₁) :
     erfN n x₁ - erfN n x₂ ≤ (x₁ - x₂) * erfConst n := by
   have hc := erfIntegrand_continuous hn
   have hden := erfDen_pos hn
@@ -121,10 +150,10 @@ theorem remark2 {n : ℕ} (hn : 1 ≤ n) {x₁ x₂ : ℝ} (h0 : 0 ≤ x₂) (h1
     _ = (x₁ - x₂) * (erfMax n / erfDen n) * erfDen n := by
       rw [mul_assoc, div_mul_cancel₀ _ hden.ne']
 
-/-- **Remark 2** (bound form): `erfₙ(x) ≤ x cₙ` for `x ≥ 0`. -/
-theorem remark2_bound {n : ℕ} (hn : 1 ≤ n) {x : ℝ} (hx : 0 ≤ x) :
+/-- **Linear bound for `erfN`** (Core 27's Remark 2, bound form): `erfₙ(x) ≤ x cₙ` for `x ≥ 0`. -/
+theorem erfN_le_mul {n : ℕ} (hn : 1 ≤ n) {x : ℝ} (hx : 0 ≤ x) :
     erfN n x ≤ x * erfConst n := by
-  simpa using remark2 hn (le_refl 0) hx
+  simpa using erfN_sub_le hn (le_refl 0) hx
 
 /-- The constant `cₙ` in the Γ form the code uses
 (`2 e^{-m/2} (m/2)^{m/2} / Γ((m+1)/2)` with `m = n - 1`, plan item 1.3). -/
@@ -134,4 +163,4 @@ theorem erfConst_eq {n : ℕ} (hn : 1 ≤ n) :
   rw [erfDen_eq hn]
   ring
 
-end Core27
+end StatFoundations

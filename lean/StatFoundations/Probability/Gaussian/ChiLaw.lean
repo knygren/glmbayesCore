@@ -1,38 +1,27 @@
-import Core27.ErfN
+import StatFoundations.SpecialFunctions.ErfN
 import StatFoundations.Probability.Gaussian.Basic
 
 /-!
-# Core 27, Layer 3: Remark 3 (from F7)
+# The χ law of a standard normal vector, and ball probabilities
 
-**Remark 3.** If `X ~ N(μ, Σ)` in dimension `n`, then
-`P(‖Σ^{-1/2}(X - μ)‖ ≤ α) = erfₙ(α/√2)` for `α ≥ 0`.
+Moved from `Core27/Chi.lean` (31 Dec 2026).
 
-As in Layer 2, `Σ^{-1/2}` is replaced by any `W` with `W Σ Wᴴ = 1`.
-
-**F7 stays a cited assumption** (`MATHLIB_INVENTORY.md` §3). It enters as
-the hypothesis `ChiNormLaw ι`, the χ law of the norm of a standard normal
-vector:
-
-    P(‖Z‖ ≤ α) = ∫₀^α 2^{1-n/2} r^{n-1} e^{-r²/2} / Γ(n/2) dr.
-
-This is the χ² law of `ASSUMPTIONS.md` F7 after the change of variable
-`t = r²`, and is the same standard fact (Johnson, Kotz & Balakrishnan 1994,
-Vol. 1, Ch. 18, the χ distribution). It is stated for the norm rather than
-its square because the substitution `r = √2 u` into Definition 1 is then
-linear.
+**The χ law is a cited assumption** (Core 27's F7). It enters as the
+hypothesis `ChiNormLaw ι`: the norm of a standard normal vector on `ℝ^ι`
+has density `2^{1-n/2} r^{n-1} e^{-r²/2} / Γ(n/2)`, `n = card ι`. This is
+the χ² law after `t = r²` (Johnson, Kotz & Balakrishnan 1994, Vol. 1,
+Ch. 18). It is stated for the norm because the substitution `r = √2 u`
+into the generalized error function is then linear.
 
 Proved here, with no further assumptions:
-* `chi_pointwise`: the substitution identity for the integrands;
-* `chi_integral`: `∫₀^α χₙ(r) dr = erfₙ(α/√2)`;
-* `remark3`: Remark 3, from F7, whitening (StatFoundations `Gaussian/Basic.lean`) and
-  `chi_integral`.
+* `chi_pointwise`, `chi_integral`: `∫₀^α χₙ(r) dr = erfₙ(α/√2)`;
+* `multivariateGaussian_ball`: for `X ~ N(μ, S)` and any `W` with
+  `W S Wᴴ = 1`, `P(‖W (X - μ)‖ ≤ α) = erfₙ(α/√2)` (Core 27's Remark 3).
 -/
 
 open Real MeasureTheory ProbabilityTheory Set Matrix
 
-open StatFoundations
-
-namespace Core27
+namespace StatFoundations
 
 /-- The density of the χ distribution with `n` degrees of freedom, for
 `r ≥ 0`: `2^{1-n/2} r^{n-1} e^{-r²/2} / Γ(n/2)`. -/
@@ -99,9 +88,9 @@ theorem chi_integral {n : ℕ} (hn : 1 ≤ n) {α : ℝ} (hα : 0 ≤ α) :
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- **Remark 3.** Under F7, for `X ~ N(μ, S)` and any `W` with `W S Wᴴ = 1`,
+/-- **Ball probabilities of a normal** (Core 27's Remark 3). Under F7, for `X ~ N(μ, S)` and any `W` with `W S Wᴴ = 1`,
 `P(‖W (X - μ)‖ ≤ α) = erfₙ(α/√2)`, with `n = card ι ≥ 1` and `α ≥ 0`. -/
-theorem remark3 (hF7 : ChiNormLaw ι) (hn : 1 ≤ Fintype.card ι) (μ : EuclideanSpace ℝ ι)
+theorem multivariateGaussian_ball (hF7 : ChiNormLaw ι) (hn : 1 ≤ Fintype.card ι) (μ : EuclideanSpace ℝ ι)
     {S : Matrix ι ι ℝ} (hS : S.PosSemidef) {W : Matrix ι ι ℝ} (hW : W * S * Wᴴ = 1)
     {α : ℝ} (hα : 0 ≤ α) :
     (multivariateGaussian μ S).real {x | ‖toEuclideanCLM (𝕜 := ℝ) W (x - μ)‖ ≤ α}
@@ -117,4 +106,4 @@ theorem remark3 (hF7 : ChiNormLaw ι) (hn : 1 ≤ Fintype.card ι) (μ : Euclide
   rw [hpre, ← Measure.map_apply hm hset, multivariateGaussian_whiten μ hS hW, hstd,
     chi_integral hn hα]
 
-end Core27
+end StatFoundations

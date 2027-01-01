@@ -1,4 +1,4 @@
-import Mathlib
+import StatFoundations.SpecialFunctions.ErfN
 
 /-!
 # Core 27, Layer 0: definitions
@@ -13,35 +13,13 @@ Numbering follows `vignettes/Core-27.Rmd`.
 
 open Real MeasureTheory Set
 
+open StatFoundations
+
 namespace Core27
 
-/-- The integrand `u ^ (n - 1) * exp (-u ^ 2)` of Definition 1, with real
-exponents. For `n = 1` it is `exp (-u ^ 2)`, since `u ^ (0 : ℝ) = 1`
-(including `u = 0`). -/
-noncomputable def erfIntegrand (n : ℕ) (u : ℝ) : ℝ :=
-  u ^ ((n : ℝ) - 1) * exp (-u ^ (2 : ℝ))
-
-/-- The denominator `∫₀^∞ e^{-u²} u^{n-1} du` of Definition 1. -/
-noncomputable def erfDen (n : ℕ) : ℝ :=
-  ∫ u in Ioi (0 : ℝ), erfIntegrand n u
-
-/-- **Definition 1** (Brown 1963): the generalized `n`-dimensional error
-function `erfₙ(x) = ∫₀ˣ e^{-u²}u^{n-1}du / ∫₀^∞ e^{-u²}u^{n-1}du`, for
-`x ≥ 0`. -/
-noncomputable def erfN (n : ℕ) (x : ℝ) : ℝ :=
-  (∫ u in (0 : ℝ)..x, erfIntegrand n u) / erfDen n
-
-/-- The maximum of the integrand over `u ≥ 0`, attained at
-`u* = √((n-1)/2)`. In Core 27's notation this is
-`e^{-(n-1)/2} [√((n-1)/2)]^{n-1}`, written here as
-`((n-1)/2)^((n-1)/2) * e^{-(n-1)/2}`. For `n = 1` it is `1`. -/
-noncomputable def erfMax (n : ℕ) : ℝ :=
-  (((n : ℝ) - 1) / 2) ^ (((n : ℝ) - 1) / 2) * exp (-(((n : ℝ) - 1) / 2))
-
-/-- The constant of **Remark 2**: `cₙ = erfMax n / erfDen n`. In the code it
-is `c_m` with `m = n - 1`. -/
-noncomputable def erfConst (n : ℕ) : ℝ :=
-  erfMax n / erfDen n
+-- Definition 1 (the generalized error function `erfN`) and the constants
+-- `erfMax`, `erfConst` of Remark 2 are in
+-- `StatFoundations/SpecialFunctions/ErfN.lean`.
 
 /-- The term `dᵢ` of **Lemma 2**, as a function of the dimension
 `m = n + 1 - i` and the ratio `r = rᵢ`:
