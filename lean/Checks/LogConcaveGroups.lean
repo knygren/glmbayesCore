@@ -27,6 +27,12 @@ here as an axiom.
 #print axioms StatFoundations.map_fst_withDensity_prod
 #print axioms StatFoundations.map_eval_withDensity
 #print axioms StatFoundations.map_withDensity_tilt
+#print axioms StatFoundations.StrongConvexWith.exists_ge_quad
+#print axioms StatFoundations.StrongConvexWith.lintegral_exp_neg_lt_top
+#print axioms StatFoundations.exists_center
+#print axioms StatFoundations.ibp_core
+#print axioms StatFoundations.moment_bound_1d
+#print axioms StatFoundations.SLC1.exists_potential
 
 -- Round 1: measurability of the sampler
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.continuous_ell
@@ -55,3 +61,8 @@ here as an axiom.
 -- Round 3b: Lemma A.1 (E1 is a hypothesis, so it is not an axiom here)
 #print axioms TwoBlockGibbs.LogConcaveGroups.lemma_A1
 #print axioms TwoBlockGibbs.LogConcaveGroups.lemma_A1_tilt
+
+-- Round 3c (first part): Lemma A.2(iii), Lemma A.6(1)
+#print axioms TwoBlockGibbs.LogConcaveGroups.lemma_A2_iii
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.condNorm_ne_top
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.lemma_A6_1

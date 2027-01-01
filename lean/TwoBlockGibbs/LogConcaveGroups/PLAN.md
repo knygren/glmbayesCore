@@ -1,7 +1,7 @@
 # Core 29: Lean build plan
 
 Which Lean file holds each target of `ASSUMPTIONS.md`, and in which order.
-Status (1 Jan 2027): rounds 1–2 built; axioms checked. Round 3a built; axioms checked. Round 3b written.
+Status (1 Jan 2027): rounds 1–2 built; axioms checked. Round 3a built; axioms checked. Round 3b built; axioms checked. Round 3c (first part: A.2(iii), A.6(1)) written.
 
 ## Files
 
@@ -18,7 +18,7 @@ lean/TwoBlockGibbs/LogConcaveGroups/
   Rate.lean            (2) Lemma 2.11; Corollaries 4.2–4.4
   StrongLogConcave.lean (3a) Lemma 2.9; Lemma A.5
   Projection.lean      (3b) Lemma A.1
-  Moments.lean         (3c) Lemmas A.2, A.6(1)
+  Moments.lean         (3c) Lemmas A.2, A.6(1); 1-D step in StatFoundations/Analysis/ConvexIBP.lean
   Contraction.lean     (4) Lemma A.3; Theorem 3.1(1), rank-one Aᵢ
   TotalVariation.lean  (5) Lemmas A.7–A.9; Definition 2.14; Theorem 3.1(2); Corollary 4.1
   Start.lean           (6) Lemma 4.5, Corollary 4.6, Propositions F.2, A.11; Lemma F.1 (existence)

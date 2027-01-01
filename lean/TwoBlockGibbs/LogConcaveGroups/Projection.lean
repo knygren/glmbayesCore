@@ -3,6 +3,7 @@ module
 public import Literature.SaumardWellner2014
 public import StatFoundations.Analysis.SLCTransform
 public import StatFoundations.MeasureTheory.Marginal
+public import StatFoundations.Analysis.ConvexGrowth
 
 /-!
 # Core 29, Lemma A.1: one-dimensional projections
@@ -82,14 +83,15 @@ lemma inv_unit_apply (T : Matrix Unit Unit ℝ) (h : T () () ≠ 0) : T⁻¹ () 
 
 /-- **Lemma A.1 (one-dimensional projections).** If `X` has a probability
 density `p ∈ SLC K`, `K ≻ 0`, and `a ≠ 0`, then `W = aᵀX` has a density `f`
-that is `(aᵀK⁻¹a)⁻¹`-strongly log-concave. Uses Saumard and Wellner (2014),
+that is `(aᵀK⁻¹a)⁻¹`-strongly log-concave, and vanishes nowhere if `p` does.
+Uses Saumard and Wellner (2014),
 Theorem 3.8. -/
 theorem lemma_A1 (hE1 : Literature.SaumardWellner2014.Theorem38) {K : Matrix ι ι ℝ}
     (hK : K.PosDef) {p : (ι → ℝ) → ℝ≥0∞} (hp : Measurable p) (h1 : ∫⁻ x, p x = 1)
     (hslc : SLC K p) {a : ι → ℝ} (ha : a ≠ 0) :
     ∃ f : ℝ → ℝ≥0∞, Measurable f ∧
       (volume.withDensity p).map (fun x => a ⬝ᵥ x) = volume.withDensity f ∧
-      SLC1 (a ⬝ᵥ (K⁻¹ *ᵥ a))⁻¹ f := by
+      SLC1 (a ⬝ᵥ (K⁻¹ *ᵥ a))⁻¹ f ∧ ((∀ x, p x ≠ 0) → ∀ w, f w ≠ 0) := by
   obtain ⟨j, hj⟩ := Function.ne_iff.1 ha
   have hj : a j ≠ 0 := hj
   -- the change of variables `Y = LX`
@@ -131,9 +133,18 @@ theorem lemma_A1 (hE1 : Literature.SaumardWellner2014.Theorem38) {K : Matrix ι 
     cases (splitEquiv j).symm i with
     | inl u => exact measurable_fst
     | inr k => exact (measurable_pi_apply k).comp measurable_snd
+  have hq0 : (∀ x, p x ≠ 0) → ∀ z, q z ≠ 0 := by
+    intro hpos z
+    rw [hq]
+    exact mul_ne_zero (ENNReal.ofReal_pos.2 (abs_pos.2 (inv_ne_zero hLdet.ne_zero))).ne' (hpos _)
+  have hfpos : (∀ x, p x ≠ 0) → ∀ w : ℝ, ∫⁻ y : {k // k ≠ j} → ℝ,
+      q (Sum.elim (fun _ : Unit => w) y ∘ (splitEquiv j).symm) ≠ 0 := by
+    intro hpos w
+    exact (lintegral_pos_of_ne_zero (hqm.comp (hEm.comp (measurable_const.prodMk measurable_id)))
+      fun y => hq0 hpos _).ne'
   refine ⟨fun w => ∫⁻ y : {k // k ≠ j} → ℝ,
       q (Sum.elim (fun _ : Unit => w) y ∘ (splitEquiv j).symm),
-    (hqm.comp hEm).lintegral_prod_right', by rw [hW, hmarg], ?_⟩
+    (hqm.comp hEm).lintegral_prod_right', by rw [hW, hmarg], ?_, hfpos⟩
   -- the hypotheses of Theorem 3.8 for the reindexed density of `Y`
   have hinj : Function.Injective (L⁻¹).mulVec :=
     mulVec_injective_iff_isUnit.2 (isUnit_nonsing_inv_iff.2 ((isUnit_iff_isUnit_det L).2 hLdet))
