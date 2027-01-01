@@ -1,6 +1,8 @@
 import StatFoundations
 import Core05.Defs
 import Core05.Components
+import Core05.Segments
+import Core05.Envelope
 
 /-!
 # Core 05: root module
@@ -39,3 +41,29 @@ show only `[propext, Classical.choice, Quot.sound]`.
 #print axioms Core05.Data.D_antitone
 #print axioms Core05.Data.D_ge
 #print axioms Core05.Data.D_nonpos
+
+-- Lemma 4: interior cells
+#print axioms Core05.Data.cell_crossing
+#print axioms Core05.Data.D_le_BCell
+#print axioms Core05.Data.ell_le_cellEnv
+#print axioms Core05.Data.ell_eq_cellEnv
+#print axioms Core05.Data.cellEnv_eq_min_piece
+#print axioms Core05.Data.cell_rho_pos
+
+-- Lemma 5: the left tail
+#print axioms Core05.Data.D_le_BLeft
+#print axioms Core05.Data.ell_le_leftEnv
+#print axioms Core05.Data.ell_eq_leftEnv
+#print axioms Core05.Data.leftEnv_eq_piece
+#print axioms Core05.Data.left_rho_pos
+
+-- Lemma 6: the right tail
+#print axioms Core05.Data.ell_le_rightEnv
+#print axioms Core05.Data.ell_eq_rightEnv
+#print axioms Core05.Data.rightEnv_eq_piece
+#print axioms Core05.Data.shape_pos
+
+-- Propositions 3-4 and the envelope on any grid
+#print axioms Core05.Data.ell_sub_cellEnv
+#print axioms Core05.Data.correction_le_one
+#print axioms Core05.Data.ell_le_env_grid
