@@ -1,7 +1,8 @@
 # Core 05: Lean build plan
 
 Which Lean file holds each target of `ASSUMPTIONS.md`, and in which
-order. Status: plan only (1 Jan 2027).
+order. Status (1 Jan 2027): rounds 1–6 built with only the standard axioms;
+round 7 written.
 
 ## Files
 
@@ -34,7 +35,7 @@ gamma masses, simultaneous diagonalization with a PSD matrix) go to
 | 4 | Lemma 3; Z_U < ∞; Corollary 1 | gamma integrals (Mathlib) | medium |
 | 5 | Theorem 2, truncation | Stat-Lean rejection sampling (2 files to patch) | medium |
 | 6 | Lemma 1, Propositions 1–2 | `SimultaneousDiag` extended to PSD | medium |
-| 7 | Theorem 1 | Gaussian density (Stat-Lean, 7 files, or our own) | medium to high |
+| 7 | Theorem 1 | 1-D normal densities in whitened coordinates (no Stat-Lean) | medium |
 
 Rounds 1–3 are pure real analysis and carry the paper's new content:
 the envelope is valid on every grid, and its loss is of second order.

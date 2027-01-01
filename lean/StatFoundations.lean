@@ -16,6 +16,7 @@ public import StatFoundations.Probability.Gaussian.LinearKernel
 public import StatFoundations.Misc
 public import StatFoundations.LinearAlgebra.SimultaneousDiag
 public import StatFoundations.Analysis.Concave
+public import StatFoundations.MeasureTheory.Map
 
 /-!
 # StatFoundations

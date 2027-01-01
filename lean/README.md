@@ -66,3 +66,9 @@ This folder is excluded from the R package build (`^lean$` in
 names. `Core27/INDEX.md` maps each numbered item of Core 27 to its Lean
 declaration; `Core27/PLAN.md` §1 lists the files. Core 27 itself links
 back from its section "Formal verification".
+
+## Working with Statlib and Stat-Lean
+
+See `UPSTREAM.md`: small patches to either library are applied locally and
+recorded as candidate issues; results neither library has are proved here
+first and recorded as candidate contributions.

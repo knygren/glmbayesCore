@@ -16,13 +16,14 @@ densities even though Mathlib gives none for a general `N(μ, Σ)`.
 * **2.1** `multivariateGaussian_diagonal`:
   `N(0, diag v) = toLp # (Π_j N(0, v_j))` for `v ≥ 0`, by characteristic
   functions. A zero variance gives a point mass, as Mathlib's `gaussianReal`
-  already does.
+  already does. `multivariateGaussian_diagonal_mean`: the same with a mean.
 * **2.3** `tv_pi_eq_subtype`: if two product laws agree on the coordinates
   outside `p`, their TV is the TV of the coordinates in `p` (F3 and F4).
   `tv_diagonal_block` combines this with 2.1.
 * **2.4** `pi_withDensity_ofReal`: a product of laws with densities has the
   product density. `pi_gaussianReal_withDensity` specializes it to 1-D
-  normals.
+  normals, and `pi_gaussianReal_withDensity_of_ne` to independent 1-D
+  normals with their own means and variances.
 
 Every result is proved; nothing is assumed.
 -/
@@ -53,6 +54,28 @@ theorem multivariateGaussian_diagonal {ι : Type*} [Fintype ι] [DecidableEq ι]
   simp_rw [charFun_gaussianReal, ← Complex.exp_sum]
   congr 1
   simp [hcoe, Finset.sum_div]
+
+/-- **Diagonal normals with a mean are products.** For `v ≥ 0`,
+`N(m, diag v) = toLp # (Π_j N(m_j, v_j))`. -/
+theorem multivariateGaussian_diagonal_mean {ι : Type*} [Fintype ι] [DecidableEq ι] (m : ι → ℝ)
+    {v : ι → ℝ} (hv : 0 ≤ v) :
+    multivariateGaussian (toLp 2 m) (diagonal v)
+      = (Measure.pi fun j => gaussianReal (m j) (v j).toNNReal).map (toLp 2) := by
+  have hcoe : ∀ j, ((v j).toNNReal : ℝ) = v j := fun j => Real.coe_toNNReal _ (hv j)
+  have hq : ∀ t : EuclideanSpace ℝ ι, t ⬝ᵥ diagonal v *ᵥ t = ∑ j, v j * t j ^ 2 := by
+    intro t
+    simp only [mulVec_diagonal, dotProduct]
+    exact Finset.sum_congr rfl fun j _ => by ring
+  have hi : ∀ t : EuclideanSpace ℝ ι, ⟪t, toLp 2 m⟫ = ∑ j, t j * m j := by
+    intro t
+    simp [PiLp.inner_apply, mul_comm]
+  apply Measure.ext_of_charFun
+  funext t
+  rw [charFun_multivariateGaussian (PosSemidef.diagonal hv), charFun_pi, hq, hi]
+  simp_rw [charFun_gaussianReal, ← Complex.exp_sum]
+  congr 1
+  push_cast [hcoe]
+  rw [Finset.sum_mul, Finset.sum_div, ← Finset.sum_sub_distrib]
 
 /-! ### 2.3: dropping the coordinates where two products agree -/
 
@@ -128,5 +151,24 @@ theorem pi_gaussianReal_withDensity {J : Type*} [Fintype J] {v : NNReal} (hv : v
           fun x => ENNReal.ofReal (gaussianPDFReal 0 v x) from funext fun _ => he]
   exact pi_withDensity_ofReal _ _ (fun _ => integrable_gaussianPDFReal 0 v)
     (fun _ x => gaussianPDFReal_nonneg 0 v x)
+
+/-- **Independent 1-D normals have the product density.** For variances
+`v j ≠ 0`, `Π_j N(m j, v j) = (∏_j φ(x_j; m j, v j)) · Lebesgue`. -/
+theorem pi_gaussianReal_withDensity_of_ne {J : Type*} [Fintype J] (m : J → ℝ) (v : J → NNReal)
+    (hv : ∀ j, v j ≠ 0) :
+    Measure.pi (fun j => gaussianReal (m j) (v j))
+      = (Measure.pi fun _ : J => (volume : Measure ℝ)).withDensity
+          fun x => ENNReal.ofReal (∏ j, gaussianPDFReal (m j) (v j) (x j)) := by
+  have he : ∀ j, gaussianReal (m j) (v j)
+      = volume.withDensity fun x => ENNReal.ofReal (gaussianPDFReal (m j) (v j) x) :=
+    fun j => gaussianReal_of_var_ne_zero (m j) (hv j)
+  have : ∀ j, SigmaFinite
+      ((volume : Measure ℝ).withDensity fun x => ENNReal.ofReal (gaussianPDFReal (m j) (v j) x)) :=
+    fun j => by rw [← he j]; infer_instance
+  rw [show (fun j => gaussianReal (m j) (v j))
+      = fun j => (volume : Measure ℝ).withDensity
+          fun x => ENNReal.ofReal (gaussianPDFReal (m j) (v j) x) from funext he]
+  exact pi_withDensity_ofReal _ _ (fun j => integrable_gaussianPDFReal (m j) (v j))
+    (fun j x => gaussianPDFReal_nonneg (m j) (v j) x)
 
 end StatFoundations

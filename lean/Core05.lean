@@ -7,6 +7,9 @@ import Core05.Tightness
 import Core05.GammaPieces
 import Core05.Mass
 import Core05.Exactness
+import Core05.Model
+import Core05.Composition
+import Core05.BetaScale
 
 /-!
 # Core 05: root module
@@ -105,3 +108,31 @@ show only `[propext, Classical.choice, Quot.sound]`.
 #print axioms Core05.accept_iff
 #print axioms Core05.Data.theorem2
 #print axioms Core05.Data.theorem2_window
+
+-- Section 2 (algebraic part): from the model to the scalars
+#print axioms Core05.Model.exists_whitening
+#print axioms Core05.Model.lam_nonneg
+#print axioms Core05.Model.t_eq_zero
+#print axioms Core05.Model.lemma1_det
+#print axioms Core05.Model.rss_whitened
+#print axioms Core05.Model.complete_square
+#print axioms Core05.Model.S_eq
+#print axioms Core05.Model.R0_nonneg
+#print axioms Core05.Model.ell_eq
+
+-- Propositions 1–2 and Theorem 1: the two-step scheme is exact
+#print axioms Core05.Model.condKernel_eq_pi
+#print axioms Core05.Model.margDens_mul_condDens
+#print axioms Core05.Model.margDens_exp
+#print axioms Core05.Model.theorem1
+#print axioms Core05.Model.theorem1_smul
+#print axioms StatFoundations.pi_gaussianReal_withDensity_of_ne
+
+-- Theorem 1 on the β scale: β | τ ~ N(m(τ), Q(τ)⁻¹)
+#print axioms Core05.Model.toBeta_zstar
+#print axioms Core05.Model.cov_eq
+#print axioms Core05.Model.condKernelBeta_gaussian
+#print axioms Core05.Model.theorem1_beta
+#print axioms Core05.Model.theorem1_beta_smul
+#print axioms StatFoundations.multivariateGaussian_diagonal_mean
+#print axioms StatFoundations.map_withDensity_comp

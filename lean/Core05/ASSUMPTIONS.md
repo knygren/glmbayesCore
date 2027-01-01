@@ -162,9 +162,11 @@ rounds are independent, and the number of rounds is geometric. Devroye
 
 **G2. The multivariate Gaussian integral.** ∫ exp(−½(β − m)ᵀQ(β − m)) dβ
 = (2π)^{p/2} |Q|^{−1/2} for Q ≻ 0, i.e. N(m, Q⁻¹) has the usual density.
-**Available:** Stat-Lean `multivariateGaussian_eq_smul_withDensity`
-(seven files to patch), or proved from the one-dimensional case through
-the whitened coordinates of Lemma 1.
+**Not needed as stated (round 7).** In the whitened coordinates of Lemma 1
+the conditional law is a product of 1-D normals, so Theorem 1 uses only
+Mathlib's 1-D normal density (`gaussianReal`, `gaussianPDFReal`) and
+`StatFoundations.pi_gaussianReal_withDensity_of_ne`. The β-scale constant
+`|det H|` cancels on normalization.
 
 **G3. The gamma integral.** ∫₀^∞ τ^{κ−1} e^{−ρτ} dτ = Γ(κ) ρ^{−κ} for
 κ, ρ > 0, and the change of variables τ = e^ψ. **Available:** Mathlib
