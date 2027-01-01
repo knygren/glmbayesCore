@@ -262,6 +262,144 @@ for "j ≥ i" on `Fin n`) are the parts most likely to grow. A fallback for
 N(0, Aᵢ⁻¹) as N(0, common part) ∗ N(0, block part). That gives the upper
 bound directly, and an upper bound is all Lemma 2 needs.
 
+## 2c. Design: Layer 4 in Lean (to agree before coding)
+
+Written 31 Dec 2026, after M4. Layer 4 turns the Layer 2 algebra and
+Theorem 2 into statements about the sampler. What is already proved and
+will be reused:
+
+| Reused | What it gives |
+|---|---|
+| `covSeq`, `covSeq_eq` (Claim 3, first display) | S_l = R (Σ_{i<2l} Aⁱ) Rᴴ for Remark 13's recursion, with W = P₁₁⁻¹, M = P₁₂P₂₂⁻¹P₂₁, A = RᴴMR |
+| `claim3_ratio`, `remark11_eigen` | S_l Σ₁₁⁻¹ is similar to I − A^{2l}; its eigenvalues are 1 − aᵢ^{2l} |
+| `claim2_mean` | (Tˡe)ᵀ Σ₁₁⁻¹ (Tˡe) ≤ λ^{2l} eᵀΣ₁₁⁻¹e, with T = P₁₁⁻¹M and Σ₁₁⁻¹ = P₁₁ − M |
+| `rate_eigen_mem_of_posDef`, `rate_posSemidef` | the eigenvalues aᵢ of A lie in [0, 1) when P ≻ 0 |
+| `remark12_schur` | Σ₁₁⁻¹ = P₁₁ − P₁₂P₂₂⁻¹P₂₁ |
+| `theorem2` (the W-hypothesis form) | TV(N(μ₁, S₁), N(μ₂, S₂)) ≤ Σᵢ dTerm(n − i, k_{i+1}/kᵢ) + erf₁(½ δ/√2), given W with W S₂ Wᴴ = I, W S₁ Wᴴ = diag(1/k_{j+1}) |
+| `remark5`, `remark17`, `remark18`, `erfN_mono` | the envelopes for Corollary 1 |
+
+Everything new is about **one object**: the law of x₁ after l sweeps.
+
+### The central choice: define the kernels by their formulas
+
+Core 27's Definition 4 updates each block from its full conditional under
+N(μ, Σ). Two ways to put that in Lean:
+
+- **(A, recommended) Define the two updates as linear-Gaussian kernels by
+  Core 27's formulas** (Remark 14):
+
+      x₂ | x₁ ~ N(μ₂ − P₂₂⁻¹P₂₁(x₁ − μ₁), P₂₂⁻¹),
+      x₁ | x₂ ~ N(μ₁ − P₁₁⁻¹P₁₂(x₂ − μ₂), P₁₁⁻¹).
+
+  Theorem 3 and Corollary 1 then need no conditional distributions at all:
+  they compare the chain's l-step law with N(μ₁, Σ₁₁), and that target is
+  given explicitly. The statement that these kernels *are* the full
+  conditionals of N(μ, Σ) (F6, first part) is not used by any bound. It
+  becomes an optional add-on, 4.7 below, cited or proved.
+- **(B) Build the kernels from Mathlib's `condDistrib` of N(μ, Σ).** This
+  is faithful to the wording but needs the Gaussian conditioning theorem,
+  which neither Mathlib nor Statlib has. Its proof runs through
+  disintegration on `EuclideanSpace ℝ (Fin m ⊕ Fin n)` against the product
+  of the two block spaces. That is the largest and least certain piece of
+  work available here, and the bounds don't need it.
+
+### Pieces
+
+**Library (StatFoundations), new file `Probability/Gaussian/LinearKernel.lean`:**
+
+| Order | Result | Proof | Size |
+|---|---|---|---|
+| 4.0a | `gaussKernel c B R : Kernel (E n) (E m)`, x ↦ N(c + Bx, R), for R ⪰ 0 (`E k = EuclideanSpace ℝ (Fin k)`) | built as the map of `deterministic id ×ₖ const N(0, R)` under (x, z) ↦ c + Bx + z, so that it is measurable by construction; then `gaussKernel_apply` | M |
+| 4.0b | **F6, second part, proved:** `gaussKernel c B R ∘ₘ N(m, S) = N(c + Bm, BSBᵀ + R)` | the composition is the image of N(m, S) ⊗ N(0, R) under (x, z) ↦ c + Bx + z, i.e. (affine image) ∗ N(0, R); then `multivariateGaussian_map_affine` and `multivariateGaussian_conv` | M |
+| 4.0c | `multivariateGaussian x 0 = dirac x` | characteristic functions | S |
+
+The hardest step is probably matching Mathlib's kernel API for 4.0a and
+4.0b (`Kernel.prod`, `Measure.comp`, `Kernel.map`). These are about
+measure plumbing, not mathematics.
+
+**Core 27, new file `Core27/GibbsKernel.lean`:**
+
+| Order | ID | Result | Proof | Size |
+|---|---|---|---|---|
+| 4.1 | T-R14, D4–D5 | `upd2`, `upd1`: the two `gaussKernel`s of choice (A); `gibbsX1 := upd1 ∘ₖ upd2` (Definition 5) | definitions | S |
+| 4.2 | D6 | `lawX1 x₀ l`: the law of x₁⁽ˡ⁾ started at x₀. `lawX1 x₀ 0 = dirac x₀`, `lawX1 x₀ (l+1) = gibbsX1 ∘ₘ lawX1 x₀ l`; equal to the l-fold kernel power applied to x₀ | recursion | S |
+| 4.3 | T-R7, T-R13 | **Remarks 7 and 13 together:** `lawX1 x₀ l = N(μ₁ + Tˡ(x₀ − μ₁), covSeq P₁₁⁻¹ M l)` | induction on l: 4.0c for l = 0, then 4.0b twice per sweep; the two means and covariances collapse to Remark 13's recursion by matrix algebra (P₂₁ = P₁₂ᵀ) | M |
+| 4.4 | T-C2/C4 | **Claims 2 and 4 for the chain:** the mean of `lawX1 x₀ l` minus μ₁ is Tˡ(x₀ − μ₁), and its squared Σ₁₁⁻¹-norm is ≤ (λ*)^{2l} D₀ | 4.3 and `claim2_mean` | S |
+
+**Core 27, `Core27/Theorem3.lean`:**
+
+| Order | ID | Result | Proof | Size |
+|---|---|---|---|---|
+| 4.5a | — | **An explicit W for Theorem 2.** With R a whitening of P₁₁ and A = RᴴMR = U diag(a) Uᴴ, aᵢ sorted ascending, set W = diag(√(1 − aᵢ)) Uᴴ R⁻¹. Then W Σ₁₁ Wᴴ = I and W S_l Wᴴ = diag(1 − aᵢ^{2l}) | Σ₁₁ = R(I − A)⁻¹Rᴴ (Remark 12 and the whitening), `covSeq_eq`, and (1 − a) Σ_{k<2l} aᵏ = 1 − a^{2l} | M |
+| 4.5 | T-T3 | **Theorem 3:** TV(lawX1 x₀ l, N(μ₁, Σ₁₁)) ≤ Σᵢ dTerm(m − i, rᵢ⁽ˡ⁾) + erf₁(½ (λ*)ˡ √D₀ / √2), with rᵢ⁽ˡ⁾ = (1 − aᵢ₋₁^{2l})/(1 − aᵢ^{2l}) and a₀ := 0 | 4.3, `theorem2` with 4.5a (k_{j+1} = 1/(1 − a_j^{2l}) is monotone because a is sorted), 4.4 and `erfN_mono` for the mean term | M |
+
+Route 4.5a skips `lemma2_eigen` and the characteristic-polynomial
+identification: W comes from A's own eigenbasis. This gives Core 27's rᵢ⁽ˡ⁾
+directly, instead of "the sorted eigenvalues of S_l⁻¹Σ₁₁", which would
+then have to be matched with 1/(1 − aᵢ^{2l}) as multisets. Sorting the
+eigenbasis ascending reuses the `Tuple.sort` argument of
+`exists_sorted_simultaneous_diag`. A small general lemma,
+`exists_sorted_eigenbasis`, would go to `SimultaneousDiag.lean`.
+
+**Core 27, `Core27/Corollary1.lean`:**
+
+| Order | ID | Result | Proof | Size |
+|---|---|---|---|---|
+| 4.6a | T-Cor1 | **Corollary 1, as implemented**, for l ≥ 1: the bound of `ASSUMPTIONS.md` T-Cor1 | Theorem 3; `remark18` (mean term); for each variance term, dTerm = 0 if rᵢ⁽ˡ⁾ = 1, else `remark5`, then `remark17` with (a, b) = (aᵢ, aᵢ₋₁) | M |
+| 4.6b | Def. 7 | **Geometric ergodicity:** `GeomErgodic` for d l x₀ = TV(lawX1 x₀ l, N(μ₁, Σ₁₁)), with t = λ* when λ* > 0 | 4.6a with aᵢ^{2l} ≤ (λ*)^{2l} ≤ (λ*)ˡ. If λ* = 0, the variance terms vanish for l ≥ 1 and any t ∈ (0, 1) works | S |
+
+**Optional, last:**
+
+| Order | ID | Result | Notes |
+|---|---|---|---|
+| 4.7 | F6, first part | the two kernels are the full conditionals of N(μ, Σ): N(μ, Σ) = N(μ₂, Σ₂₂) ⊗ₘ upd1 on the product of the block spaces (and the other way round) | cite F6 as a hypothesis, or prove it by characteristic functions on the product space after identifying it with the joint space (`Fin m ⊕ Fin n`). Not needed by 4.5–4.6 |
+| 4.8 | — | **stationarity** as a check: N(μ₁, Σ₁₁) is invariant under `gibbsX1` | from 4.0b: Σ₁₁ is the fixed point of Remark 13's map |
+
+### What the statements will look like
+
+The sampler is given by P = `fromBlocks P11 P12 P12ᴴ P22` ≻ 0 and μ =
+(μ₁, μ₂), with x₁ ∈ `E m` and x₂ ∈ `E n`. Σ₁₁ is *defined* as
+(P₁₁ − P₁₂P₂₂⁻¹P₁₂ᴴ)⁻¹, the Schur complement's inverse. Remark 12 says
+this is the (1,1) block of P⁻¹, so the statements need only P's blocks, as
+`two_block_rate()` does. The aᵢ are A's eigenvalues for any whitening R of
+P₁₁, and λ* is their maximum. `rate_similar_T` shows these do not depend
+on R.
+
+### Assumptions
+
+With choice (A), Layer 4 adds **no cited assumption**:
+- F6's second part (linear-Gaussian kernels) is proved (4.0b);
+- F6's first part is not used by the bounds (4.7 is optional).
+
+Theorem 3 and Corollary 1 then depend on F7 alone, through Theorem 2.
+
+### Statlib
+
+Layer 4 needs only Mathlib's `Kernel`, `∘ₖ` and `∘ₘ`. Statlib's kernel
+data-processing results (`tv_comp_le`, `tv_compProd_left` in the bridge)
+are not used, because Theorem 3 compares two explicit normals. They remain
+what Core 28-S02 needs.
+
+### Risks
+
+1. Kernel plumbing in 4.0a/4.0b (measurability, `Measure.comp` with a
+   mapped product kernel). Fallback: avoid kernels in 4.3 and define
+   `lawX1` by the measure recursion `lawX1 (l+1) = (law of c + BX + Z)`
+   directly, building the kernel only for the statement of Definition 6.
+2. Index bookkeeping between Core 27's i = 1..m with a₀ = 0 and Lean's
+   `Fin m` with `k 0 = 1` (the same shift as in Lemma 2).
+3. Sorting A's eigenbasis ascending (Mathlib's `eigenvalues` carry no
+   order; `eigenvalues₀` are sorted descending).
+
+### Milestones
+
+- **M5a:** 4.0–4.4, the law of the chain.
+- **M5b:** 4.5, Theorem 3.
+- **M5c:** 4.6, Corollary 1 and geometric ergodicity.
+
+About 500–700 new lines in all, similar to Layer 3 without Lemma 2's chain.
+
+
 ## 3. Decisions made before Layer 3
 
 Decided (`MATHLIB_INVENTORY.md` §3): N(μ, Σ) is Mathlib's `multivariateGaussian`; TV is real-valued, `tvDist / 2`; Lemma 2 is proved for the diagonal case and reduced to it. The original questions follow.

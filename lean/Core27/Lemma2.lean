@@ -111,7 +111,7 @@ theorem tv_chain_step (hF7 : ChiNormLawAll) {n : ℕ} {k : ℕ → ℝ} (hk : �
     rw [← heq, tv_self, div_self (hk0 i).ne']
     simp [dTerm]
   · have hlt' : (k (i + 1))⁻¹ < (k i)⁻¹ := inv_strictAnti₀ (hk0 i) hlt
-    rw [tv_block (hF7 _) hm (inv_pos.2 (hk0 (i + 1))) hlt', hcard, inv_div_inv]
+    rw [tv_block (hF7 _ hm) hm (inv_pos.2 (hk0 (i + 1))) hlt', hcard, inv_div_inv]
 
 /-- **Lemma 2, diagonal case.** Under F7, for `k : ℕ → ℝ` monotone with
 `k 0 = 1`,

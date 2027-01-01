@@ -109,7 +109,12 @@ theorem multivariateGaussian_ball (hF7 : ChiNormLaw ι) (hn : 1 ≤ Fintype.card
   rw [hpre, ← Measure.map_apply hm hset, multivariateGaussian_whiten μ hS hW, hstd,
     chi_integral hn hα]
 
-/-- **F7 (cited), in every dimension.** A named hypothesis, not an axiom. -/
-def ChiNormLawAll : Prop := ∀ (J : Type) [Fintype J], ChiNormLaw J
+/-- **F7 (cited), in every dimension `≥ 1`.** A named hypothesis, not an axiom.
+
+The restriction to `1 ≤ card J` is essential: in dimension 0, `ChiNormLaw` is
+false (the left side is `1`, while `chiDensity 0` divides by `Γ(0) = 0` in
+Mathlib, so the right side is `0`). An earlier version quantified over all
+`J`, which made this hypothesis unsatisfiable (corrected 31 Dec 2026). -/
+def ChiNormLawAll : Prop := ∀ (J : Type) [Fintype J], 1 ≤ Fintype.card J → ChiNormLaw J
 
 end StatFoundations
