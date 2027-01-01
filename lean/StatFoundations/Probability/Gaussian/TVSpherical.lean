@@ -1,6 +1,6 @@
 import StatFoundations.Probability.TotalVariation.Basic
 import StatFoundations.Probability.Gaussian.Diagonal
-import StatFoundations.Probability.Gaussian.ChiLaw
+import StatFoundations.Probability.Gaussian.ChiLawProof
 
 /-!
 # Total variation between centred spherical normals
@@ -16,8 +16,8 @@ density is larger exactly on the ball `‖x‖² ≤ m ln r · s s'/(s' − s)`
 (`dens_le_iff`), and each law gives the ball an `erf_m` probability
 (`pi_gaussian_ball`).
 
-**Assumption.** F7, the χ law, as the hypothesis `ChiNormLaw J` (see
-`ChiLaw.lean`). Everything else is proved. Core 27 calls `sphericalTV`
+**Assumptions.** None. The ball probabilities use the χ law (F7), proved in
+`ChiLawProof.lean` from Stat-Lean's χ² law. Core 27 calls `sphericalTV`
 `dTerm` and uses `tv_pi_gaussianReal` in its Lemma 2.
 -/
 
@@ -87,9 +87,9 @@ lemma toEuclideanCLM_diagonal_const {J : Type*} [Fintype J] [DecidableEq J] (c :
   ext j
   simp [mulVec_diagonal]
 
-/-- **Ball probabilities of a spherical normal.** Under F7, for `v > 0` and
+/-- **Ball probabilities of a spherical normal.** For `v > 0` and
 `α ≥ 0`, `Π_J N(0, v){‖x‖ ≤ α} = erf_m(α / √v / √2)`, `m = card J ≥ 1`. -/
-theorem pi_gaussian_ball {J : Type} [Fintype J] [DecidableEq J] (hF7 : ChiNormLaw J)
+theorem pi_gaussian_ball {J : Type} [Fintype J] [DecidableEq J]
     (hm : 1 ≤ Fintype.card J) {v : ℝ} (hv : 0 < v) {α : ℝ} (hα : 0 ≤ α) :
     (Measure.pi fun _ : J => gaussianReal 0 v.toNNReal).real (toLp 2 ⁻¹' {y | ‖y‖ ≤ α})
       = erfN (Fintype.card J) (α / √v / √2) := by
@@ -103,7 +103,7 @@ theorem pi_gaussian_ball {J : Type} [Fintype J] [DecidableEq J] (hF7 : ChiNormLa
     simp only [Pi.star_apply, star_trivial]
     rw [mul_comm ((√v)⁻¹) v, mul_assoc, ← mul_inv, Real.mul_self_sqrt hv.le,
       mul_inv_cancel₀ hv.ne']
-  have h3 := multivariateGaussian_ball hF7 hm 0 (PosSemidef.diagonal (d := fun _ : J => v) fun _ => hv.le) hW
+  have h3 := multivariateGaussian_ball hm 0 (PosSemidef.diagonal (d := fun _ : J => v) fun _ => hv.le) hW
     (α := α / √v) (by positivity)
   have hset : {x : EuclideanSpace ℝ J |
       ‖toEuclideanCLM (𝕜 := ℝ) (diagonal fun _ : J => (√v)⁻¹) (x - 0)‖ ≤ α / √v}
@@ -122,10 +122,10 @@ theorem pi_gaussian_ball {J : Type} [Fintype J] [DecidableEq J] (hF7 : ChiNormLa
   simp only [Measure.real]
   rw [← MeasurableEquiv.coe_toLp, MeasurableEquiv.map_apply]
 
-/-- **TV between spherical normals.** Under F7, for `0 < s < s'`,
+/-- **TV between spherical normals.** For `0 < s < s'`,
 `TV(Π_J N(0, s), Π_J N(0, s')) = sphericalTV m (s'/s)`, `m = card J ≥ 1`.
 (Core 27, proof of Lemma 2, steps 2.5–2.7.) -/
-theorem tv_pi_gaussianReal {J : Type} [Fintype J] [DecidableEq J] (hF7 : ChiNormLaw J)
+theorem tv_pi_gaussianReal {J : Type} [Fintype J] [DecidableEq J]
     (hm : 1 ≤ Fintype.card J) {s s' : ℝ} (hs : 0 < s) (hss : s < s') :
     tv (Measure.pi fun _ : J => gaussianReal 0 s.toNNReal)
         (Measure.pi fun _ : J => gaussianReal 0 s'.toNNReal)
@@ -184,8 +184,8 @@ theorem tv_pi_gaussianReal {J : Type} [Fintype J] [DecidableEq J] (hF7 : ChiNorm
     · intro h
       calc ‖toLp 2 z‖ ^ 2 ≤ √t ^ 2 := pow_le_pow_left₀ (norm_nonneg _) h 2
         _ = t := Real.sq_sqrt ht
-  rw [hS, hset, pi_gaussian_ball hF7 hm hs (Real.sqrt_nonneg t),
-    pi_gaussian_ball hF7 hm hs' (Real.sqrt_nonneg t)]
+  rw [hS, hset, pi_gaussian_ball hm hs (Real.sqrt_nonneg t),
+    pi_gaussian_ball hm hs' (Real.sqrt_nonneg t)]
   simp only [sphericalTV, hr, ↓reduceIte]
   have e1 : √t / √s / √2 = √(s' / s / (s' / s - 1) * ((Fintype.card J : ℝ) * log (s' / s) / 2)) := by
     rw [← Real.sqrt_div ht s, ← Real.sqrt_div (div_nonneg ht hs.le) 2]

@@ -5,15 +5,15 @@ and **which Lean file** will hold each one. The statements, assumptions and
 references are in `ASSUMPTIONS.md`; IDs such as T-L2 and F7 refer to that
 document.
 
-Status (31 Dec 2026): **M1–M4 done.** Layers 1–3 are proved, built against Mathlib `a202af4c` with no `sorry`; every result depends only on `propext`, `Classical.choice` and `Quot.sound`, with F7 the only cited assumption (as the hypothesis `ChiNormLaw` / `ChiNormLawAll`).
+Status (31 Dec 2026): **M1–M4 done.** Layers 1–3 are proved, built against Mathlib `a202af4c` with no `sorry`; every result depends only on `propext`, `Classical.choice` and `Quot.sound`, with no cited assumption: F7, the last one, was proved on 31 Dec 2026 from Stat-Lean's χ² law (`ChiLawProof.lean`).
 
 - Layer 1: Remarks 2, 4, 5, 17 and 18 (`Remark2.lean`, `Envelope.lean`).
 - Layer 2: Remark 12 and the two forms of T (`BlockInverse.lean`); the spectrum of A in [0, 1) and Remark 8 (`RateMatrix.lean`); Claim 3 and Remark 11 (`VarianceAlgebra.lean`); Claim 2's contraction (`Contraction.lean`). All stated for any whitening R of P₁₁ (Rᴴ P₁₁ R = I) instead of P₁₁^{-1/2}.
-- Layer 3: Remark 3 (`Remark3.lean`, from F7); Lemma 1 with no cited assumption, also with Core 27's δ (`Lemma1.lean`, M3); Lemma 2, including `lemma2_eigen` (F8, from Mathlib's spectral theorem) and `lemma2_core` in Core 27's terms (`Lemma2.lean`); Theorem 2 and `theorem2_core` (`Theorem2.lean`, M4).
+- Layer 3: Remark 3 (`Remark3.lean`, from F7, now proved); Lemma 1 with no cited assumption, also with Core 27's δ (`Lemma1.lean`, M3); Lemma 2, including `lemma2_eigen` (F8, from Mathlib's spectral theorem) and `lemma2_core` in Core 27's terms (`Lemma2.lean`); Theorem 2 and `theorem2_core` (`Theorem2.lean`, M4).
 
 On 31 Dec 2026 the general results were moved to the `StatFoundations` library (`../LIBRARY_SPLIT.md`). Core 27's files keep the numbered results, thin wrappers under Core 27's names, and Core 27's own objects. File names below are the current ones.
 
-Representation (`MATHLIB_INVENTORY.md` §3, agreed): N(μ, Σ) is `multivariateGaussian`; TV is `tvDist / 2`; F6 and F7 stay cited.
+Representation (`MATHLIB_INVENTORY.md` §3, agreed): N(μ, Σ) is `multivariateGaussian`; TV is `tvDist / 2`; F6 and F7 stay cited. (Update: F7 proved, 31 Dec 2026.)
 
 Next: Layer 4 (M5). Layer 4 is planned.
 
@@ -41,7 +41,8 @@ lean/                              Lake project (excluded from the R build: ^lea
     Probability/Gaussian/Basic.lean       F5 affine images and whitening; Φ and F9
     Probability/Gaussian/Convolution.lean sums of independent normals; the rank-one normal
     Probability/Gaussian/Diagonal.lean    diagonal normals as products; product densities
-    Probability/Gaussian/ChiLaw.lean      F7 (cited) and ball probabilities
+    Probability/Gaussian/ChiLaw.lean      the χ law as a property (F7); ball probabilities from it
+    Probability/Gaussian/ChiLawProof.lean F7 proved from Stat-Lean's χ² law
     Probability/Gaussian/OneDim.lean      TV between 1-D normals; 2Φ(a) − 1 = erf₁(a/√2)
     Probability/Gaussian/TVSameCovariance.lean  TV between normals with a common covariance
     Probability/Gaussian/TVSpherical.lean TV between centred spherical normals (sphericalTV)
@@ -58,7 +59,7 @@ lean/                              Lake project (excluded from the R build: ^lea
     RateMatrix.lean                spectrum of A (T-SP); Remark 8
     VarianceAlgebra.lean           Claim 3 as a matrix identity; Remark 11
     Contraction.lean               Claim 2's contraction
-    Remark3.lean                   Remark 3 (wrapper, F7)
+    Remark3.lean                   Remark 3 (wrapper)
     Lemma1.lean                    Lemma 1, erf₁ form and Core 27's δ
     Lemma2.lean                    Lemma 2: the chain, lemma2, lemma2_eigen, lemma2_core
     Theorem2.lean                  Theorem 2, theorem2_core
@@ -371,7 +372,8 @@ With choice (A), Layer 4 adds **no cited assumption**:
 - F6's second part (linear-Gaussian kernels) is proved (4.0b);
 - F6's first part is not used by the bounds (4.7 is optional).
 
-Theorem 3 and Corollary 1 then depend on F7 alone, through Theorem 2.
+Theorem 3 and Corollary 1 then depend on no cited assumption (F7, used
+through Theorem 2, is proved).
 
 ### Statlib
 

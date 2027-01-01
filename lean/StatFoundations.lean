@@ -5,6 +5,7 @@ import StatFoundations.LinearAlgebra.Schur
 import StatFoundations.LinearAlgebra.Spectral
 import StatFoundations.SpecialFunctions.ErfN
 import StatFoundations.Probability.Gaussian.ChiLaw
+import StatFoundations.Probability.Gaussian.ChiLawProof
 import StatFoundations.Probability.Gaussian.OneDim
 import StatFoundations.Probability.Gaussian.Convolution
 import StatFoundations.Probability.Gaussian.TVSameCovariance
@@ -21,5 +22,6 @@ Lean from Mathlib, independent of any one paper. Paper-specific libraries
 them. See `LIBRARY_SPLIT.md` for what belongs here.
 
 `StatFoundations.Probability.TotalVariation.StatlibBridge` depends on
-Statlib and is built separately.
+Statlib and is built separately. `Probability.Gaussian.ChiLawProof` depends
+on Stat-Lean (its χ² law) and is part of the main build.
 -/

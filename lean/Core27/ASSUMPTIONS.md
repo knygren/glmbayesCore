@@ -4,7 +4,9 @@
 
 Status (31 Dec 2026): checked against `vignettes/Core-27.Rmd`. Layers 1–3
 of `PLAN.md` are proved in Lean (Remarks 2–5, 8, 11, 12, 17, 18; Claims 2
-and 3 as matrix identities; Lemmas 1 and 2; Theorem 2), with only F7 cited.
+and 3 as matrix identities; Lemmas 1 and 2; Theorem 2), with no cited
+assumption: F7, the last one, was proved on 31 Dec 2026 from Stat-Lean's
+χ² law.
 Layer 4 (the Gibbs sampler: Remarks 7, 13, 14; Claims 2–4 for the chain;
 Theorem 3; Corollary 1) is still to do. File names below are the current
 ones; general results are in the `StatFoundations` library
@@ -21,7 +23,7 @@ ones; general results are in the `StatFoundations` library
 | F4 common independent factor | proved | `SF/TotalVariation/Basic.lean` |
 | F5 Gaussian transformations | proved, or in Mathlib | `SF/Gaussian/Basic.lean`, `SF/Gaussian/Convolution.lean` |
 | F6 Gaussian conditionals and kernels | **cited**, not yet used | Layer 4 |
-| F7 χ law of ‖Z‖ | **cited**, hypothesis `ChiNormLaw` / `ChiNormLawAll` | `SF/Gaussian/ChiLaw.lean` |
+| F7 χ law of ‖Z‖ | proved, from Stat-Lean's χ² law (`chiNormLaw`, `chiNormLawAll`) | `SF/Gaussian/ChiLawProof.lean` |
 | F8 spectral theorem | proved, from Mathlib | `StatFoundations/LinearAlgebra/SimultaneousDiag.lean` |
 | F9 Φ(−t) = 1 − Φ(t) | proved | `SF/Gaussian/Basic.lean` |
 
@@ -189,7 +191,8 @@ Proof, as in Core 27:
   of a normal), F8, T-R3.
 - Used by: the variance term of `.two_block_tv_bound_one()`. It sorts the
   eigenvalues in ascending order, as Lemma 2 requires.
-- **Lean (`Core27/Lemma2.lean`):** proved with F7 cited (`ChiNormLawAll`).
+- **Lean (`Core27/Lemma2.lean`):** proved, with no cited assumption (F7 is
+  proved).
   Core 27's full-density Scheffé step is replaced by the diagonal chain:
   each step is the exact TV between two spherical normals
   (`SF/Gaussian/TVSpherical.lean`, `tv_pi_gaussianReal`), which is `dTerm`.
@@ -393,16 +396,22 @@ measurable inverse, then ‖h#P, h#Q‖_TV = ‖P, Q‖_TV.
 density t^{m/2−1} e^{−t/2} / (2^{m/2} Γ(m/2)) for t > 0.
 - References: Johnson, Kotz & Balakrishnan (1994), *Continuous Univariate
   Distributions*, Vol. 1, 2nd ed., Ch. 18; Muirhead (1982), Ch. 1.
-- An alternative is integration of radial functions, possibly available in
-  Mathlib as `integral_fun_norm_addHaar`, which would let us prove F7
-  rather than assume it.
-- **Cited, in Lean as the hypothesis `ChiNormLaw ι`** (`SF/Gaussian/ChiLaw.lean`;
-  `ChiNormLawAll` for every dimension at once), in the
-  equivalent χ form for the norm: P(‖Z‖ ≤ α) = ∫₀^α 2^{1−m/2} r^{m−1}
-  e^{−r²/2} / Γ(m/2) dr. This is the density above after t = r² (same
-  reference, the χ distribution). The norm form makes the substitution into
-  Definition 1 linear. Remark 3 is proved from it (`remark3`, wrapping
+- Stated in Lean as the property `ChiNormLaw ι` (`SF/Gaussian/ChiLaw.lean`;
+  `ChiNormLawAll` for every dimension ≥ 1), in the equivalent χ form for the
+  norm: P(‖Z‖ ≤ α) = ∫₀^α 2^{1−m/2} r^{m−1} e^{−r²/2} / Γ(m/2) dr. This is
+  the density above after t = r² (same reference, the χ distribution). The
+  norm form makes the substitution into Definition 1 linear.
+- **Proved** (31 Dec 2026) in `SF/Gaussian/ChiLawProof.lean`:
+  `map_normSq_stdGaussian` (‖Z‖² ~ χ²_m) from Stat-Lean's
+  `map_sum_sq_eq_chiSquared` (https://github.com/StatLean/Stat-Lean,
+  `StatLean/MultipleTesting/ForMathlib/ChiSquared.lean`, χ²_m defined as
+  Mathlib's Gamma(m/2, 1/2)), then `chiNormLaw` and `chiNormLawAll` by the
+  substitution t = r². Remark 3 follows (`remark3`, wrapping
   `multivariateGaussian_ball`).
+- `ChiNormLaw` is false for m = 0 (Mathlib sets Γ(0) = 0), so
+  `ChiNormLawAll` requires m ≥ 1. Before 31 Dec 2026 it quantified over all
+  dimensions, which made it unsatisfiable and Lemma 2 and Theorem 2
+  vacuous as then stated; corrected and proved the same day.
 
 **F8. Spectral theorem.** Real symmetric matrices are orthogonally
 diagonalizable. For S, S′ ≻ 0, the matrix Σ₂^{1/2}Σ₁⁻¹Σ₂^{1/2} is
@@ -504,16 +513,15 @@ There the index of the error function and the n in the formula agree.
 
 ## 6. Open items
 
-1. **Pinpoint references.** Exact theorem numbers for F6 and F7, the two
-   assumptions still cited. (F2, F3, F5 and F8 are now proved, so their
-   references are background only.)
+1. **Pinpoint references.** Exact theorem numbers for F6, the one
+   assumption still cited (Layer 4 only). (F1–F5, F7, F8 and F9 are now
+   proved, so their references are background only.)
 2. **Core 27's list of corrections.** Add a note that every mean-term
    constant is Remark 2 at index 1, and fix the typos in Remark 16 and
    Definition 7 (§4).
 3. ~~The Lean definition of erfₙ.~~ Done: `erfN` is Definition 1 (Brown's
-   integral), T-R2 is proved by calculus on it, and T-R3 is a theorem
-   from F7.
+   integral), T-R2 is proved by calculus on it, and T-R3 is a theorem.
 4. **Mathlib inventory (Stage 2).** Done for Layer 3
-   (`MATHLIB_INVENTORY.md`). Still open: F7 against
-   `integral_fun_norm_addHaar` (which could turn F7 into a theorem), and F6
-   against Mathlib's and Statlib's kernel results, for Layer 4.
+   (`MATHLIB_INVENTORY.md`); F7 was then proved via Stat-Lean. Still open:
+   F6 against Mathlib's, Statlib's and Stat-Lean's kernel and Gaussian
+   conditioning results, for Layer 4.

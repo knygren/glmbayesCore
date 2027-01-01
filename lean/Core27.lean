@@ -20,10 +20,10 @@ depends on anything beyond Lean's standard axioms (`propext`,
 `Classical.choice`, `Quot.sound`). In particular, they would list
 `sorryAx` if a proof were incomplete.
 
-Cited assumptions from `Core27/ASSUMPTIONS.md` enter as explicit
+Cited assumptions from `Core27/ASSUMPTIONS.md` would enter as explicit
 hypotheses of the theorems that need them, never as axioms. Through
-Layer 3 only F7 is cited, as the hypothesis `ChiNormLaw` (Remark 3) or
-`ChiNormLawAll` (Lemma 2, Theorem 2); F1–F5, F8 and F9 are proved.
+Layer 3 there are none: F1–F5, F8 and F9 are proved from Mathlib, and F7
+(the χ law) from Stat-Lean's χ² law (`chiNormLaw`, 31 Dec 2026).
 
 General results are in the `StatFoundations` library (imported first);
 their `#print axioms` lines carry the `StatFoundations.` prefix and are
@@ -70,7 +70,7 @@ grouped by the round of `LIBRARY_SPLIT.md` that moved them.
 #print axioms StatFoundations.multivariateGaussian_whiten
 #print axioms StatFoundations.Phi_neg
 
--- Layer 3: Remark 3 (F7 as the hypothesis ChiNormLaw)
+-- Layer 3: Remark 3 (no cited assumption)
 #print axioms StatFoundations.chi_const
 #print axioms StatFoundations.chi_pointwise
 #print axioms StatFoundations.chi_integral
@@ -89,13 +89,13 @@ grouped by the round of `LIBRARY_SPLIT.md` that moved them.
 #print axioms StatFoundations.pi_withDensity_ofReal
 #print axioms StatFoundations.pi_gaussianReal_withDensity
 
--- Layer 3: Lemma 2 (F7 as the hypothesis ChiNormLawAll)
+-- Layer 3: Lemma 2 (no cited assumption)
 #print axioms Core27.tv_block
 #print axioms Core27.tv_chain_step
 #print axioms Core27.lemma2_diag
 #print axioms Core27.lemma2
 
--- Layer 3: Theorem 2 (milestone M4; F7 as the hypothesis ChiNormLawAll)
+-- Layer 3: Theorem 2 (milestone M4; no cited assumption)
 #print axioms Core27.theorem2
 
 -- Layer 3: simultaneous diagonalization (F8, from Mathlib) and Core 27's statements
@@ -144,3 +144,9 @@ grouped by the round of `LIBRARY_SPLIT.md` that moved them.
 #print axioms StatFoundations.simul_charpoly
 #print axioms StatFoundations.exists_sorted_simultaneous_diag
 #print axioms StatFoundations.runMax_eq
+
+-- F7 proved from Stat-Lean's chi-squared law
+#print axioms StatFoundations.map_normSq_stdGaussian
+#print axioms StatFoundations.chiNormLaw
+#print axioms StatFoundations.chiNormLawAll
+#print axioms StatFoundations.multivariateGaussian_ball_of_chiNormLaw

@@ -19,10 +19,9 @@ Proved here:
   to pass from `Fin n` to any finite `ι`);
 * `chiSquared_gamma_pointwise`: after `t = r²`, the Gamma density times
   `|dt/dr| = 2r` is `chiDensity n r`;
-* `chiNormLaw`, `chiNormLawAll`: F7 in the form used by `ChiLaw.lean`.
-
-Not yet imported by `StatFoundations.lean`: build on its own with
-`lake build StatFoundations.Probability.Gaussian.ChiLawProof`.
+* `chiNormLaw`, `chiNormLawAll`: F7 in the form used by `ChiLaw.lean`;
+* `multivariateGaussian_ball`: ball probabilities of a normal (Core 27's
+  Remark 3), with no hypothesis.
 -/
 
 open Real MeasureTheory ProbabilityTheory Set
@@ -136,5 +135,17 @@ theorem chiNormLaw {ι : Type*} [Fintype ι] (hn : 1 ≤ Fintype.card ι) : ChiN
 
 /-- **F7 in every dimension `≥ 1`, proved.** -/
 theorem chiNormLawAll : ChiNormLawAll := fun _ _ hJ => chiNormLaw hJ
+
+open Matrix in
+/-- **Ball probabilities of a normal** (Core 27's Remark 3). For
+`X ~ N(μ, S)` and any `W` with `W S Wᴴ = 1`,
+`P(‖W (X - μ)‖ ≤ α) = erfₙ(α/√2)`, with `n = card ι ≥ 1` and `α ≥ 0`. -/
+theorem multivariateGaussian_ball {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (hn : 1 ≤ Fintype.card ι) (μ : EuclideanSpace ℝ ι)
+    {S : Matrix ι ι ℝ} (hS : S.PosSemidef) {W : Matrix ι ι ℝ} (hW : W * S * Wᴴ = 1)
+    {α : ℝ} (hα : 0 ≤ α) :
+    (multivariateGaussian μ S).real {x | ‖Matrix.toEuclideanCLM (𝕜 := ℝ) W (x - μ)‖ ≤ α}
+      = erfN (Fintype.card ι) (α / √2) :=
+  multivariateGaussian_ball_of_chiNormLaw (chiNormLaw hn) hn μ hS hW hα
 
 end StatFoundations

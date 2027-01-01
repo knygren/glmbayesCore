@@ -12,7 +12,7 @@ Two kinds of library:
 
 | Folder | Vignette | Status |
 |---|---|---|
-| `Core27/` | Core 27: TV bounds for Gaussian two-block Gibbs samplers (Nygren 2020) | M1–M4 done (Layers 1–3: Remarks 2–5, 8, 11, 12, 17, 18; Lemmas 1, 2; Theorem 2), with F7 the only cited assumption. Layer 4 (Theorem 3, Corollary 1) next |
+| `Core27/` | Core 27: TV bounds for Gaussian two-block Gibbs samplers (Nygren 2020) | M1–M4 done (Layers 1–3: Remarks 2–5, 8, 11, 12, 17, 18; Lemmas 1, 2; Theorem 2), with no cited assumption (F7 proved from Stat-Lean's χ² law). Layer 4 (Theorem 3, Corollary 1) next |
 | `Core28-S02/` | Core 28-S02: the two-block route and `m_convergence` | planned |
 
 ## Building
@@ -31,11 +31,12 @@ This folder is excluded from the R package build (`^lean$` in
 ## Dependencies
 
 - Mathlib, pinned in `lakefile.toml`.
+- Stat-Lean (https://github.com/StatLean/Stat-Lean, pinned commit, no patch needed). Used by `StatFoundations/Probability/Gaussian/ChiLawProof.lean` for the χ² law (F7); part of the main build.
 - Statlib (pinned commit, with a one-line local patch; see `patches/README.md`). Used only by `StatFoundations/Probability/TotalVariation/StatlibBridge.lean`, which the main build does not import. Build it with `lake build StatFoundations.Probability.TotalVariation.StatlibBridge`. See `STATLIB_INVENTORY.md` for what Statlib offers.
 
 ## Libraries
 
-**`StatFoundations/`** (see `LIBRARY_SPLIT.md` for what belongs here):
+**`StatFoundations/`** (see `LIBRARY_SPLIT.md` for what belongs here; 15 files):
 
 | File | Contents |
 |---|---|
@@ -48,7 +49,8 @@ This folder is excluded from the R package build (`^lean$` in
 | `Probability/Gaussian/Basic.lean` | affine images and whitening of normals; Φ |
 | `Probability/Gaussian/Convolution.lean` | sums of independent normals; the rank-one normal |
 | `Probability/Gaussian/Diagonal.lean` | diagonal normals as products, product densities |
-| `Probability/Gaussian/ChiLaw.lean` | the χ law (cited) and ball probabilities |
+| `Probability/Gaussian/ChiLaw.lean` | the χ law as a property, and ball probabilities from it |
+| `Probability/Gaussian/ChiLawProof.lean` | the χ law proved (from Stat-Lean's χ² law); ball probabilities unconditionally |
 | `Probability/Gaussian/OneDim.lean` | TV between 1-D normals; 2Φ(a) − 1 = erf₁(a/√2) |
 | `Probability/Gaussian/TVSameCovariance.lean` | TV between normals with a common covariance, 2Φ(δ/2) − 1 |
 | `Probability/Gaussian/TVSpherical.lean` | exact TV between centred spherical normals |

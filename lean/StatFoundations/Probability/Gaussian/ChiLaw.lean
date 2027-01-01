@@ -6,20 +6,23 @@ import StatFoundations.Probability.Gaussian.Basic
 
 Moved from `Core27/Chi.lean` (31 Dec 2026).
 
-**The χ law is a cited assumption** (Core 27's F7). It enters as the
-hypothesis `ChiNormLaw ι`: the norm of a standard normal vector on `ℝ^ι`
-has density `2^{1-n/2} r^{n-1} e^{-r²/2} / Γ(n/2)`, `n = card ι`. This is
+**The χ law** (Core 27's F7) is stated here as the property
+`ChiNormLaw ι`: the norm of a standard normal vector on `ℝ^ι` has density `2^{1-n/2} r^{n-1} e^{-r²/2} / Γ(n/2)`, `n = card ι`. This is
 the χ² law after `t = r²` (Johnson, Kotz & Balakrishnan 1994, Vol. 1,
 Ch. 18). It is stated for the norm because the substitution `r = √2 u`
 into the generalized error function is then linear.
 
 Proved here, with no further assumptions:
 * `chi_pointwise`, `chi_integral`: `∫₀^α χₙ(r) dr = erfₙ(α/√2)`;
-* `multivariateGaussian_ball`: for `X ~ N(μ, S)` and any `W` with
-  `W S Wᴴ = 1`, `P(‖W (X - μ)‖ ≤ α) = erfₙ(α/√2)` (Core 27's Remark 3).
+* `multivariateGaussian_ball_of_chiNormLaw`: given `ChiNormLaw ι`, for
+  `X ~ N(μ, S)` and any `W` with `W S Wᴴ = 1`,
+  `P(‖W (X - μ)‖ ≤ α) = erfₙ(α/√2)` (Core 27's Remark 3).
 
-`ChiNormLawAll` is F7 in every dimension (moved from `Core27/Lemma2.lean`,
-round 2c).
+`ChiNormLawAll` is F7 in every dimension `≥ 1` (moved from
+`Core27/Lemma2.lean`, round 2c). Until 31 Dec 2026 F7 was a cited
+assumption; `ChiLawProof.lean` now proves `ChiNormLaw` and `ChiNormLawAll`
+from Stat-Lean's χ² law and states the ball probabilities unconditionally
+(`multivariateGaussian_ball`).
 -/
 
 open Real MeasureTheory ProbabilityTheory Set Matrix
@@ -31,8 +34,9 @@ namespace StatFoundations
 noncomputable def chiDensity (n : ℕ) (r : ℝ) : ℝ :=
   (2 : ℝ) ^ (1 - (n : ℝ) / 2) * r ^ ((n : ℝ) - 1) * exp (-r ^ 2 / 2) / Gamma ((n : ℝ) / 2)
 
-/-- **F7 (cited).** The norm of a standard normal vector on `ℝ^ι` has the χ
-law with `n = card ι` degrees of freedom. A named hypothesis, not an axiom. -/
+/-- **F7.** The norm of a standard normal vector on `ℝ^ι` has the χ law with
+`n = card ι` degrees of freedom. Proved for `n ≥ 1` as `chiNormLaw` in
+`ChiLawProof.lean` (false for `n = 0`; see `ChiNormLawAll`). -/
 def ChiNormLaw (ι : Type*) [Fintype ι] : Prop :=
   ∀ α : ℝ, 0 ≤ α →
     (stdGaussian (EuclideanSpace ℝ ι)).real {z | ‖z‖ ≤ α}
@@ -91,9 +95,12 @@ theorem chi_integral {n : ℕ} (hn : 1 ≤ n) {α : ℝ} (hα : 0 ≤ α) :
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- **Ball probabilities of a normal** (Core 27's Remark 3). Under F7, for `X ~ N(μ, S)` and any `W` with `W S Wᴴ = 1`,
-`P(‖W (X - μ)‖ ≤ α) = erfₙ(α/√2)`, with `n = card ι ≥ 1` and `α ≥ 0`. -/
-theorem multivariateGaussian_ball (hF7 : ChiNormLaw ι) (hn : 1 ≤ Fintype.card ι) (μ : EuclideanSpace ℝ ι)
+/-- **Ball probabilities of a normal, from the χ law.** Given `ChiNormLaw ι`,
+for `X ~ N(μ, S)` and any `W` with `W S Wᴴ = 1`,
+`P(‖W (X - μ)‖ ≤ α) = erfₙ(α/√2)`, with `n = card ι ≥ 1` and `α ≥ 0`.
+`ChiLawProof.lean` proves `ChiNormLaw` and states this without the hypothesis
+(`multivariateGaussian_ball`). -/
+theorem multivariateGaussian_ball_of_chiNormLaw (hF7 : ChiNormLaw ι) (hn : 1 ≤ Fintype.card ι) (μ : EuclideanSpace ℝ ι)
     {S : Matrix ι ι ℝ} (hS : S.PosSemidef) {W : Matrix ι ι ℝ} (hW : W * S * Wᴴ = 1)
     {α : ℝ} (hα : 0 ≤ α) :
     (multivariateGaussian μ S).real {x | ‖toEuclideanCLM (𝕜 := ℝ) W (x - μ)‖ ≤ α}
@@ -109,7 +116,8 @@ theorem multivariateGaussian_ball (hF7 : ChiNormLaw ι) (hn : 1 ≤ Fintype.card
   rw [hpre, ← Measure.map_apply hm hset, multivariateGaussian_whiten μ hS hW, hstd,
     chi_integral hn hα]
 
-/-- **F7 (cited), in every dimension `≥ 1`.** A named hypothesis, not an axiom.
+/-- **F7 in every dimension `≥ 1`.** Proved as `chiNormLawAll` in
+`ChiLawProof.lean`.
 
 The restriction to `1 ≤ card J` is essential: in dimension 0, `ChiNormLaw` is
 false (the left side is `1`, while `chiDensity 0` divides by `Γ(0) = 0` in

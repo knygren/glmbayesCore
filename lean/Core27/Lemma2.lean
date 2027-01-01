@@ -34,9 +34,9 @@ Here indices are shifted by one (`i ↦ i + 1`), so the sum is
   `LinearAlgebra/SimultaneousDiag.lean`, F8 from Mathlib's spectral theorem),
   which gives `lemma2_core`, Lemma 2 in Core 27's own terms.
 
-**Assumptions.** F7 only, as the hypothesis `ChiNormLawAll` (the χ law in
-every block dimension, StatFoundations `Gaussian/ChiLaw.lean`). Everything
-else is proved. (Rounds 2c and 2d moved the general results to
+**Assumptions.** None. The χ law (F7), which each block step uses, is
+proved in StatFoundations `Gaussian/ChiLawProof.lean` from Stat-Lean's χ²
+law (until 31 Dec 2026 it was the hypothesis `ChiNormLawAll`). (Rounds 2c and 2d moved the general results to
 StatFoundations; round 2d merged `Lemma2Eigen.lean` into this file and
 `Theorem2.lean`.)
 -/
@@ -52,15 +52,15 @@ namespace Core27
 lemma dTerm_eq_sphericalTV (m : ℕ) (r : ℝ) : dTerm m r = sphericalTV m r := rfl
 
 /-- **The spherical block (2.5–2.7)** (`StatFoundations.tv_pi_gaussianReal`).
-Under F7, for `0 < s < s'`,
+For `0 < s < s'`,
 `TV(Π_J N(0, s), Π_J N(0, s')) = dTerm m (s'/s)`, `m = card J ≥ 1`. -/
-theorem tv_block {J : Type} [Fintype J] [DecidableEq J] (hF7 : ChiNormLaw J)
+theorem tv_block {J : Type} [Fintype J] [DecidableEq J]
     (hm : 1 ≤ Fintype.card J) {s s' : ℝ} (hs : 0 < s) (hss : s < s') :
     tv (Measure.pi fun _ : J => gaussianReal 0 s.toNNReal)
         (Measure.pi fun _ : J => gaussianReal 0 s'.toNNReal)
       = dTerm (Fintype.card J) (s' / s) := by
   rw [dTerm_eq_sphericalTV]
-  exact tv_pi_gaussianReal hF7 hm hs hss
+  exact tv_pi_gaussianReal hm hs hss
 
 /-! ### Lemma 2, diagonal case -/
 
@@ -75,9 +75,9 @@ lemma chainVar_pos {n : ℕ} {k : ℕ → ℝ} (hk : ∀ i, 1 ≤ k i) (i : ℕ)
   · exact inv_pos.2 (by linarith [hk ((j : ℕ) + 1)])
   · exact inv_pos.2 (by linarith [hk i])
 
-/-- **One step of the chain.** Under F7, for `i < n`,
+/-- **One step of the chain.** For `i < n`,
 `TV(N(0, diag v_{i+1}), N(0, diag vᵢ)) = dTerm (n − i) (k_{i+1}/kᵢ)`. -/
-theorem tv_chain_step (hF7 : ChiNormLawAll) {n : ℕ} {k : ℕ → ℝ} (hk : ∀ i, 1 ≤ k i)
+theorem tv_chain_step {n : ℕ} {k : ℕ → ℝ} (hk : ∀ i, 1 ≤ k i)
     (hmono : Monotone k) {i : ℕ} (hi : i < n) :
     tv (multivariateGaussian (0 : EuclideanSpace ℝ (Fin n)) (diagonal (chainVar k (i + 1))))
         (multivariateGaussian 0 (diagonal (chainVar k i)))
@@ -111,12 +111,12 @@ theorem tv_chain_step (hF7 : ChiNormLawAll) {n : ℕ} {k : ℕ → ℝ} (hk : �
     rw [← heq, tv_self, div_self (hk0 i).ne']
     simp [dTerm]
   · have hlt' : (k (i + 1))⁻¹ < (k i)⁻¹ := inv_strictAnti₀ (hk0 i) hlt
-    rw [tv_block (hF7 _ hm) hm (inv_pos.2 (hk0 (i + 1))) hlt', hcard, inv_div_inv]
+    rw [tv_block hm (inv_pos.2 (hk0 (i + 1))) hlt', hcard, inv_div_inv]
 
-/-- **Lemma 2, diagonal case.** Under F7, for `k : ℕ → ℝ` monotone with
+/-- **Lemma 2, diagonal case.** For `k : ℕ → ℝ` monotone with
 `k 0 = 1`,
 `TV(N(0, diag(1/k_{j+1})), N(0, I)) ≤ Σ_{i<n} dTerm (n − i) (k_{i+1}/kᵢ)`. -/
-theorem lemma2_diag (hF7 : ChiNormLawAll) {n : ℕ} {k : ℕ → ℝ} (hk0 : k 0 = 1)
+theorem lemma2_diag {n : ℕ} {k : ℕ → ℝ} (hk0 : k 0 = 1)
     (hmono : Monotone k) :
     tv (multivariateGaussian (0 : EuclideanSpace ℝ (Fin n))
           (diagonal fun j : Fin n => (k ((j : ℕ) + 1))⁻¹))
@@ -142,16 +142,16 @@ theorem lemma2_diag (hF7 : ChiNormLawAll) {n : ℕ} {k : ℕ → ℝ} (hk0 : k 0
           (diagonal (chainVar k i))) n
     _ = ∑ i ∈ Finset.range n, dTerm (n - i) (k (i + 1) / k i) :=
         Finset.sum_congr rfl fun i hi =>
-          tv_chain_step hF7 hk hmono (Finset.mem_range.1 hi)
+          tv_chain_step hk hmono (Finset.mem_range.1 hi)
 
 /-! ### Lemma 2, general case -/
 
-/-- **Lemma 2.** Under F7, let `Σ₁, Σ₂ ⪰ 0`, and let `W`, `V` with `V W = 1`,
+/-- **Lemma 2.** Let `Σ₁, Σ₂ ⪰ 0`, and let `W`, `V` with `V W = 1`,
 `W Σ₂ Wᴴ = 1` and `W Σ₁ Wᴴ = diag(1/k_{j+1})`, where `k` is monotone with
 `k 0 = 1` (Core 27: `k` are the sorted eigenvalues of `Σ₂^{1/2}Σ₁⁻¹Σ₂^{1/2}`,
 prepended with `k₀ = 1`). Then
 `TV(N(μ, Σ₁), N(μ, Σ₂)) ≤ Σ_{i<n} dTerm (n − i) (k_{i+1}/kᵢ)`. -/
-theorem lemma2 (hF7 : ChiNormLawAll) {n : ℕ} (μ : EuclideanSpace ℝ (Fin n))
+theorem lemma2 {n : ℕ} (μ : EuclideanSpace ℝ (Fin n))
     {S₁ S₂ : Matrix (Fin n) (Fin n) ℝ} (h₁ : S₁.PosSemidef) (h₂ : S₂.PosSemidef)
     {W V : Matrix (Fin n) (Fin n) ℝ} (hVW : V * W = 1) (hW₂ : W * S₂ * Wᴴ = 1)
     {k : ℕ → ℝ} (hW₁ : W * S₁ * Wᴴ = diagonal fun j : Fin n => (k ((j : ℕ) + 1))⁻¹)
@@ -169,7 +169,7 @@ theorem lemma2 (hF7 : ChiNormLawAll) {n : ℕ} (μ : EuclideanSpace ℝ (Fin n))
       = (multivariateGaussian 0 1).map (fun x => toEuclideanCLM (𝕜 := ℝ) W μ + x) := by
     rw [multivariateGaussian_map_const_add, add_zero]
   rw [e1, e2]
-  exact (tv_map_le _ _ (measurable_const_add _)).trans (lemma2_diag hF7 hk0 hmono)
+  exact (tv_map_le _ _ (measurable_const_add _)).trans (lemma2_diag hk0 hmono)
 
 /-! ### Lemma 2 in Core 27's terms -/
 
@@ -188,11 +188,11 @@ theorem lemma2_eigen {n : ℕ} {S₁ S₂ : Matrix (Fin n) (Fin n) ℝ} (h₁ : 
   exists_sorted_simultaneous_diag h₁ h₂ hle
 
 open Polynomial in
-/-- **Lemma 2 (Core 27's statement).** Under F7, for `Σ₁, Σ₂ ≻ 0` with
+/-- **Lemma 2 (Core 27's statement).** For `Σ₁, Σ₂ ≻ 0` with
 `Σ₁⁻¹ − Σ₂⁻¹ ⪰ 0`, let `1 = k₀ ≤ k₁ ≤ … ≤ kₙ` with `k₁, …, kₙ` the
 eigenvalues of `Σ₁⁻¹Σ₂` (equivalently of `Σ₂^{1/2}Σ₁⁻¹Σ₂^{1/2}`). Then
 `TV(N(μ, Σ₁), N(μ, Σ₂)) ≤ Σ_{i<n} dTerm (n − i) (k_{i+1}/kᵢ)`. -/
-theorem lemma2_core (hF7 : ChiNormLawAll) {n : ℕ} (μ : EuclideanSpace ℝ (Fin n))
+theorem lemma2_core {n : ℕ} (μ : EuclideanSpace ℝ (Fin n))
     {S₁ S₂ : Matrix (Fin n) (Fin n) ℝ} (h₁ : S₁.PosDef) (h₂ : S₂.PosDef)
     (hle : (S₁⁻¹ - S₂⁻¹).PosSemidef) :
     ∃ k : ℕ → ℝ, k 0 = 1 ∧ Monotone k ∧
@@ -201,6 +201,6 @@ theorem lemma2_core (hF7 : ChiNormLawAll) {n : ℕ} (μ : EuclideanSpace ℝ (Fi
         ≤ ∑ i ∈ Finset.range n, dTerm (n - i) (k (i + 1) / k i) := by
   obtain ⟨W, V, k, hVW, hW2, hW1, hk0, hmono, hchar⟩ := lemma2_eigen h₁ h₂ hle
   exact ⟨k, hk0, hmono, hchar,
-    lemma2 hF7 μ h₁.posSemidef h₂.posSemidef hVW hW2 hW1 hk0 hmono⟩
+    lemma2 μ h₁.posSemidef h₂.posSemidef hVW hW2 hW1 hk0 hmono⟩
 
 end Core27
