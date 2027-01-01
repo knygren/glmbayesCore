@@ -124,3 +124,12 @@ here as an axiom.
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.optCost_condLaw_le
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.optCost_block1_le
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.theorem3_1_1
+
+-- Round 5a: Lemma A.9 (Gaussian smoothing; convexity of TV); the coupled kernel
+#print axioms StatFoundations.tv_bind_le
+#print axioms StatFoundations.two_Phi_half_sub_one_le
+#print axioms StatFoundations.tv_gaussian_translate_le
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.lemma_A9
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.exists_block1_coupling
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.pairKernel_fst
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.lintegral_pairKernel

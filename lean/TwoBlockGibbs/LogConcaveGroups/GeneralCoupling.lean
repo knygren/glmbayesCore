@@ -291,20 +291,22 @@ theorem optCost_block1_le (hE1 : Literature.SaumardWellner2014.Theorem38)
   rw [hopt i]
   exact M.optCost_condLaw_le hE1 hE2 hLC hLB i x y
 
-/-! ### The coupled kernel -/
+/-! ### The block-1 coupling -/
 
-/-- **Core 29, Theorem 3.1(1)** (mean-square form, general `Aᵢ`). Under LC,
-LB and `P₀ ≻ 0`, with E1–E4, there is a Markovian coupling of the γ-chain —
-a kernel on pairs with marginals `K(γ, ·)` and `K(γ̃, ·)` — with
-`E‖γ' - γ̃'‖²_{P₀} ≤ ρ_hi² ‖γ - γ̃‖²_{P₀}`. -/
-theorem theorem3_1_1 (hE1 : Literature.SaumardWellner2014.Theorem38)
+/-- **The block-1 coupling.** A Markov kernel `η` from pairs `(γ, γ̃)` to pairs
+`(β, β̃)` with marginals `block1 γ` and `block1 γ̃` under which
+`E‖mean₂β - mean₂β̃‖²_{P₀} ≤ ρ_hi²‖γ - γ̃‖²_{P₀}`: an optimal coupling for the
+separable cost, chosen measurably (E4), with `optCost_block1_le` and
+`general_contraction`. -/
+theorem exists_block1_coupling (hE1 : Literature.SaumardWellner2014.Theorem38)
     (hE2 : Literature.BobkovLedoux2000.Proposition42) (hE3 : Literature.Villani2009.Theorem41)
     (hE4 : Literature.Villani2009.Corollary522) (hLC : M.LC)
     {Cmin : Fin J → Matrix (Fin q) (Fin q) ℝ} (hLB : M.LB Cmin) (hP0 : M.P0.PosDef) :
-    ∃ K2 : Kernel ((Fin p → ℝ) × (Fin p → ℝ)) ((Fin p → ℝ) × (Fin p → ℝ)),
-      (∀ x y, (K2 (x, y)).map Prod.fst = M.gammaKernel x) ∧
-      (∀ x y, (K2 (x, y)).map Prod.snd = M.gammaKernel y) ∧
-      ∀ x y, ∫⁻ z, ENNReal.ofReal ((z.1 - z.2) ⬝ᵥ (M.P0 *ᵥ (z.1 - z.2))) ∂K2 (x, y)
+    ∃ η : Kernel ((Fin p → ℝ) × (Fin p → ℝ)) ((Fin J → Fin q → ℝ) × (Fin J → Fin q → ℝ)),
+      IsMarkovKernel η ∧ (∀ x y, (η (x, y)).map Prod.fst = M.block1 x) ∧
+      (∀ x y, (η (x, y)).map Prod.snd = M.block1 y) ∧
+      ∀ x y, ∫⁻ w, ENNReal.ofReal ((M.mean2 w.1 - M.mean2 w.2)
+          ⬝ᵥ (M.P0 *ᵥ (M.mean2 w.1 - M.mean2 w.2))) ∂η (x, y)
         ≤ ENNReal.ofReal (M.rhoHi Cmin ^ 2 * ((x - y) ⬝ᵥ (M.P0 *ᵥ (x - y)))) := by
   have hprob : ∀ i γ, IsProbabilityMeasure (M.condLaw i γ) := M.condLaw_isProb hLC hLB
   have hB : IsMarkovKernel M.block1 := ⟨fun γ => by
@@ -323,32 +325,7 @@ theorem theorem3_1_1 (hE1 : Literature.SaumardWellner2014.Theorem38)
     simp only [Measure.map_apply measurable_fst MeasurableSet.univ, preimage_univ] at h
     rw [h]
     exact measure_univ⟩⟩
-  set F : ((Fin J → Fin q → ℝ) × (Fin J → Fin q → ℝ)) × (Fin p → ℝ)
-      → (Fin p → ℝ) × (Fin p → ℝ) := fun z => (M.mean2 z.1.1 + z.2, M.mean2 z.1.2 + z.2)
-    with hFdef
-  have hF : Measurable F :=
-    ((M.measurable_mean2.comp (measurable_fst.comp measurable_fst)).add measurable_snd).prodMk
-      ((M.measurable_mean2.comp (measurable_snd.comp measurable_fst)).add measurable_snd)
-  have hg : Measurable fun z : (Fin J → Fin q → ℝ) × (Fin p → ℝ) => M.mean2 z.1 + z.2 :=
-    (M.measurable_mean2.comp measurable_fst).add measurable_snd
-  have happ : ∀ ω, ((η ×ₖ Kernel.const _ M.noise2).map F) ω = ((η ω).prod M.noise2).map F :=
-    fun ω => by rw [Kernel.map_apply _ hF, Kernel.prod_apply, Kernel.const_apply]
-  have hmarg : ∀ ω (f : (Fin J → Fin q → ℝ) × (Fin J → Fin q → ℝ) → Fin J → Fin q → ℝ),
-      Measurable f → (((η ω).map f).prod M.noise2).map (fun z => M.mean2 z.1 + z.2)
-        = ((η ω).prod M.noise2).map (fun z => M.mean2 (f z.1) + z.2) := by
-    intro ω f hf
-    have hpm := Measure.map_prod_map (η ω) M.noise2 hf measurable_id
-    rw [Measure.map_id] at hpm
-    rw [hpm, Measure.map_map hg (hf.prodMap measurable_id)]
-    rfl
-  refine ⟨(η ×ₖ Kernel.const _ M.noise2).map F, fun x y => ?_, fun x y => ?_, fun x y => ?_⟩
-  · rw [happ, Measure.map_map measurable_fst hF, M.gammaKernel_apply x, ← hfst x y,
-      hmarg _ _ measurable_fst]
-    rfl
-  · rw [happ, Measure.map_map measurable_snd hF, M.gammaKernel_apply y, ← hsnd x y,
-      hmarg _ _ measurable_snd]
-    rfl
-  -- the mean-square contraction
+  refine ⟨η, hη1, hfst, hsnd, fun x y => ?_⟩
   have hdet : IsUnit M.P0.det := (Matrix.isUnit_iff_isUnit_det _).1 hP0.isUnit
   have hq : Continuous fun z : (Fin p → ℝ) × (Fin p → ℝ) =>
       (z.1 - z.2) ⬝ᵥ (M.P0 *ᵥ (z.1 - z.2)) :=
@@ -384,16 +361,6 @@ theorem theorem3_1_1 (hE1 : Literature.SaumardWellner2014.Theorem38)
   have hX0 : 0 ≤ (x - y) ⬝ᵥ (M.P0 *ᵥ (x - y)) := by
     simpa using M.P0_posSemidef.dotProduct_mulVec_nonneg (x - y)
   have hρ0 : 0 ≤ M.rhoHi Cmin := M.rhoG_nonneg Cmin
-  have hqm : Measurable fun z : (Fin p → ℝ) × (Fin p → ℝ) =>
-      ENNReal.ofReal ((z.1 - z.2) ⬝ᵥ (M.P0 *ᵥ (z.1 - z.2))) :=
-    ENNReal.measurable_ofReal.comp hq.measurable
-  rw [happ, lintegral_map hqm hF]
-  have e1 : ∫⁻ z, ENNReal.ofReal (((F z).1 - (F z).2) ⬝ᵥ (M.P0 *ᵥ ((F z).1 - (F z).2)))
-        ∂(η (x, y)).prod M.noise2
-      = ∫⁻ z, ENNReal.ofReal ((M.mean2 z.1.1 - M.mean2 z.1.2)
-          ⬝ᵥ (M.P0 *ᵥ (M.mean2 z.1.1 - M.mean2 z.1.2))) ∂(η (x, y)).prod M.noise2 :=
-    lintegral_congr fun z => by simp only [hFdef, add_sub_add_right_eq_sub]
-  rw [e1, ← lintegral_map hφ measurable_fst, Measure.map_fst_prod, measure_univ, one_smul]
   calc ∫⁻ w, ENNReal.ofReal ((M.mean2 w.1 - M.mean2 w.2)
           ⬝ᵥ (M.P0 *ᵥ (M.mean2 w.1 - M.mean2 w.2))) ∂η (x, y)
       ≤ ∫⁻ w, ENNReal.ofReal (M.rhoHi Cmin) * M.sepCost Cmin w.1 w.2 ∂η (x, y) :=
@@ -411,6 +378,106 @@ theorem theorem3_1_1 (hE1 : Literature.SaumardWellner2014.Theorem38)
         rw [← ENNReal.ofReal_mul hρ0]
         congr 1
         ring
+
+/-! ### The coupled kernel -/
+
+/-- Common block-2 noise: `((β, β̃), Z) ↦ (mean₂β + Z, mean₂β̃ + Z)`. -/
+noncomputable def pairMap (z : ((Fin J → Fin q → ℝ) × (Fin J → Fin q → ℝ)) × (Fin p → ℝ)) :
+    (Fin p → ℝ) × (Fin p → ℝ) :=
+  (M.mean2 z.1.1 + z.2, M.mean2 z.1.2 + z.2)
+
+theorem measurable_pairMap : Measurable M.pairMap :=
+  ((M.measurable_mean2.comp (measurable_fst.comp measurable_fst)).add measurable_snd).prodMk
+    ((M.measurable_mean2.comp (measurable_snd.comp measurable_fst)).add measurable_snd)
+
+/-- **The coupled γ-kernel** of a block-1 coupling `η`: couple block 1 by
+`η`, then use common block-2 noise. -/
+noncomputable def pairKernel
+    (η : Kernel ((Fin p → ℝ) × (Fin p → ℝ)) ((Fin J → Fin q → ℝ) × (Fin J → Fin q → ℝ))) :
+    Kernel ((Fin p → ℝ) × (Fin p → ℝ)) ((Fin p → ℝ) × (Fin p → ℝ)) :=
+  (η ×ₖ Kernel.const _ M.noise2).map M.pairMap
+
+variable (η : Kernel ((Fin p → ℝ) × (Fin p → ℝ)) ((Fin J → Fin q → ℝ) × (Fin J → Fin q → ℝ)))
+  [IsMarkovKernel η]
+
+theorem pairKernel_apply (ω : (Fin p → ℝ) × (Fin p → ℝ)) :
+    M.pairKernel η ω = ((η ω).prod M.noise2).map M.pairMap := by
+  rw [pairKernel, Kernel.map_apply _ M.measurable_pairMap, Kernel.prod_apply, Kernel.const_apply]
+
+theorem isMarkovKernel_pairKernel : IsMarkovKernel (M.pairKernel η) :=
+  ⟨fun ω => ⟨by
+    rw [M.pairKernel_apply η, Measure.map_apply M.measurable_pairMap MeasurableSet.univ,
+      preimage_univ]
+    exact measure_univ⟩⟩
+
+omit [IsMarkovKernel η] in
+lemma map_prod_noise (ω : (Fin p → ℝ) × (Fin p → ℝ))
+    {f : (Fin J → Fin q → ℝ) × (Fin J → Fin q → ℝ) → Fin J → Fin q → ℝ} (hf : Measurable f) :
+    (((η ω).map f).prod M.noise2).map (fun z => M.mean2 z.1 + z.2)
+      = ((η ω).prod M.noise2).map (fun z => M.mean2 (f z.1) + z.2) := by
+  have hg : Measurable fun z : (Fin J → Fin q → ℝ) × (Fin p → ℝ) => M.mean2 z.1 + z.2 :=
+    (M.measurable_mean2.comp measurable_fst).add measurable_snd
+  have hpm := Measure.map_prod_map (η ω) M.noise2 hf measurable_id
+  rw [Measure.map_id] at hpm
+  rw [hpm, Measure.map_map hg (hf.prodMap measurable_id)]
+  rfl
+
+/-- If `η` couples `block1 γ` and `block1 γ̃`, the first marginal of the
+coupled γ-kernel is `K(γ, ·)`. -/
+theorem pairKernel_fst {x y : Fin p → ℝ} (h : (η (x, y)).map Prod.fst = M.block1 x) :
+    (M.pairKernel η (x, y)).map Prod.fst = M.gammaKernel x := by
+  rw [M.pairKernel_apply η, Measure.map_map measurable_fst M.measurable_pairMap,
+    M.gammaKernel_apply x, ← h, M.map_prod_noise η _ measurable_fst]
+  rfl
+
+theorem pairKernel_snd {x y : Fin p → ℝ} (h : (η (x, y)).map Prod.snd = M.block1 y) :
+    (M.pairKernel η (x, y)).map Prod.snd = M.gammaKernel y := by
+  rw [M.pairKernel_apply η, Measure.map_map measurable_snd M.measurable_pairMap,
+    M.gammaKernel_apply y, ← h, M.map_prod_noise η _ measurable_snd]
+  rfl
+
+/-- With common noise, `γ' - γ̃' = mean₂β - mean₂β̃`. -/
+theorem lintegral_pairKernel (ω : (Fin p → ℝ) × (Fin p → ℝ)) :
+    ∫⁻ z, ENNReal.ofReal ((z.1 - z.2) ⬝ᵥ (M.P0 *ᵥ (z.1 - z.2))) ∂M.pairKernel η ω
+      = ∫⁻ w, ENNReal.ofReal ((M.mean2 w.1 - M.mean2 w.2)
+          ⬝ᵥ (M.P0 *ᵥ (M.mean2 w.1 - M.mean2 w.2))) ∂η ω := by
+  have hq : Continuous fun z : (Fin p → ℝ) × (Fin p → ℝ) =>
+      (z.1 - z.2) ⬝ᵥ (M.P0 *ᵥ (z.1 - z.2)) :=
+    (continuous_fst.sub continuous_snd).dotProduct
+      (continuous_const.matrix_mulVec (continuous_fst.sub continuous_snd))
+  have hqm : Measurable fun z : (Fin p → ℝ) × (Fin p → ℝ) =>
+      ENNReal.ofReal ((z.1 - z.2) ⬝ᵥ (M.P0 *ᵥ (z.1 - z.2))) :=
+    ENNReal.measurable_ofReal.comp hq.measurable
+  have hφ : Measurable fun w : (Fin J → Fin q → ℝ) × (Fin J → Fin q → ℝ) =>
+      ENNReal.ofReal ((M.mean2 w.1 - M.mean2 w.2) ⬝ᵥ (M.P0 *ᵥ (M.mean2 w.1 - M.mean2 w.2))) := by
+    have h := ENNReal.measurable_ofReal.comp (hq.measurable.comp
+      ((M.measurable_mean2.comp measurable_fst).prodMk (M.measurable_mean2.comp measurable_snd)))
+    exact h
+  rw [M.pairKernel_apply η, lintegral_map hqm M.measurable_pairMap]
+  have e1 : ∫⁻ z, ENNReal.ofReal (((M.pairMap z).1 - (M.pairMap z).2)
+        ⬝ᵥ (M.P0 *ᵥ ((M.pairMap z).1 - (M.pairMap z).2))) ∂(η ω).prod M.noise2
+      = ∫⁻ z, ENNReal.ofReal ((M.mean2 z.1.1 - M.mean2 z.1.2)
+          ⬝ᵥ (M.P0 *ᵥ (M.mean2 z.1.1 - M.mean2 z.1.2))) ∂(η ω).prod M.noise2 :=
+    lintegral_congr fun z => by simp only [pairMap, add_sub_add_right_eq_sub]
+  rw [e1, ← lintegral_map hφ measurable_fst, Measure.map_fst_prod, measure_univ, one_smul]
+
+/-- **Core 29, Theorem 3.1(1)** (mean-square form, general `Aᵢ`). Under LC,
+LB and `P₀ ≻ 0`, with E1–E4, there is a Markovian coupling of the γ-chain —
+a kernel on pairs with marginals `K(γ, ·)` and `K(γ̃, ·)` — with
+`E‖γ' - γ̃'‖²_{P₀} ≤ ρ_hi² ‖γ - γ̃‖²_{P₀}`. -/
+theorem theorem3_1_1 (hE1 : Literature.SaumardWellner2014.Theorem38)
+    (hE2 : Literature.BobkovLedoux2000.Proposition42) (hE3 : Literature.Villani2009.Theorem41)
+    (hE4 : Literature.Villani2009.Corollary522) (hLC : M.LC)
+    {Cmin : Fin J → Matrix (Fin q) (Fin q) ℝ} (hLB : M.LB Cmin) (hP0 : M.P0.PosDef) :
+    ∃ K2 : Kernel ((Fin p → ℝ) × (Fin p → ℝ)) ((Fin p → ℝ) × (Fin p → ℝ)),
+      (∀ x y, (K2 (x, y)).map Prod.fst = M.gammaKernel x) ∧
+      (∀ x y, (K2 (x, y)).map Prod.snd = M.gammaKernel y) ∧
+      ∀ x y, ∫⁻ z, ENNReal.ofReal ((z.1 - z.2) ⬝ᵥ (M.P0 *ᵥ (z.1 - z.2))) ∂K2 (x, y)
+        ≤ ENNReal.ofReal (M.rhoHi Cmin ^ 2 * ((x - y) ⬝ᵥ (M.P0 *ᵥ (x - y)))) := by
+  obtain ⟨η, hη1, hfst, hsnd, hbd⟩ := M.exists_block1_coupling hE1 hE2 hE3 hE4 hLC hLB hP0
+  exact ⟨M.pairKernel η, fun x y => M.pairKernel_fst η (hfst x y),
+    fun x y => M.pairKernel_snd η (hsnd x y),
+    fun x y => (M.lintegral_pairKernel η (x, y)).trans_le (hbd x y)⟩
 
 end Model
 

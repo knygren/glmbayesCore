@@ -12,6 +12,7 @@ public import TwoBlockGibbs.LogConcaveGroups.CoupledKernel
 public import TwoBlockGibbs.LogConcaveGroups.SubGaussian
 public import TwoBlockGibbs.LogConcaveGroups.Transport
 public import TwoBlockGibbs.LogConcaveGroups.GeneralCoupling
+public import TwoBlockGibbs.LogConcaveGroups.Smoothing
 
 /-!
 # Two-block Gibbs samplers with log-concave group likelihoods (Core 29)

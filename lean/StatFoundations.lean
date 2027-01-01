@@ -31,6 +31,9 @@ public import StatFoundations.MeasureTheory.PiDensity
 public import StatFoundations.Analysis.TiltMGF
 public import StatFoundations.Probability.Coupling
 public import StatFoundations.Probability.Gibbs
+public import StatFoundations.Probability.TotalVariation.Mixture
+public import StatFoundations.Probability.Gaussian.Smoothing
+public import StatFoundations.Probability.Gaussian.Density
 
 /-!
 # StatFoundations
