@@ -1,6 +1,8 @@
 module
 
 public import Literature.SaumardWellner2014
+public import Literature.BobkovLedoux2000
+public import Literature.Villani2009
 
 /-!
 # Literature

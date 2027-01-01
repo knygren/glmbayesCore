@@ -101,3 +101,26 @@ here as an axiom.
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.gammaKernel_eq_sampler
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.sampler_contraction
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.theorem3_1_1_rankOne
+
+-- Round G1: the sub-Gaussian bound (core of Lemma A.4(i))
+#print axioms StatFoundations.tilt_mgf_le
+#print axioms TwoBlockGibbs.LogConcaveGroups.subGaussian_of_slc
+
+-- Round G2a: couplings, Gibbs laws, Lemma A.4(ii) (uses E1, E2)
+#print axioms StatFoundations.optCost_le
+#print axioms StatFoundations.lintegral_gibbs
+#print axioms StatFoundations.isProbabilityMeasure_gibbs
+#print axioms StatFoundations.slc_gibbsDens
+#print axioms TwoBlockGibbs.LogConcaveGroups.integral_exp_dot
+#print axioms TwoBlockGibbs.LogConcaveGroups.integrable_dot
+#print axioms TwoBlockGibbs.LogConcaveGroups.lemma_A4_ii
+
+-- Round G3: Theorem 3.1(1) for general Aᵢ, mean-square form (uses E1–E4)
+#print axioms TwoBlockGibbs.LogConcaveGroups.two_dot_le
+#print axioms TwoBlockGibbs.LogConcaveGroups.optCost_pi_le
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.quad_Mmat_le
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.general_contraction
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.condLaw_eq_gibbs
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.optCost_condLaw_le
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.optCost_block1_le
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.theorem3_1_1

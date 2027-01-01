@@ -28,6 +28,9 @@ public import StatFoundations.Analysis.ScoreIdentity
 public import StatFoundations.Analysis.TiltQuantile
 public import StatFoundations.Analysis.QuantileLaw
 public import StatFoundations.MeasureTheory.PiDensity
+public import StatFoundations.Analysis.TiltMGF
+public import StatFoundations.Probability.Coupling
+public import StatFoundations.Probability.Gibbs
 
 /-!
 # StatFoundations

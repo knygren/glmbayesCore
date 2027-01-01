@@ -1,7 +1,25 @@
 # Core 29: Lean build plan
 
 Which Lean file holds each target of `ASSUMPTIONS.md`, and in which order.
-Status (1 Jan 2027): rounds 1–2 built; axioms checked. Round 3a built; axioms checked. Round 3b built; axioms checked. Round 3c part 1 (A.2(iii), A.6(1)) built; axioms checked. Part 2 (A.2(ii)) built; axioms checked. Part 3 (A.2(i) as ≤ d; variance forms of A.2(iii), A.6(1)) built. Round 3 complete. Round 4 is split: 4a (Lemma A.3 in increment and derivative form; the deterministic rank-one contraction step) built; 4b (inversion sampling: the law of the quantile of a uniform; the law of aᵢᵀβᵢ under block 1 as a tilt, via Lemma A.1) built; 4c (the coupled kernel and Theorem 3.1(1), rank-one) built. Round 4 complete (rank-one case of Theorem 3.1(1); general Aᵢ is round 8). Equality in A.2(i) is deferred to round 9 (under UB).
+Status (1 Jan 2027): rounds 1–2 built; axioms checked. Round 3a built; axioms checked. Round 3b built; axioms checked. Round 3c part 1 (A.2(iii), A.6(1)) built; axioms checked. Part 2 (A.2(ii)) built; axioms checked. Part 3 (A.2(i) as ≤ d; variance forms of A.2(iii), A.6(1)) built. Round 3 complete. Round 4 is split: 4a (Lemma A.3 in increment and derivative form; the deterministic rank-one contraction step) built; 4b (inversion sampling: the law of the quantile of a uniform; the law of aᵢᵀβᵢ under block 1 as a tilt, via Lemma A.1) built; 4c (the coupled kernel and Theorem 3.1(1), rank-one) built. Round 4 complete (rank-one case of Theorem 3.1(1); general Aᵢ is round 8). Equality in A.2(i) is deferred to round 9 (under UB). G1 (sub-Gaussian bound) built. G2a (couplings and `optCost`, `StatFoundations/Probability/Coupling.lean`; Gibbs laws, `Gibbs.lean`; E2, E3, E4 stated in `Literature/`; Lemma A.4(ii) for tilts, `Transport.lean`) built; axioms checked. G3 (`GeneralCoupling.lean`: Theorem 3.1(1) for general `Aᵢ` in mean-square form, `theorem3_1_1`, from E1–E4) built; axioms checked. Next: round 5.
+
+## Revised order (1 Jan 2027)
+
+The goal is Theorem 3.1 for general `Aᵢ`. The rank-one case (round 4) stays
+as the E1-only special case; nothing further is built on its quantile
+coupling. Next, in order:
+
+- **G1** (Lemma A.4(i)): the one-dimensional sub-Gaussian bound
+  `log E e^{W - EW} ≤ 1/(2κ)` for κ-strongly log-concave `W`, proved without
+  differentiating under the integral (`StatFoundations/Analysis/TiltMGF.lean`);
+  then `KL(μ_θ ‖ μ_θ') ≤ ½‖θ - θ'‖²_{K⁻¹}` through Lemma A.1.
+- **G2** (Lemma A.4(ii)–(iii)): couplings and `W₂` in the `K`-norm; E2
+  (Bobkov–Ledoux), E3–E4 (Villani) as named hypotheses in `Literature/`.
+- **G3**: the general coupled kernel; Theorem 3.1(1) in mean square.
+- **Round 5** for any Markovian coupling contracting at `ρ_hi`: 5a Lemma A.9;
+  5b joint posterior, `π_γ` and invariance; 5c Lemma A.7(2) via E1
+  (Schur complement `P₀ - R_hi`), Definition 2.14, Lemma A.8; 5d
+  Theorem 3.1(2), Corollary 4.1. Lemma A.7(1) (Tweedie) moves to round 6.
 
 ## Files
 
