@@ -168,3 +168,11 @@ here as an axiom.
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.theorem3_1_2
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.corollary4_1_2
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.corollary4_1_2_mode
+
+-- Round 5e: Lemma A.8 (mode–mean segment) and the ellipsoid form of Definition 2.14 (E1)
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.exists_mode
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.postMoments
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.integral_quad_sub
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.admissible_iff
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.lemma_A8
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.mean_admissible
