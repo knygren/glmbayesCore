@@ -1,0 +1,16 @@
+module
+
+public import TwoBlockGibbs.LogConcaveGroups.Defs
+public import TwoBlockGibbs.LogConcaveGroups.Kernel
+
+/-!
+# Two-block Gibbs samplers with log-concave group likelihoods (Core 29)
+
+`Core-29.Rmd` and its subsections: the ridge-modified model, the contraction
+and total-variation bounds of Theorem 3.1, starting values and run lengths
+(Section 4), and the distance to the true posterior (Section 5). See
+`ASSUMPTIONS.md` and `PLAN.md` in this folder. Cited results are taken from
+the `Literature` library as explicit hypotheses.
+
+Imports every file of `TwoBlockGibbs/LogConcaveGroups/`.
+-/

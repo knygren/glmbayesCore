@@ -1,0 +1,58 @@
+# Core 29: Lean build plan
+
+Which Lean file holds each target of `ASSUMPTIONS.md`, and in which order.
+Status (1 Jan 2027): round 1a written.
+
+## Files
+
+```
+lean/StatFoundations/Analysis/LogConcave.lean   log-concave functions, SLC₂ (precision form),
+                                                K-strong convexity (general definitions)
+lean/Literature/SaumardWellner2014.lean         E1 (Theorem 3.8), as a named Prop
+lean/TwoBlockGibbs/LogConcaveGroups/
+  ASSUMPTIONS.md, PLAN.md
+  Defs.lean            the model (Section 2.1), Assumptions PP, FD, LC, LB, UB,
+                       curvature floors and ceilings (Definition 2.7), the ridge
+                       (Definition 2.1), ρ^G, ρ_hi, ρ_lo, Condition R (Definition 2.10)
+  Kernel.lean          (1b) block-1 conditionals, block 2, the γ-chain kernel (Section 2.3)
+  Rate.lean            (2) Lemmas 2.9, 2.11; Corollaries 4.2–4.4
+  StrongLogConcave.lean (3) Lemmas A.1, A.2, A.5, A.6(1)
+  Contraction.lean     (4) Lemma A.3; Theorem 3.1(1), rank-one Aᵢ
+  TotalVariation.lean  (5) Lemmas A.7–A.9; Definition 2.14; Theorem 3.1(2); Corollary 4.1
+  Start.lean           (6) Lemma 4.5, Corollary 4.6, Propositions F.2, A.11; Lemma F.1 (existence)
+  Bias.lean            (7) Proposition 5.2, Theorem 5.3
+lean/TwoBlockGibbs/LogConcaveGroups.lean        imports every file of the folder
+lean/Checks/LogConcaveGroups.lean               #print axioms (from round 2)
+```
+
+## Order
+
+| Round | Targets | External results | Risk |
+|---|---|---|---|
+| 1a | Definitions; E1 stated | — | low |
+| 1b | Conditionals, block 2, γ-chain kernel | — | medium |
+| 2 | Lemma 2.9, Lemma 2.11, Corollaries 4.2–4.4 | — | low |
+| 3 | Lemmas A.5, A.1, A.2, A.6(1) | E1 | medium |
+| 4 | Lemma A.3; Theorem 3.1(1) for rank-one Aᵢ | E1 | medium–high |
+| 5 | Lemmas A.7–A.9; Definition 2.14; Theorem 3.1(2); Corollary 4.1 | E1 | medium–high |
+| 6 | Lemma 4.5, Corollary 4.6, Propositions F.2, A.11; Lemma F.1 (existence) | E1 | medium |
+| 7 | Proposition 5.2, Theorem 5.3 | E1 | low–medium |
+| 8 | Lemma A.4; Theorem 3.1(1) for general Aᵢ | E1–E4 | medium |
+| 9 | Lemma 2.8; UB results; Theorem 3.1(3)–(4); F.3; Corollaries 4.7–4.8 | E5–E7 | medium |
+| 10 | Prove E1 (from Stat-Lean's Prékopa–Leindler), E6, E7 | — | medium |
+| — | Appendix E (families); q = 1 without E1 | — | low |
+
+## Representation
+
+- Vectors are `Fin n → ℝ` with Lebesgue measure `volume` (as in Core 05);
+  normals are `multivariateGaussian` mapped through `WithLp.ofLp` where a
+  Gaussian law is needed.
+- ρ^G(C) = λ_max(P₀^{-1/2} M(C) P₀^{-1/2}) with M(C) = Σ Aᵢᵀ(Cᵢ + Ψᵢ⁻¹)⁻¹Aᵢ is
+  defined in the equivalent Loewner form inf{ρ ≥ 0 : M(C) ⪯ ρP₀}, which needs
+  no matrix square root (as Core 27 used any whitening instead of P₁₁^{-1/2}).
+- Densities of laws that are only log-concave are `ℝ≥0∞`-valued, so that
+  log-concavity (f(tx + (1−t)y) ≥ f(x)ᵗ f(y)^{1−t}) allows zeros, as in
+  Saumard and Wellner and in Stat-Lean's Prékopa–Leindler.
+- The ridge (Definition 2.1) takes ℓᵢ(mᵢ), ∇ℓᵢ(mᵢ) and Cᵢ^Q as data: Lemma 2.9
+  holds for any quadratic with Hessian −Cᵢ^Q, so no derivatives are needed to
+  state it.

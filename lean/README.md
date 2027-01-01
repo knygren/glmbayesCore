@@ -9,13 +9,17 @@ The proofs are organized by kind of result, not by vignette number:
   model.
 - **`TwoBlockGibbs/`**: convergence of two-block Gibbs samplers, one folder
   per target or model.
+- **`Literature/`**: results from the literature that our proofs use but
+  that are not yet proved in Lean, each a named `Prop` in its source's
+  numbering, taken as an explicit hypothesis where used (never an `axiom`).
+  See `Literature/README.md`.
 - **`Checks/`**: the `#print axioms` checks, one file per result folder.
 
 Each result folder has its own `ASSUMPTIONS.md` (statements, assumptions and
 references), `PLAN.md` (build order and files) and, when complete,
 `INDEX.md` (vignette item → Lean name). `INDEX.md` in this folder maps
 vignettes to folders. Dependencies run one way:
-`StatFoundations` ← `AcceptReject` ← `TwoBlockGibbs` (a Gibbs result may
+`StatFoundations` ← `Literature` ← `AcceptReject` ← `TwoBlockGibbs` (a Gibbs result may
 use an accept–reject result for an exact block draw; never the reverse).
 Machinery shared by two folders of one family goes in that family's
 `Core/` folder; once it no longer depends on the sampler, it moves to
@@ -27,7 +31,7 @@ Machinery shared by two folders of one family goes in that family's
 | `TwoBlockGibbs/GaussianTarget/` | Core 27: TV bounds for Gaussian two-block Gibbs samplers (Nygren 2020) | Complete: Remarks 2–5, 7, 8, 11–13, 17, 18; Lemmas 1, 2; Theorems 2, 3; Corollary 1; geometric ergodicity; no cited assumption |
 | `AcceptReject/LogConcaveGLM/` | Core 03: likelihood-subgradient densities (Nygren and Nygren 2006) | planned |
 | `AcceptReject/GammaDispersion/` | Core 04: accept–reject for the dispersion in Gamma regression | planned |
-| `TwoBlockGibbs/LogConcaveGroups/` | Core 29: two-block Gibbs with log-concave group likelihoods (ridge model, run length, distance to the true posterior) | planned |
+| `TwoBlockGibbs/LogConcaveGroups/` | Core 29: two-block Gibbs with log-concave group likelihoods (ridge model, run length, distance to the true posterior) | in progress (round 1a: definitions; E1 stated in `Literature/`) |
 | `Core28S02/` | Core 28-S02: the two-block route and `m_convergence` | plan only, parked |
 
 ## Building
