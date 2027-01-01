@@ -20,6 +20,13 @@ here as an axiom.
 #print axioms StatFoundations.convexOn_quadForm
 #print axioms StatFoundations.slc_of_strongConvexWith
 #print axioms StatFoundations.StrongConvexWith.add_affine
+#print axioms StatFoundations.SLC.comp_mulVec
+#print axioms StatFoundations.SLC.comp_equiv
+#print axioms StatFoundations.SLC.toSLC1
+#print axioms StatFoundations.map_mulVec_withDensity
+#print axioms StatFoundations.map_fst_withDensity_prod
+#print axioms StatFoundations.map_eval_withDensity
+#print axioms StatFoundations.map_withDensity_tilt
 
 -- Round 1: measurability of the sampler
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.continuous_ell
@@ -44,3 +51,7 @@ here as an axiom.
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.lemma_A5
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.Vpot_strongConvex
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.condDensU_slc
+
+-- Round 3b: Lemma A.1 (E1 is a hypothesis, so it is not an axiom here)
+#print axioms TwoBlockGibbs.LogConcaveGroups.lemma_A1
+#print axioms TwoBlockGibbs.LogConcaveGroups.lemma_A1_tilt
