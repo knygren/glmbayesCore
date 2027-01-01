@@ -10,9 +10,12 @@ public import StatFoundations.MeasureTheory.Marginal
 
 **`withDensity_gaussQuad`.** For `P ≻ 0` there is `c ∈ (0, ∞)` with
 `e^{-½(y-m)ᵀP(y-m)} dy = c · (m + N(0, P⁻¹))` on `ℝ^ι`, for every `m`.
-Mathlib defines `multivariateGaussian` without a density. Proof: whiten
-(`N(0, P⁻¹) = V # N(0, I)`, `V Vᵀ = P⁻¹`), the product density of `N(0, I)`,
-the linear change of variables, and `(Wy)ᵀ(Wy) = yᵀPy` with `W = V⁻¹`.
+Mathlib defines `multivariateGaussian` without a density. Stat-Lean has the
+same fact on `EuclideanSpace` (`multivariateGaussian_eq_smul_withDensity`), but
+its import chain (`ForMathlib/Contiguity.lean`) does not build against the
+current Mathlib, so it is proved here: whiten (`N(0, P⁻¹) = V # N(0, I)`,
+`V Vᵀ = P⁻¹`), the product density of `N(0, I)`, the linear change of
+variables, and `(Wy)ᵀ(Wy) = yᵀPy` with `W = V⁻¹`.
 
 Nothing is assumed.
 -/

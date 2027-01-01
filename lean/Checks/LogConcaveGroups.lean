@@ -133,3 +133,11 @@ here as an axiom.
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.exists_block1_coupling
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.pairKernel_fst
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.lintegral_pairKernel
+
+-- Round 5b: the density of N(0, P⁻¹); π_γ and invariance of the γ-chain
+#print axioms StatFoundations.withDensity_gaussQuad
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.jointExp_eq
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.withDensity_jointDens
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.block1_comp
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.block2_comp
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.gammaKernel_invariant
