@@ -10,11 +10,11 @@ Status (31 Dec 2026): **M1 and M2 done.** Built against Mathlib `a202af4c` with 
 - Layer 1: Remarks 2, 4, 5, 17 and 18 (`ErfN.lean`, `Envelope.lean`).
 - Layer 2: Remark 12 and the two forms of T (`BlockInverse.lean`); the Schur complement of a positive-definite P, the spectrum of A in [0, 1) and Remark 8 (`RateMatrix.lean`); Claim 3 and Remark 11 (`VarianceAlgebra.lean`); Claim 2's contraction (`Contraction.lean`). All stated for any whitening R of P₁₁ (Rᴴ P₁₁ R = I) instead of P₁₁^{-1/2}.
 
-- Layer 3 so far: `TV.lean` (F1–F4, data processing) built cleanly. `Gaussian.lean` (F5, F9) `Chi.lean` (Remark 3, from F7 as the hypothesis `ChiNormLaw`) and `Lemma1.lean` (Lemma 1, M3, with no cited assumption; also with Core 27's δ via `lemma1_mahalanobis`) and `Diagonal.lean` (Lemma 2 steps 2.1, 2.3, 2.4) are written and not yet built.
+- Layer 3 so far: `TV.lean` (F1–F4, data processing) built cleanly. `Gaussian.lean` (F5, F9) `Chi.lean` (Remark 3, from F7 as the hypothesis `ChiNormLaw`) and `Lemma1.lean` (Lemma 1, M3, with no cited assumption; also with Core 27's δ via `lemma1_mahalanobis`) and `Diagonal.lean` (Lemma 2 steps 2.1, 2.3, 2.4) built cleanly (M3 done). `Lemma2.lean` (steps 2.2, 2.5–2.7, `lemma2_diag`, `lemma2`) built cleanly. `Theorem2.lean` (M4) is written and not yet built.
 
 Representation (`MATHLIB_INVENTORY.md` §3, agreed): N(μ, Σ) is `multivariateGaussian`; TV is `tvDist / 2`; F6 and F7 stay cited.
 
-Next: `Lemma2.lean` (§2b steps 2.2, 2.5–2.7), then `Theorem2.lean` (M4). Layer 4 is planned.
+Next: `lemma2_eigen` (F8), then Layer 4. Layer 4 is planned.
 
 ---
 

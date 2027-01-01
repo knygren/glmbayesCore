@@ -94,7 +94,6 @@ theorem chi_integral {n : ℕ} (hn : 1 ≤ n) {α : ℝ} (hα : 0 ≤ α) :
     exact chi_pointwise n hu.1
   rw [h2, h3, intervalIntegral.integral_const_mul, erfN, erfDen_eq hn]
   field_simp
-  try ring
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 

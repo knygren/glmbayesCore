@@ -11,6 +11,8 @@ import Core27.Gaussian
 import Core27.Chi
 import Core27.Lemma1
 import Core27.Diagonal
+import Core27.Lemma2
+import Core27.Theorem2
 
 /-!
 # Core 27: root module
@@ -91,3 +93,16 @@ From `Chi.lean` on, F7 enters as the hypothesis `ChiNormLaw`.
 #print axioms Core27.tv_diagonal_block
 #print axioms Core27.pi_withDensity_ofReal
 #print axioms Core27.pi_gaussianReal_withDensity
+
+-- Layer 3: Lemma 2 (F7 as the hypothesis ChiNormLawAll)
+#print axioms Core27.tv_telescope
+#print axioms Core27.dens_le_iff
+#print axioms Core27.pi_gaussian_ball
+#print axioms Core27.card_block
+#print axioms Core27.tv_block
+#print axioms Core27.tv_chain_step
+#print axioms Core27.lemma2_diag
+#print axioms Core27.lemma2
+
+-- Layer 3: Theorem 2 (milestone M4; F7 as the hypothesis ChiNormLawAll)
+#print axioms Core27.theorem2
