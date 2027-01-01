@@ -21,6 +21,11 @@ General definitions for Core 29 (and any later log-concave work):
 * `StrongConvexWith K U`: `U` and `U - ½ xᵀKx` are convex (Core 29,
   Definition 2.6: `e^{-U}` is then `K`-strongly log-concave).
 * `logConcaveFun_exp_neg`: `e^{-U}` is log-concave when `U` is convex.
+* `convexOn_quadForm`: `x ↦ xᵀCx` is convex for `C ⪰ 0`;
+  `convexOn_dotProduct`, `concaveOn_dotProduct`: linear functions are both.
+* `slc_of_strongConvexWith`: if `U` is `K`-strongly convex, `e^{-U}` is in
+  `SLC K`; `StrongConvexWith.add_affine`: adding an affine function keeps
+  `K`-strong convexity (exponential tilts).
 
 Nothing is assumed.
 -/
@@ -74,5 +79,62 @@ def SLC (P : Matrix ι ι ℝ) (p : (ι → ℝ) → ℝ≥0∞) : Prop :=
 log-concave. No differentiability is required. -/
 def StrongConvexWith (K : Matrix ι ι ℝ) (U : (ι → ℝ) → ℝ) : Prop :=
   ConvexOn ℝ Set.univ U ∧ ConvexOn ℝ Set.univ fun x => U x - 1 / 2 * (x ⬝ᵥ (K *ᵥ x))
+
+/-- **Quadratic forms of positive semidefinite matrices are convex.** -/
+theorem convexOn_quadForm {C : Matrix ι ι ℝ} (hC : C.PosSemidef) :
+    ConvexOn ℝ Set.univ fun x : ι → ℝ => x ⬝ᵥ (C *ᵥ x) := by
+  refine ⟨convex_univ, fun x _ y _ a b ha hb hab => ?_⟩
+  have h : 0 ≤ (x - y) ⬝ᵥ (C *ᵥ (x - y)) := by
+    simpa using hC.dotProduct_mulVec_nonneg (x - y)
+  have e1 : (x - y) ⬝ᵥ (C *ᵥ (x - y))
+      = x ⬝ᵥ (C *ᵥ x) - x ⬝ᵥ (C *ᵥ y) - y ⬝ᵥ (C *ᵥ x) + y ⬝ᵥ (C *ᵥ y) := by
+    simp only [mulVec_sub, dotProduct_sub, sub_dotProduct]
+    ring
+  have e2 : (a • x + b • y) ⬝ᵥ (C *ᵥ (a • x + b • y))
+      = a * a * (x ⬝ᵥ (C *ᵥ x)) + a * b * (x ⬝ᵥ (C *ᵥ y)) + a * b * (y ⬝ᵥ (C *ᵥ x))
+        + b * b * (y ⬝ᵥ (C *ᵥ y)) := by
+    simp only [mulVec_add, mulVec_smul, dotProduct_add, add_dotProduct, dotProduct_smul,
+      smul_dotProduct, smul_eq_mul]
+    ring
+  simp only [smul_eq_mul]
+  rw [e2]
+  rw [e1] at h
+  have key : a * (x ⬝ᵥ (C *ᵥ x)) + b * (y ⬝ᵥ (C *ᵥ y))
+      - (a * a * (x ⬝ᵥ (C *ᵥ x)) + a * b * (x ⬝ᵥ (C *ᵥ y)) + a * b * (y ⬝ᵥ (C *ᵥ x))
+        + b * b * (y ⬝ᵥ (C *ᵥ y)))
+      = a * b * (x ⬝ᵥ (C *ᵥ x) - x ⬝ᵥ (C *ᵥ y) - y ⬝ᵥ (C *ᵥ x) + y ⬝ᵥ (C *ᵥ y)) := by
+    have hb' : b = 1 - a := by linarith
+    subst hb'
+    ring
+  linarith [mul_nonneg (mul_nonneg ha hb) h, key]
+
+/-- Linear functions are convex. -/
+theorem convexOn_dotProduct (w : ι → ℝ) : ConvexOn ℝ Set.univ fun x : ι → ℝ => w ⬝ᵥ x :=
+  ⟨convex_univ, fun x _ y _ a b _ _ _ => by simp [dotProduct_add, dotProduct_smul]⟩
+
+/-- Linear functions are concave. -/
+theorem concaveOn_dotProduct (w : ι → ℝ) : ConcaveOn ℝ Set.univ fun x : ι → ℝ => w ⬝ᵥ x :=
+  ⟨convex_univ, fun x _ y _ a b _ _ _ => by simp [dotProduct_add, dotProduct_smul]⟩
+
+/-- **`K`-strongly convex potentials give `SLC K` densities**: `e^{-U}` is
+`g · exp(-½ xᵀKx)` with `g = e^{-(U - ½ xᵀKx)}` log-concave and finite. -/
+theorem slc_of_strongConvexWith {K : Matrix ι ι ℝ} {U : (ι → ℝ) → ℝ}
+    (hU : StrongConvexWith K U) : SLC K fun x => ENNReal.ofReal (Real.exp (-U x)) := by
+  refine ⟨fun x => ENNReal.ofReal (Real.exp (-(U x - 1 / 2 * (x ⬝ᵥ (K *ᵥ x))))),
+    logConcaveFun_exp_neg hU.2, fun _ => ENNReal.ofReal_ne_top, fun x => ?_⟩
+  rw [gaussKer, ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add]
+  ring_nf
+
+/-- **Tilts keep strong convexity**: `U + (c + wᵀx)` is `K`-strongly convex
+when `U` is. -/
+theorem StrongConvexWith.add_affine {K : Matrix ι ι ℝ} {U : (ι → ℝ) → ℝ}
+    (h : StrongConvexWith K U) (c : ℝ) (w : ι → ℝ) :
+    StrongConvexWith K fun x => U x + (c + w ⬝ᵥ x) := by
+  have ha : ConvexOn ℝ Set.univ fun x : ι → ℝ => c + w ⬝ᵥ x :=
+    (convexOn_const c convex_univ).add (convexOn_dotProduct w)
+  refine ⟨(h.1.add ha).congr fun x _ => ?_, (h.2.add ha).congr fun x _ => ?_⟩
+  · simp only [Pi.add_apply]
+  · simp only [Pi.add_apply]
+    ring
 
 end StatFoundations

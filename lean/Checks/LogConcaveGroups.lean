@@ -16,6 +16,10 @@ here as an axiom.
 #print axioms StatFoundations.logConcaveFun_exp_neg
 #print axioms StatFoundations.exists_pos_smul_le
 #print axioms StatFoundations.sub_inv_add_inv_posSemidef
+#print axioms StatFoundations.inv_sub_inv_posSemidef
+#print axioms StatFoundations.convexOn_quadForm
+#print axioms StatFoundations.slc_of_strongConvexWith
+#print axioms StatFoundations.StrongConvexWith.add_affine
 
 -- Round 1: measurability of the sampler
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.continuous_ell
@@ -30,3 +34,13 @@ here as an axiom.
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.corollary4_4
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.corollary4_4_lt_one
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.lemma2_11
+
+-- Round 3a: Lemma 2.9 and Lemma A.5
+#print axioms TwoBlockGibbs.LogConcaveGroups.lemma2_9_floor
+#print axioms TwoBlockGibbs.LogConcaveGroups.lemma2_9_ceiling
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.rhoG_antitone
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.ridge_LB
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.lemma2_9_rhoHi
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.lemma_A5
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.Vpot_strongConvex
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.condDensU_slc

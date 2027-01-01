@@ -13,6 +13,8 @@ simultaneous diagonalization of `SimultaneousDiag.lean`:
 * `sub_inv_add_inv_posSemidef`: for `Ψ ≻ 0` and `C ⪰ κΨ⁻¹` with `κ ≥ 0`,
   `Ψ - (C + Ψ⁻¹)⁻¹ ⪰ κ/(1 + κ) · Ψ`. With `κ = 0`: `(C + Ψ⁻¹)⁻¹ ⪯ Ψ`.
   (`C ⪰ κΨ⁻¹` is `λ_min(Ψ^{1/2} C Ψ^{1/2}) ≥ κ`, without square roots.)
+* `inv_sub_inv_posSemidef`: for `B ≻ 0` and `A ⪰ B`, `B⁻¹ ⪰ A⁻¹` (the
+  inverse is antitone in the Loewner order);
 * `quad_rect`: `(Av)ᵀG(Av) = vᵀ(AᵀGA)v` for rectangular `A`.
 
 Nothing is assumed.
@@ -93,6 +95,35 @@ theorem sub_inv_add_inv_posSemidef {Psi C : Matrix ι ι ℝ} (hPsi : Psi.PosDef
   have key : (d j + 1)⁻¹ + κ / (1 + κ) ≤ 1 := by
     rw [inv_eq_one_div, div_add_div _ _ h1.ne' h2.ne', div_le_one (mul_pos h1 h2)]
     nlinarith [hd j]
+  linarith
+
+/-- **The inverse is antitone:** for `B ≻ 0` and `A - B ⪰ 0`, `B⁻¹ - A⁻¹ ⪰ 0`. -/
+theorem inv_sub_inv_posSemidef {A B : Matrix ι ι ℝ} (hB : B.PosDef) (hAB : (A - B).PosSemidef) :
+    (B⁻¹ - A⁻¹).PosSemidef := by
+  obtain ⟨W, V, d, hVW, hW2, hW1⟩ := exists_simultaneous_diag hAB hB
+  have hd : ∀ j, 0 ≤ d j := by
+    have h := hAB.mul_mul_conjTranspose_same W
+    rw [hW1] at h
+    exact posSemidef_diagonal_iff.1 h
+  have hA : W * A * Wᴴ = diagonal (fun j => d j + 1) := by
+    rw [show A = (A - B) + B from (sub_add_cancel A B).symm, Matrix.mul_add, Matrix.add_mul,
+      hW1, hW2, ← diagonal_one, diagonal_add]
+  have hBinv : B⁻¹ = Wᴴ * W := simul_S2inv hVW hW2
+  have hAinv : A⁻¹ = Wᴴ * diagonal (fun j => (d j + 1)⁻¹) * W :=
+    simul_S1inv hVW hA fun j => (by linarith [hd j] : (0 : ℝ) < d j + 1).ne'
+  rw [hAinv, hBinv]
+  have e : Wᴴ * W - Wᴴ * diagonal (fun j => (d j + 1)⁻¹) * W
+      = Wᴴ * diagonal (fun j => 1 - (d j + 1)⁻¹) * W := by
+    rw [show diagonal (fun j => 1 - (d j + 1)⁻¹) = 1 - diagonal (fun j => (d j + 1)⁻¹) by
+      ext i k
+      by_cases h : i = k <;> simp [h]]
+    simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_one]
+  rw [e]
+  refine (posSemidef_diagonal_iff.2 fun j => ?_).conjTranspose_mul_mul_same W
+  have h1 : 0 < d j + 1 := by linarith [hd j]
+  have key : (d j + 1)⁻¹ ≤ 1 := by
+    rw [inv_eq_one_div, div_le_one h1]
+    linarith [hd j]
   linarith
 
 end StatFoundations
