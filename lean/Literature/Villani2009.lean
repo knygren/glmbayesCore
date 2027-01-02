@@ -2,6 +2,7 @@ module
 
 public import StatFoundations.Probability.Coupling
 public import StatFoundations.Probability.OptimalCoupling
+public import StatFoundations.Probability.OptimalCouplingSelection
 public import Mathlib.Probability.Kernel.Defs
 public import Mathlib.Topology.MetricSpace.Polish
 public import Mathlib.Topology.Semicontinuity.Defs
@@ -28,7 +29,9 @@ Villani); a measurable choice of couplings is a kernel into `X × X`.
 
 **Status:** Theorem 4.1 proved (`theorem41`, from Prokhorov's theorem and
 the portmanteau theorem in Mathlib; `StatFoundations/Probability/OptimalCoupling.lean`).
-Corollary 5.22 assumed (Core 29's E4).
+Corollary 5.22 proved (`corollary522`, from a Kuratowski–Ryll-Nardzewski
+selection theorem for compact values and the identification of the Giry and Borel
+σ-algebras on probability measures; `StatFoundations/Probability/OptimalCouplingSelection.lean`).
 
 **Used in:** Core 29, Lemma A.4(iii), hence Theorem 3.1(1) for general `Aᵢ`.
 -/
@@ -61,5 +64,10 @@ def Corollary522 : Prop :=
       [IsMarkovKernel κ₂],
       ∃ η : Kernel Ω (X × X), ∀ ω,
         IsCoupling (η ω) (κ₁ ω) (κ₂ ω) ∧ ∫⁻ z, c z.1 z.2 ∂η ω = optCost c (κ₁ ω) (κ₂ ω)
+
+/-- **Corollary 5.22 holds** (`StatFoundations.exists_measurable_optimal_coupling`). -/
+theorem corollary522 : Corollary522 := by
+  intro X _ _ _ _ c hc _ Ω _ κ₁ κ₂ _ _
+  exact StatFoundations.exists_measurable_optimal_coupling c hc.lowerSemicontinuous Ω κ₁ κ₂
 
 end Literature.Villani2009

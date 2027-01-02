@@ -98,7 +98,7 @@ theorem offset_F3b (hLC : M.LC) (hLB : M.LB Cmin) (i : Fin J) (γ : Fin p → �
 `bᵢ = min(√q, Lᵢq/2)` and both branches of `ḡ`. -/
 theorem corollary4_7_TD
     (hE2 : Literature.BobkovLedoux2000.Proposition42)
-    (hE4 : Literature.Villani2009.Corollary522) (hLC : M.LC) (hLB : M.LB Cmin)
+    (hLC : M.LC) (hLB : M.LB Cmin)
     (hP0 : M.P0.PosDef) (hR : M.ConditionR Cmin) {γh : Fin p → ℝ} {βh : Fin J → Fin q → ℝ}
     (hmode : ∀ i b, tiltPot (M.Vpot i) (M.A i *ᵥ γh) (βh i) ≤ tiltPot (M.Vpot i) (M.A i *ᵥ γh) b)
     {gℓ : Fin J → (Fin q → ℝ) → Fin q → ℝ} {Hℓ : Fin J → (Fin q → ℝ) → Matrix (Fin q) (Fin q) ℝ}
@@ -118,7 +118,7 @@ theorem corollary4_7_TD
     tv (M.chainLaw (Measure.dirac γh) k) M.piGamma
       ≤ tvShape (M.rhoHi Cmin ^ k * (tfun p (M.GbarMin Cmin γh βh
           (fun i => min (√(q : ℝ)) (L i * q / 2)) n) / √(1 - M.rhoHi Cmin))) := by
-  refine M.corollary4_7_min hE2 hE4 hLC hLB hP0 hR
+  refine M.corollary4_7_min hE2 hLC hLB hP0 hR
     (fun i => le_min (Real.sqrt_nonneg _)
       (div_nonneg (mul_nonneg (hL0 i) (Nat.cast_nonneg q)) (by norm_num)))
     (fun i => ?_) hn0 hn hk
@@ -131,7 +131,7 @@ theorem corollary4_7_TD
 `bᵢ = min(√q, ϑᵢ√(cᵢq/c̲ᵢ), Lᵢq/2)` and `ḡ = min((ρ_hi Σᵢ bᵢ²)^{1/2}, Σᵢ nᵢbᵢ)`. -/
 theorem corollary4_8_full
     (hE2 : Literature.BobkovLedoux2000.Proposition42)
-    (hE4 : Literature.Villani2009.Corollary522) (hLC : M.LC) (hLB : M.LB Cmin)
+    (hLC : M.LC) (hLB : M.LB Cmin)
     (hP0 : M.P0.PosDef) (hR : M.ConditionR Cmin) {γh : Fin p → ℝ} {βh : Fin J → Fin q → ℝ}
     (hmode : ∀ i b, tiltPot (M.Vpot i) (M.A i *ᵥ γh) (βh i) ≤ tiltPot (M.Vpot i) (M.A i *ᵥ γh) b)
     (hUB : M.UB Cmin Cmax) {ϑ c cmin : Fin J → ℝ} (hϑ0 : ∀ i, 0 ≤ ϑ i) (hc0 : ∀ i, 0 ≤ c i)
@@ -160,7 +160,7 @@ theorem corollary4_8_full
       ≤ tvShape (M.rhoHi Cmin ^ k * (tfun p (M.GbarMin Cmin γh βh
           (fun i => min (√(q : ℝ)) (min (ϑ i * √(c i * q / cmin i)) (L i * q / 2))) n)
           / √(1 - M.rhoHi Cmin))) := by
-  refine M.corollary4_7_min hE2 hE4 hLC hLB hP0 hR
+  refine M.corollary4_7_min hE2 hLC hLB hP0 hR
     (fun i => le_min (Real.sqrt_nonneg _) (le_min (mul_nonneg (hϑ0 i) (Real.sqrt_nonneg _))
       (div_nonneg (mul_nonneg (hL0 i) (Nat.cast_nonneg q)) (by norm_num))))
     (fun i => ?_) hn0 hn hk

@@ -21,7 +21,7 @@ public import StatFoundations.Analysis.LogPartition
   point `γ̂` with each `β̂ᵢ` the mode of `fᵢ(· | γ̂)`, and residual `r` of the
   `γ`-equation, `‖∇ log π_γ(γ̂)‖_{P₀⁻¹} ≤ ‖r‖_{P₀⁻¹} + √(ρ_hi J q)`.
 
-Uses E2, E4 as hypotheses, as in Theorem 3.1(2). Nothing else is assumed.
+Uses E2 as hypotheses, as in Theorem 3.1(2). Nothing else is assumed.
 -/
 
 @[expose] public section
@@ -335,11 +335,11 @@ theorem lemma4_5 (hLC : M.LC)
   exact pow_le_pow_left₀ (Real.sqrt_nonneg _) hroot 2
 
 /-- **Core 29, Corollary 4.6 (start at any computed point).** Under LC, LB,
-`P₀ ≻ 0` and Condition R, with E2, E4, for every start `γ⁽⁰⁾` and `k ≥ 1`,
+`P₀ ≻ 0` and Condition R, with E2, for every start `γ⁽⁰⁾` and `k ≥ 1`,
 `TV(L(γ⁽ᵏ⁾), π_γ) ≤ 2Φ(½ρ_hi^k D) - 1` with `D = t(γ⁽⁰⁾)/√(1 - ρ_hi)`. -/
 theorem corollary4_6
     (hE2 : Literature.BobkovLedoux2000.Proposition42)
-    (hE4 : Literature.Villani2009.Corollary522) (hLC : M.LC) (hLB : M.LB Cmin)
+    (hLC : M.LC) (hLB : M.LB Cmin)
     (hP0 : M.P0.PosDef) (hR : M.ConditionR Cmin) (γ0 : Fin p → ℝ) {k : ℕ} (hk : 1 ≤ k) :
     tv (M.chainLaw (Measure.dirac γ0) k) M.piGamma
       ≤ tvShape (M.rhoHi Cmin ^ k * (M.tcert Cmin γ0 / √(1 - M.rhoHi Cmin))) := by
@@ -358,7 +358,7 @@ theorem corollary4_6
       ≤ ENNReal.ofReal (M.tcert Cmin γ0 ^ 2 / (1 - M.rhoHi Cmin)) := by
     rw [← ofReal_integral_eq_lintegral_ofReal hint (ae_of_all _ hq0)]
     exact ENNReal.ofReal_le_ofReal hEle
-  have h := M.theorem3_1_2_bounded_of_le hE2 hE4 hLC hLB hP0 (M.piGammaU_ne_zero hLC)
+  have h := M.theorem3_1_2_bounded_of_le hE2 hLC hLB hP0 (M.piGammaU_ne_zero hLC)
     (M.piGammaU_ne_top hLC hLB hP0 hR) γ0 γ0 hB hc hk
   have hsB : √(M.tcert Cmin γ0 ^ 2 / (1 - M.rhoHi Cmin))
       = M.tcert Cmin γ0 / √(1 - M.rhoHi Cmin) := by
@@ -533,19 +533,19 @@ theorem Gcert_le_Gbar (hLC : M.LC) (hLB : M.LB Cmin) (hP0 : M.P0.PosDef)
   exact M.quad_offsets_le hLC hLB hP0 hmode
 
 /-- **Core 29, Corollary 4.7 (a priori offsets `bᵢ = √q`, without UB).** Under
-LC, LB, `P₀ ≻ 0` and Condition R, with E2, E4: let `γ̂` be any point, each `β̂ᵢ`
+LC, LB, `P₀ ≻ 0` and Condition R, with E2: let `γ̂` be any point, each `β̂ᵢ`
 the mode of `fᵢ(· | γ̂)`, and `r` the residual of the `γ`-equation. Then for the
 chain started at `γ̂` and `k ≥ 1`,
 `TV(L(γ⁽ᵏ⁾), π_γ) ≤ 2Φ(½ρ_hi^k t(Ḡ)/√(1 - ρ_hi)) - 1`. -/
 theorem corollary4_7
     (hE2 : Literature.BobkovLedoux2000.Proposition42)
-    (hE4 : Literature.Villani2009.Corollary522) (hLC : M.LC) (hLB : M.LB Cmin)
+    (hLC : M.LC) (hLB : M.LB Cmin)
     (hP0 : M.P0.PosDef) (hR : M.ConditionR Cmin) {γh : Fin p → ℝ} {βh : Fin J → Fin q → ℝ}
     (hmode : ∀ i b, tiltPot (M.Vpot i) (M.A i *ᵥ γh) (βh i) ≤ tiltPot (M.Vpot i) (M.A i *ᵥ γh) b)
     {k : ℕ} (hk : 1 ≤ k) :
     tv (M.chainLaw (Measure.dirac γh) k) M.piGamma
       ≤ tvShape (M.rhoHi Cmin ^ k * (tfun p (M.Gbar Cmin γh βh) / √(1 - M.rhoHi Cmin))) := by
-  refine (M.corollary4_6 hE2 hE4 hLC hLB hP0 hR γh hk).trans (tvShape_mono ?_)
+  refine (M.corollary4_6 hE2 hLC hLB hP0 hR γh hk).trans (tvShape_mono ?_)
   refine mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_right ?_ (Real.sqrt_nonneg _))
     (pow_nonneg (M.rhoG_nonneg Cmin) k)
   exact tfun_mono (Real.sqrt_nonneg _) (M.Gcert_le_Gbar hLC hLB hP0 hR hmode)

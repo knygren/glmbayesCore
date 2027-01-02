@@ -23,7 +23,7 @@ The Markovian coupling of Core 29's Theorem 3.1(1), for any design.
 Together (`theorem3_1_1`): `E‖γ' - γ̃'‖²_{P₀} ≤ ρ_hi² ‖γ - γ̃‖²_{P₀}`, the
 mean-square form of Theorem 3.1(1).
 
-Uses E2 and E4 as hypotheses (E3 is proved, `Literature.Villani2009.theorem41`).
+Uses E2 as a hypothesis (E3 and E4 are proved, `Literature.Villani2009.theorem41`, `corollary522`).
 -/
 
 @[expose] public section
@@ -300,7 +300,7 @@ separable cost, chosen measurably (E4), with `optCost_block1_le` and
 `general_contraction`. -/
 theorem exists_block1_coupling
     (hE2 : Literature.BobkovLedoux2000.Proposition42)
-    (hE4 : Literature.Villani2009.Corollary522) (hLC : M.LC)
+    (hLC : M.LC)
     {Cmin : Fin J → Matrix (Fin q) (Fin q) ℝ} (hLB : M.LB Cmin) (hP0 : M.P0.PosDef) :
     ∃ η : Kernel ((Fin p → ℝ) × (Fin p → ℝ)) ((Fin J → Fin q → ℝ) × (Fin J → Fin q → ℝ)),
       IsMarkovKernel η ∧ (∀ x y, (η (x, y)).map Prod.fst = M.block1 x) ∧
@@ -312,7 +312,7 @@ theorem exists_block1_coupling
   have hB : IsMarkovKernel M.block1 := ⟨fun γ => by
     rw [M.block1_eq_pi hLC hLB γ]
     infer_instance⟩
-  obtain ⟨η, hη⟩ := hE4 (Fin J → Fin q → ℝ) (M.sepCost Cmin) (M.continuous_sepCost Cmin)
+  obtain ⟨η, hη⟩ := Literature.Villani2009.corollary522 (Fin J → Fin q → ℝ) (M.sepCost Cmin) (M.continuous_sepCost Cmin)
     (fun _ _ => ENNReal.sum_ne_top.2 fun _ _ => ENNReal.ofReal_ne_top)
     ((Fin p → ℝ) × (Fin p → ℝ)) (M.block1.comap Prod.fst measurable_fst)
     (M.block1.comap Prod.snd measurable_snd)
@@ -462,19 +462,19 @@ theorem lintegral_pairKernel (ω : (Fin p → ℝ) × (Fin p → ℝ)) :
   rw [e1, ← lintegral_map hφ measurable_fst, Measure.map_fst_prod, measure_univ, one_smul]
 
 /-- **Core 29, Theorem 3.1(1)** (mean-square form, general `Aᵢ`). Under LC,
-LB and `P₀ ≻ 0`, with E2, E4, there is a Markovian coupling of the γ-chain —
+LB and `P₀ ≻ 0`, with E2, there is a Markovian coupling of the γ-chain —
 a kernel on pairs with marginals `K(γ, ·)` and `K(γ̃, ·)` — with
 `E‖γ' - γ̃'‖²_{P₀} ≤ ρ_hi² ‖γ - γ̃‖²_{P₀}`. -/
 theorem theorem3_1_1
     (hE2 : Literature.BobkovLedoux2000.Proposition42)
-    (hE4 : Literature.Villani2009.Corollary522) (hLC : M.LC)
+    (hLC : M.LC)
     {Cmin : Fin J → Matrix (Fin q) (Fin q) ℝ} (hLB : M.LB Cmin) (hP0 : M.P0.PosDef) :
     ∃ K2 : Kernel ((Fin p → ℝ) × (Fin p → ℝ)) ((Fin p → ℝ) × (Fin p → ℝ)),
       (∀ x y, (K2 (x, y)).map Prod.fst = M.gammaKernel x) ∧
       (∀ x y, (K2 (x, y)).map Prod.snd = M.gammaKernel y) ∧
       ∀ x y, ∫⁻ z, ENNReal.ofReal ((z.1 - z.2) ⬝ᵥ (M.P0 *ᵥ (z.1 - z.2))) ∂K2 (x, y)
         ≤ ENNReal.ofReal (M.rhoHi Cmin ^ 2 * ((x - y) ⬝ᵥ (M.P0 *ᵥ (x - y)))) := by
-  obtain ⟨η, hη1, hfst, hsnd, hbd⟩ := M.exists_block1_coupling hE2 hE4 hLC hLB hP0
+  obtain ⟨η, hη1, hfst, hsnd, hbd⟩ := M.exists_block1_coupling hE2 hLC hLB hP0
   exact ⟨M.pairKernel η, fun x y => M.pairKernel_fst η (hfst x y),
     fun x y => M.pairKernel_snd η (hsnd x y),
     fun x y => (M.lintegral_pairKernel η (x, y)).trans_le (hbd x y)⟩

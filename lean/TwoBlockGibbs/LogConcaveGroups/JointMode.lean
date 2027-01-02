@@ -19,7 +19,7 @@ public import TwoBlockGibbs.LogConcaveGroups.Certificate
   `TV ≤ 2Φ(½ρ_hi^k t(Ḡ)/√(1 - ρ_hi)) - 1`, `Ḡ = √(ρ_hi J q/(1 - ρ_hi))`
   (Proposition F.2 with Corollary 4.6).
 
-Uses E2, E4 as hypotheses for the total-variation bound only.
+Uses E2 as hypotheses for the total-variation bound only.
 -/
 
 @[expose] public section
@@ -139,14 +139,14 @@ theorem lemmaF1 (hLC : M.LC) (hLB : M.LB Cmin) (hP0 : M.P0.PosDef) (hR : M.Condi
 `Ḡ = √(ρ_hi J q)/√(1 - ρ_hi)`, `TV(L(γ⁽ᵏ⁾), π_γ) ≤ 2Φ(½ρ_hi^k t(Ḡ)/√(1 - ρ_hi)) - 1`. -/
 theorem corollary4_7_jointMode
     (hE2 : Literature.BobkovLedoux2000.Proposition42)
-    (hE4 : Literature.Villani2009.Corollary522) (hLC : M.LC) (hLB : M.LB Cmin)
+    (hLC : M.LC) (hLB : M.LB Cmin)
     (hP0 : M.P0.PosDef) (hR : M.ConditionR Cmin) {γh : Fin p → ℝ} {βh : Fin J → Fin q → ℝ}
     (hmode : ∀ i b, tiltPot (M.Vpot i) (M.A i *ᵥ γh) (βh i) ≤ tiltPot (M.Vpot i) (M.A i *ᵥ γh) b)
     (hr : M.residual γh βh = 0) {k : ℕ} (hk : 1 ≤ k) :
     tv (M.chainLaw (Measure.dirac γh) k) M.piGamma
       ≤ tvShape (M.rhoHi Cmin ^ k
           * (tfun p (√(M.rhoHi Cmin * (J * q)) / √(1 - M.rhoHi Cmin)) / √(1 - M.rhoHi Cmin))) := by
-  have h := M.corollary4_7 hE2 hE4 hLC hLB hP0 hR hmode hk
+  have h := M.corollary4_7 hE2 hLC hLB hP0 hR hmode hk
   simpa only [Gbar, hr, zero_dotProduct, Real.sqrt_zero, zero_add] using h
 
 end Model

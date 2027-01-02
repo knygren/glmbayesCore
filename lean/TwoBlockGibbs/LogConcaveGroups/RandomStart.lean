@@ -18,7 +18,7 @@ gives `2Φ(½ρ_hi^k √B) - 1`; Jensen for the concave `2Φ(·/2) - 1` and for 
 moves the average inside, and Lemma A.8's bound at the mode,
 `tr(P₀ Cov) + ‖γ⋆ - γ̄‖²_{P₀} ≤ p/(1 - ρ_hi)`, finishes.
 
-Uses E2, E4 as hypotheses.
+Uses E2 as hypotheses.
 -/
 
 @[expose] public section
@@ -75,12 +75,12 @@ namespace Model
 variable {J p q : ℕ} (M : Model J p q) {Cmin : Fin J → Matrix (Fin q) (Fin q) ℝ}
 
 /-- **Core 29, Proposition A.11 (random start).** Under LC, LB, `P₀ ≻ 0` and
-Condition R, with E2, E4: for a start law `μ₀` with
+Condition R, with E2: for a start law `μ₀` with
 `E_{μ₀}‖γ⁽⁰⁾ - γ̄‖²_{P₀} < ∞`, any mode `γ⋆` of `π_γ` and `k ≥ 1`,
 `TV(L(γ⁽ᵏ⁾), π_γ) ≤ 2Φ(½ρ_hi^k (E_{μ₀}‖γ⁽⁰⁾ - γ̄‖²_{P₀} + p/(1 - ρ_hi) - ‖γ⋆ - γ̄‖²_{P₀})^{1/2}) - 1`. -/
 theorem propositionA11
     (hE2 : Literature.BobkovLedoux2000.Proposition42)
-    (hE4 : Literature.Villani2009.Corollary522) (hLC : M.LC) (hLB : M.LB Cmin)
+    (hLC : M.LC) (hLB : M.LB Cmin)
     (hP0 : M.P0.PosDef) (hR : M.ConditionR Cmin) (μ0 : Measure (Fin p → ℝ))
     [IsProbabilityMeasure μ0]
     (hμ0 : Integrable (fun x => (x - M.postMean) ⬝ᵥ (M.P0 *ᵥ (x - M.postMean))) μ0)
@@ -121,7 +121,7 @@ theorem propositionA11
         ≤ ENNReal.ofReal (B x) := by
       rw [← ofReal_integral_eq_lintegral_ofReal (hqint x) (ae_of_all _ fun y => hq0 y x),
         M.integral_quad_sub hLC hLB hP0 hR x, add_comm]
-    have h := M.theorem3_1_2_bounded_of_le hE2 hE4 hLC hLB hP0 hZ0 hZt x x (hB0 x) hc hk
+    have h := M.theorem3_1_2_bounded_of_le hE2 hLC hLB hP0 hZ0 hZt x x (hB0 x) hc hk
     rwa [sub_self, zero_dotProduct, Real.sqrt_zero, zero_add] at h
   -- mix over the start
   have hK : IsMarkovKernel M.gammaKernel := by

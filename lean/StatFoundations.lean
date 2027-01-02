@@ -43,6 +43,10 @@ public import StatFoundations.Analysis.ConvexSmooth
 public import StatFoundations.Analysis.LogPartitionLower
 public import StatFoundations.Analysis.SLCMarginal
 public import StatFoundations.Probability.OptimalCoupling
+public import StatFoundations.Probability.ProbabilityMeasureBorel
+public import StatFoundations.Probability.ProbabilityMeasureSeparable
+public import StatFoundations.Probability.MeasurableSelection
+public import StatFoundations.Probability.OptimalCouplingSelection
 public import StatFoundations.Analysis.LineTaylor
 
 /-!
