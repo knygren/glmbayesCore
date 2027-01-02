@@ -8,8 +8,14 @@ public import Mathlib.MeasureTheory.Integral.Pi
 /-!
 # Core 29, Theorem 3.1(4): `ρ⋆ ≥ ρ_lo`
 
-**Theorem 3.1(4)** (`theorem3_1_4`). Under LC, LB, UB, `P₀ ≻ 0` and
-Condition R, with E1, `ρ_lo ≤ ρ⋆ = l2Rate K π_γ`.
+**Theorem 3.1(4)** (`theorem3_1_4`). Under the assumptions already in force
+for parts (1)–(3) (LC, LB, `P₀ ≻ 0`, Condition R, and E1, which gives
+`π_γ` its second moments), if in addition Assumption UB holds and `p > 0`,
+then `ρ_lo ≤ ρ⋆ = l2Rate K π_γ`.
+
+The lower bound is a complement to part (3) and plays no role in the sampler:
+the bound used for sampling is `ρ⋆ ≤ ρ_hi < 1` (part (3)), which gives
+geometric ergodicity and enters the run-length formula.
 
 **Proof.** The γ-chain maps linear functions to linear functions of the
 drift `d(γ) = E[γ' | γ] = P₀⁻¹(Λμ_γ + Σᵢ AᵢᵀE[βᵢ | γ])`
@@ -20,10 +26,10 @@ Lemma A.7(3) in integrated form and `ρ P₀ ⪯ M(C_max)` give the monotone dri
 the set whose supremum is `ρ_lo`. `StatFoundations.rate_lower_of_drift` then
 gives `ρ ≤ l2Rate`.
 
-**Hypotheses beyond the paper's.** LB and Condition R are used only to make
-`π_γ` a probability measure with finite second moments, and E1 for the
-moments (Lemma A.7(2)); the paper takes the posterior as given. `p > 0`
-excludes the trivial parameter space.
+**The additional hypotheses.** Only UB and `p > 0` are new relative to
+parts (1)–(3). LB, Condition R and E1 are used here only to make `π_γ` a
+probability measure with finite second moments (Lemma A.7(2)). `p > 0`
+excludes the one-point parameter space.
 -/
 
 @[expose] public section
@@ -210,11 +216,12 @@ theorem memLp_dot_piGamma (hE1 : Literature.SaumardWellner2014.Theorem38) (hLC :
 
 /-! ### Theorem 3.1(4) -/
 
-/-- **Core 29, Theorem 3.1(4).** Under LC, LB, UB, `P₀ ≻ 0` and Condition R,
-with E1: `ρ_lo ≤ ρ⋆`. -/
+/-- **Core 29, Theorem 3.1(4).** Under the assumptions of parts (1)–(3)
+(LC, LB, `P₀ ≻ 0`, Condition R, E1), if in addition UB holds and `p > 0`,
+then `ρ_lo ≤ ρ⋆`. -/
 theorem theorem3_1_4 (hE1 : Literature.SaumardWellner2014.Theorem38) (hLC : M.LC)
-    (hLB : M.LB Cmin) (hUB : M.UB Cmin Cmax) (hP0 : M.P0.PosDef) (hR : M.ConditionR Cmin)
-    (hp : 0 < p) : M.rhoLo Cmax ≤ l2Rate M.gammaKernel M.piGamma := by
+    (hLB : M.LB Cmin) (hP0 : M.P0.PosDef) (hR : M.ConditionR Cmin)
+    (hUB : M.UB Cmin Cmax) (hp : 0 < p) : M.rhoLo Cmax ≤ l2Rate M.gammaKernel M.piGamma := by
   have := M.isMarkovKernel_gammaKernel hLC hLB
   have := M.isProbabilityMeasure_piGamma (M.piGammaU_ne_zero hLC)
     (M.piGammaU_ne_top hLC hLB hP0 hR)
