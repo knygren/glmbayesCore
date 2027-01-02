@@ -218,3 +218,21 @@ here as an axiom.
 #print axioms TwoBlockGibbs.LogConcaveGroups.iterComp_eq
 #print axioms TwoBlockGibbs.LogConcaveGroups.iterComp_dirac
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.propositionA11
+
+-- Round 7: distance to the true posterior (Proposition 5.2, Theorem 5.3)
+#print axioms StatFoundations.abs_exp_sub_one_le
+#print axioms StatFoundations.exp_le_quad
+#print axioms StatFoundations.integral_mul_le_sqrt
+#print axioms StatFoundations.tv_withDensity_le
+#print axioms StatFoundations.tiltLaw_eq_of_smul
+#print axioms StatFoundations.tv_tilt_le_a
+#print axioms StatFoundations.tv_tilt_le_b
+#print axioms StatFoundations.half_sqrt_eq
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.LB_zero
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.map_fst_jointLaw
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.ridge_jointDens
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.ridge_jointLaw
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.proposition5_2_marginal
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.proposition5_2_a
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.proposition5_2_b
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.theorem5_3

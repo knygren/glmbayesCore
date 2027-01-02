@@ -23,6 +23,7 @@ public import TwoBlockGibbs.LogConcaveGroups.Corollary41
 public import TwoBlockGibbs.LogConcaveGroups.Certificate
 public import TwoBlockGibbs.LogConcaveGroups.JointMode
 public import TwoBlockGibbs.LogConcaveGroups.RandomStart
+public import TwoBlockGibbs.LogConcaveGroups.Bias
 
 /-!
 # Two-block Gibbs samplers with log-concave group likelihoods (Core 29)
