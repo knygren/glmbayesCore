@@ -246,3 +246,15 @@ here as an axiom.
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.spread_lt_top
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.theorem3_1_3
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.theorem3_1_3_rate
+
+/-! ### Round 9b: Lemma 2.8 (smoothness from UB) -/
+
+#print axioms StatFoundations.ConvexOn.exists_subgradient
+#print axioms StatFoundations.sandwich_of_ceiling
+#print axioms StatFoundations.hasFDerivAt_of_sandwich
+#print axioms StatFoundations.cocoercive_of_sandwich
+#print axioms StatFoundations.lipschitz_sq_of_sandwich
+#print axioms StatFoundations.hessian_bound_of_sandwich
+#print axioms StatFoundations.ae_differentiableAt_of_lipschitz_sq
+#print axioms TwoBlockGibbs.LogConcaveGroups.smooth_of_ceiling
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.lemma2_8

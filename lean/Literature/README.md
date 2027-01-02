@@ -18,5 +18,8 @@ definitions). Result libraries import `Literature`, never the reverse.
 | `Literature.Villani2009.Theorem41`, `Corollary522` | Villani (2009), Theorem 4.1 and Corollary 5.22 (optimal couplings; measurable selection) | Core 29 (E3, E4): Lemma A.4(iii), Theorem 3.1(1) | Core 29-S01, Appendix D | assumed |
 | `Literature.Ollivier2009.Proposition29` | Ollivier (2009), Proposition 29 (spectral radius from coarse Ricci curvature), on `(ℝⁿ, ‖·‖_K)` and in operator-norm form for reversible walks | Core 29 (E5): Lemma A.10, Theorem 3.1(3) | arXiv:math/0701886v4 (Core 29-S01, Lemma A.10) | assumed |
 
-Planned (Core 29, later rounds): Rockafellar (1970), Corollary 25.5.1 (E6);
-Nesterov (2004), Theorem 2.1.5 (E7).
+Not needed: Rockafellar (1970), Corollary 25.5.1 (E6) and Nesterov (2004),
+Theorem 2.1.5 (E7). Lemma 2.8 is proved without them
+(`StatFoundations/Analysis/ConvexSmooth.lean`): the Lipschitz gradient comes
+from the sandwich inequality at every point, which gives cocoercivity
+directly.
