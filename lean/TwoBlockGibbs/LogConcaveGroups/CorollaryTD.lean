@@ -96,7 +96,7 @@ theorem offset_F3b (hLC : M.LC) (hLB : M.LB Cmin) (i : Fin J) (γ : Fin p → �
 
 /-- **Core 29, Corollary 4.7, with the third-derivative offsets** (no UB):
 `bᵢ = min(√q, Lᵢq/2)` and both branches of `ḡ`. -/
-theorem corollary4_7_TD (hE1 : Literature.SaumardWellner2014.Theorem38)
+theorem corollary4_7_TD
     (hE2 : Literature.BobkovLedoux2000.Proposition42) (hE3 : Literature.Villani2009.Theorem41)
     (hE4 : Literature.Villani2009.Corollary522) (hLC : M.LC) (hLB : M.LB Cmin)
     (hP0 : M.P0.PosDef) (hR : M.ConditionR Cmin) {γh : Fin p → ℝ} {βh : Fin J → Fin q → ℝ}
@@ -118,7 +118,7 @@ theorem corollary4_7_TD (hE1 : Literature.SaumardWellner2014.Theorem38)
     tv (M.chainLaw (Measure.dirac γh) k) M.piGamma
       ≤ tvShape (M.rhoHi Cmin ^ k * (tfun p (M.GbarMin Cmin γh βh
           (fun i => min (√(q : ℝ)) (L i * q / 2)) n) / √(1 - M.rhoHi Cmin))) := by
-  refine M.corollary4_7_min hE1 hE2 hE3 hE4 hLC hLB hP0 hR
+  refine M.corollary4_7_min hE2 hE3 hE4 hLC hLB hP0 hR
     (fun i => le_min (Real.sqrt_nonneg _)
       (div_nonneg (mul_nonneg (hL0 i) (Nat.cast_nonneg q)) (by norm_num)))
     (fun i => ?_) hn0 hn hk
@@ -129,7 +129,7 @@ theorem corollary4_7_TD (hE1 : Literature.SaumardWellner2014.Theorem38)
 
 /-- **Core 29, Corollary 4.8, as computed by the GLMM sampler**:
 `bᵢ = min(√q, ϑᵢ√(cᵢq/c̲ᵢ), Lᵢq/2)` and `ḡ = min((ρ_hi Σᵢ bᵢ²)^{1/2}, Σᵢ nᵢbᵢ)`. -/
-theorem corollary4_8_full (hE1 : Literature.SaumardWellner2014.Theorem38)
+theorem corollary4_8_full
     (hE2 : Literature.BobkovLedoux2000.Proposition42) (hE3 : Literature.Villani2009.Theorem41)
     (hE4 : Literature.Villani2009.Corollary522) (hLC : M.LC) (hLB : M.LB Cmin)
     (hP0 : M.P0.PosDef) (hR : M.ConditionR Cmin) {γh : Fin p → ℝ} {βh : Fin J → Fin q → ℝ}
@@ -160,7 +160,7 @@ theorem corollary4_8_full (hE1 : Literature.SaumardWellner2014.Theorem38)
       ≤ tvShape (M.rhoHi Cmin ^ k * (tfun p (M.GbarMin Cmin γh βh
           (fun i => min (√(q : ℝ)) (min (ϑ i * √(c i * q / cmin i)) (L i * q / 2))) n)
           / √(1 - M.rhoHi Cmin))) := by
-  refine M.corollary4_7_min hE1 hE2 hE3 hE4 hLC hLB hP0 hR
+  refine M.corollary4_7_min hE2 hE3 hE4 hLC hLB hP0 hR
     (fun i => le_min (Real.sqrt_nonneg _) (le_min (mul_nonneg (hϑ0 i) (Real.sqrt_nonneg _))
       (div_nonneg (mul_nonneg (hL0 i) (Nat.cast_nonneg q)) (by norm_num))))
     (fun i => ?_) hn0 hn hk

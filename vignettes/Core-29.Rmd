@@ -853,23 +853,27 @@ mostly in
 [`lean/TwoBlockGibbs/LogConcaveGroups/`](https://github.com/knygren/glmbayesCore/blob/main/lean/TwoBlockGibbs/LogConcaveGroups).
 Every Lean theorem depends only on Lean's three standard axioms.
 
-Five results from the literature (Appendix C) are cited rather than proved.
-Each is stated in
+Five results from the literature are cited in Appendix C. The first, E1
+(Saumard and Wellner 2014, Theorem 3.8), is proved in Lean from the
+Prékopa–Leindler inequality (`Literature.SaumardWellner2014.theorem38`, in
+[`StatFoundations/Analysis/SLCMarginal.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/StatFoundations/Analysis/SLCMarginal.lean)).
+The other four are cited rather than proved. Each is stated in
 [`lean/Literature/`](https://github.com/knygren/glmbayesCore/blob/main/lean/Literature)
 and passed as an explicit hypothesis to every theorem that uses it, so each
 Lean statement shows which of them it rests on:
 
 | | Cited result | Enters through | Needed for |
 |---|---|---|---|
-| E1 | Saumard and Wellner (2014), Theorem 3.8 | Lemma A.1 | Lemmas A.2(iii), A.4, A.6(1), A.7(2), A.8, 4.5; Theorem 3.1 and everything after it |
+| E1 (proved) | Saumard and Wellner (2014), Theorem 3.8 | Lemma A.1 | Lemmas A.2(iii), A.4, A.6(1), A.7(2), A.8, 4.5; Theorem 3.1 and everything after it |
 | E2 | Bobkov and Ledoux (2000), Proposition 4.2 | Lemma A.4(ii) | Theorem 3.1(1) for general $A_i$, and the total-variation bounds built on it |
 | E3, E4 | Villani (2009), Theorem 4.1 and Corollary 5.22 | Lemma A.4(iii) | as E2 |
 | E5 | Ollivier (2009), Proposition 29 | Lemma A.10 | Theorem 3.1(3) only |
 
 The total-variation bounds (Theorem 3.1(2) and the results of §4.1, §4.3
-and §5) are proved through the general coupling, so in Lean they use E1–E4
+and §5) are proved through the general coupling, so in Lean they use E2–E4
 even when every $A_i$ has rank one, where the proof in the text needs only
-E1. The results cited in Appendix C for Lemma 2.8 (Rockafellar 1970;
+E1. Theorem 3.1(1) for rank-one $A_i$, Theorem 3.1(4), Lemmas A.1–A.3,
+A.6–A.8 and 4.5, and Proposition F.2 now rest on no cited result. The results cited in Appendix C for Lemma 2.8 (Rockafellar 1970;
 Nesterov 2004) and for the convergence of ICM (Tseng 2001) are not used.
 
 | Core 29 | Lean theorem | File |

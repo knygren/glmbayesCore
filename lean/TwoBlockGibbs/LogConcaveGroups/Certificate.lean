@@ -21,7 +21,7 @@ public import StatFoundations.Analysis.LogPartition
   point `γ̂` with each `β̂ᵢ` the mode of `fᵢ(· | γ̂)`, and residual `r` of the
   `γ`-equation, `‖∇ log π_γ(γ̂)‖_{P₀⁻¹} ≤ ‖r‖_{P₀⁻¹} + √(ρ_hi J q)`.
 
-Uses E1–E4 as hypotheses, as in Theorem 3.1(2). Nothing else is assumed.
+Uses E2–E4 as hypotheses, as in Theorem 3.1(2). Nothing else is assumed.
 -/
 
 @[expose] public section
@@ -236,10 +236,10 @@ theorem integral_piGamma (hLC : M.LC) {W : (Fin p → ℝ) → ℝ} (hWc : Conti
   show (ENNReal.ofReal (Real.exp (-W γ))).toReal • f γ = f γ * Real.exp (-W γ)
   rw [ENNReal.toReal_ofReal (Real.exp_pos _).le, smul_eq_mul, mul_comm]
 
-theorem integral_dot_piGamma (hE1 : Literature.SaumardWellner2014.Theorem38) (hLC : M.LC)
+theorem integral_dot_piGamma (hLC : M.LC)
     (hLB : M.LB Cmin) (hP0 : M.P0.PosDef) (hR : M.ConditionR Cmin) (b : Fin p → ℝ) :
     ∫ γ, b ⬝ᵥ γ ∂M.piGamma = b ⬝ᵥ M.postMean := by
-  obtain ⟨-, hlin, -⟩ := M.postMoments hE1 hLC hLB hP0 hR
+  obtain ⟨-, hlin, -⟩ := M.postMoments hLC hLB hP0 hR
   have hk : ∀ k, Integrable (fun γ : Fin p → ℝ => b k * γ k) M.piGamma := fun k =>
     ((hlin (Pi.single k 1)).const_mul (b k)).congr
       (ae_of_all _ fun γ => by simp only [single_dotProduct, one_mul])
@@ -248,20 +248,20 @@ theorem integral_dot_piGamma (hE1 : Literature.SaumardWellner2014.Theorem38) (hL
   exact Finset.sum_congr rfl fun k _ => integral_const_mul _ _
 
 /-- **Core 29, Lemma 4.5 (gradient certificate).** Under LC, LB, `P₀ ≻ 0` and
-Condition R, with E1, for every `c`:
+Condition R, for every `c`:
 `E_π‖γ̃ - c‖²_K ≤ t(c)²` with `K = (1 - ρ_hi)P₀`. -/
-theorem lemma4_5 (hE1 : Literature.SaumardWellner2014.Theorem38) (hLC : M.LC)
+theorem lemma4_5 (hLC : M.LC)
     (hLB : M.LB Cmin) (hP0 : M.P0.PosDef) (hR : M.ConditionR Cmin) (c : Fin p → ℝ) :
     Integrable (fun γ => (γ - c) ⬝ᵥ (M.P0 *ᵥ (γ - c))) M.piGamma ∧
       (1 - M.rhoHi Cmin) * ∫ γ, (γ - c) ⬝ᵥ (M.P0 *ᵥ (γ - c)) ∂M.piGamma
         ≤ M.tcert Cmin c ^ 2 := by
-  obtain ⟨W, -, hW, hWf⟩ := M.lemma_A7_2 hE1 hLC hLB hP0 hR
+  obtain ⟨W, -, hW, hWf⟩ := M.lemma_A7_2 hLC hLB hP0 hR
   have hR' : M.rhoHi Cmin < 1 := hR
   have hρ1 : 0 < 1 - M.rhoHi Cmin := by linarith
   have hK : ((1 - M.rhoHi Cmin) • M.P0).PosDef := hP0.smul hρ1
   have hZ0 := M.piGammaU_ne_zero hLC
   have hZt := M.piGammaU_ne_top hLC hLB hP0 hR
-  obtain ⟨hπ, -, hqint⟩ := M.postMoments hE1 hLC hLB hP0 hR
+  obtain ⟨hπ, -, hqint⟩ := M.postMoments hLC hLB hP0 hR
   have hint := M.integral_piGamma hLC hW.continuous hWf
   have h1 : ∫ γ, Real.exp (-W γ) = 1 := by
     have h := hint (fun _ => (1 : ℝ))
@@ -288,10 +288,10 @@ theorem lemma4_5 (hE1 : Literature.SaumardWellner2014.Theorem38) (hLC : M.LC)
       rw [neg_dotProduct, dotProduct_sub]
       ring
     have hgi : Integrable (fun x : Fin p → ℝ => g ⬝ᵥ x) M.piGamma :=
-      (M.postMoments hE1 hLC hLB hP0 hR).2.1 g
+      (M.postMoments hLC hLB hP0 hR).2.1 g
     have hone : M.piGamma.real univ = 1 := by simp
     rw [e, integral_add (f := fun x => -(g ⬝ᵥ x)) (g := fun _ => g ⬝ᵥ c) hgi.neg
-      (integrable_const _), integral_neg, M.integral_dot_piGamma hE1 hLC hLB hP0 hR g,
+      (integrable_const _), integral_neg, M.integral_dot_piGamma hLC hLB hP0 hR g,
       integral_const, hone, one_smul, dotProduct_sub]
     ring
   rw [hL, hlin, sub_neg_eq_add] at hsc
@@ -300,7 +300,7 @@ theorem lemma4_5 (hE1 : Literature.SaumardWellner2014.Theorem38) (hLC : M.LC)
     have h := M.P0_posSemidef.dotProduct_mulVec_nonneg (x - c)
     simpa using h
   have hjen : (M.postMean - c) ⬝ᵥ (M.P0 *ᵥ (M.postMean - c)) ≤ Q := by
-    have h := M.integral_quad_sub hE1 hLC hLB hP0 hR c
+    have h := M.integral_quad_sub hLC hLB hP0 hR c
     have hV0 : 0 ≤ ∫ y, (y - M.postMean) ⬝ᵥ (M.P0 *ᵥ (y - M.postMean)) ∂M.piGamma :=
       integral_nonneg fun y => by
         have h := M.P0_posSemidef.dotProduct_mulVec_nonneg (y - M.postMean)
@@ -335,15 +335,15 @@ theorem lemma4_5 (hE1 : Literature.SaumardWellner2014.Theorem38) (hLC : M.LC)
   exact pow_le_pow_left₀ (Real.sqrt_nonneg _) hroot 2
 
 /-- **Core 29, Corollary 4.6 (start at any computed point).** Under LC, LB,
-`P₀ ≻ 0` and Condition R, with E1–E4, for every start `γ⁽⁰⁾` and `k ≥ 1`,
+`P₀ ≻ 0` and Condition R, with E2–E4, for every start `γ⁽⁰⁾` and `k ≥ 1`,
 `TV(L(γ⁽ᵏ⁾), π_γ) ≤ 2Φ(½ρ_hi^k D) - 1` with `D = t(γ⁽⁰⁾)/√(1 - ρ_hi)`. -/
-theorem corollary4_6 (hE1 : Literature.SaumardWellner2014.Theorem38)
+theorem corollary4_6
     (hE2 : Literature.BobkovLedoux2000.Proposition42) (hE3 : Literature.Villani2009.Theorem41)
     (hE4 : Literature.Villani2009.Corollary522) (hLC : M.LC) (hLB : M.LB Cmin)
     (hP0 : M.P0.PosDef) (hR : M.ConditionR Cmin) (γ0 : Fin p → ℝ) {k : ℕ} (hk : 1 ≤ k) :
     tv (M.chainLaw (Measure.dirac γ0) k) M.piGamma
       ≤ tvShape (M.rhoHi Cmin ^ k * (M.tcert Cmin γ0 / √(1 - M.rhoHi Cmin))) := by
-  obtain ⟨hint, hle⟩ := M.lemma4_5 hE1 hLC hLB hP0 hR γ0
+  obtain ⟨hint, hle⟩ := M.lemma4_5 hLC hLB hP0 hR γ0
   have hR' : M.rhoHi Cmin < 1 := hR
   have hρ1 : 0 < 1 - M.rhoHi Cmin := by linarith
   have hB : 0 ≤ M.tcert Cmin γ0 ^ 2 / (1 - M.rhoHi Cmin) := div_nonneg (sq_nonneg _) hρ1.le
@@ -358,7 +358,7 @@ theorem corollary4_6 (hE1 : Literature.SaumardWellner2014.Theorem38)
       ≤ ENNReal.ofReal (M.tcert Cmin γ0 ^ 2 / (1 - M.rhoHi Cmin)) := by
     rw [← ofReal_integral_eq_lintegral_ofReal hint (ae_of_all _ hq0)]
     exact ENNReal.ofReal_le_ofReal hEle
-  have h := M.theorem3_1_2_bounded_of_le hE1 hE2 hE3 hE4 hLC hLB hP0 (M.piGammaU_ne_zero hLC)
+  have h := M.theorem3_1_2_bounded_of_le hE2 hE3 hE4 hLC hLB hP0 (M.piGammaU_ne_zero hLC)
     (M.piGammaU_ne_top hLC hLB hP0 hR) γ0 γ0 hB hc hk
   have hsB : √(M.tcert Cmin γ0 ^ 2 / (1 - M.rhoHi Cmin))
       = M.tcert Cmin γ0 / √(1 - M.rhoHi Cmin) := by
@@ -533,11 +533,11 @@ theorem Gcert_le_Gbar (hLC : M.LC) (hLB : M.LB Cmin) (hP0 : M.P0.PosDef)
   exact M.quad_offsets_le hLC hLB hP0 hmode
 
 /-- **Core 29, Corollary 4.7 (a priori offsets `bᵢ = √q`, without UB).** Under
-LC, LB, `P₀ ≻ 0` and Condition R, with E1–E4: let `γ̂` be any point, each `β̂ᵢ`
+LC, LB, `P₀ ≻ 0` and Condition R, with E2–E4: let `γ̂` be any point, each `β̂ᵢ`
 the mode of `fᵢ(· | γ̂)`, and `r` the residual of the `γ`-equation. Then for the
 chain started at `γ̂` and `k ≥ 1`,
 `TV(L(γ⁽ᵏ⁾), π_γ) ≤ 2Φ(½ρ_hi^k t(Ḡ)/√(1 - ρ_hi)) - 1`. -/
-theorem corollary4_7 (hE1 : Literature.SaumardWellner2014.Theorem38)
+theorem corollary4_7
     (hE2 : Literature.BobkovLedoux2000.Proposition42) (hE3 : Literature.Villani2009.Theorem41)
     (hE4 : Literature.Villani2009.Corollary522) (hLC : M.LC) (hLB : M.LB Cmin)
     (hP0 : M.P0.PosDef) (hR : M.ConditionR Cmin) {γh : Fin p → ℝ} {βh : Fin J → Fin q → ℝ}
@@ -545,7 +545,7 @@ theorem corollary4_7 (hE1 : Literature.SaumardWellner2014.Theorem38)
     {k : ℕ} (hk : 1 ≤ k) :
     tv (M.chainLaw (Measure.dirac γh) k) M.piGamma
       ≤ tvShape (M.rhoHi Cmin ^ k * (tfun p (M.Gbar Cmin γh βh) / √(1 - M.rhoHi Cmin))) := by
-  refine (M.corollary4_6 hE1 hE2 hE3 hE4 hLC hLB hP0 hR γh hk).trans (tvShape_mono ?_)
+  refine (M.corollary4_6 hE2 hE3 hE4 hLC hLB hP0 hR γh hk).trans (tvShape_mono ?_)
   refine mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_right ?_ (Real.sqrt_nonneg _))
     (pow_nonneg (M.rhoG_nonneg Cmin) k)
   exact tfun_mono (Real.sqrt_nonneg _) (M.Gcert_le_Gbar hLC hLB hP0 hR hmode)

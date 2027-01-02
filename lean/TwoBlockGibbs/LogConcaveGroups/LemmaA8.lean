@@ -16,7 +16,8 @@ With `m` the posterior mean of `γ` (`postMean`) and `f(c) = E_π‖γ̃ - c‖�
   posterior mean to a mode `γ⋆` is admissible; in particular the mean
   (`mean_admissible`). From `mode_admissible` and `‖s d‖² ≤ ‖d‖²`.
 
-Uses E1 as a hypothesis.
+Uses E1 (Saumard and Wellner 2014, Theorem 3.8), which is proved
+(`Literature.SaumardWellner2014.theorem38`).
 -/
 
 @[expose] public section
@@ -59,10 +60,10 @@ variable {J p q : ℕ} (M : Model J p q) {Cmin : Fin J → Matrix (Fin q) (Fin q
 noncomputable def postMean : Fin p → ℝ := fun k => ∫ γ, γ k ∂M.piGamma
 
 /-- **A posterior mode exists** (the potential `W` of Lemma A.7(2) is strongly convex). -/
-theorem exists_mode (hE1 : Literature.SaumardWellner2014.Theorem38) (hLC : M.LC)
+theorem exists_mode (hLC : M.LC)
     (hLB : M.LB Cmin) (hP0 : M.P0.PosDef) (hR : M.ConditionR Cmin) :
     ∃ γs, ∀ γ, M.margDens γ ≤ M.margDens γs := by
-  obtain ⟨W, -, hW, hWf⟩ := M.lemma_A7_2 hE1 hLC hLB hP0 hR
+  obtain ⟨W, -, hW, hWf⟩ := M.lemma_A7_2 hLC hLB hP0 hR
   have hR' : M.rhoHi Cmin < 1 := hR
   have hK : ((1 - M.rhoHi Cmin) • M.P0).PosDef := hP0.smul (by linarith)
   have hZ0 := M.piGammaU_ne_zero hLC
@@ -79,12 +80,12 @@ theorem exists_mode (hE1 : Literature.SaumardWellner2014.Theorem38) (hLC : M.LC)
 
 /-- **Moments of `π_γ`.** `π_γ` is a probability measure, linear functionals are
 integrable, and `‖γ̃ - c‖²_{P₀}` is integrable for every `c`. -/
-theorem postMoments (hE1 : Literature.SaumardWellner2014.Theorem38) (hLC : M.LC)
+theorem postMoments (hLC : M.LC)
     (hLB : M.LB Cmin) (hP0 : M.P0.PosDef) (hR : M.ConditionR Cmin) :
     IsProbabilityMeasure M.piGamma ∧ (∀ b : Fin p → ℝ, Integrable (fun x => b ⬝ᵥ x) M.piGamma) ∧
       ∀ c : Fin p → ℝ,
         Integrable (fun y => (y - c) ⬝ᵥ (M.P0 *ᵥ (y - c))) M.piGamma := by
-  obtain ⟨W, -, hW, hWf⟩ := M.lemma_A7_2 hE1 hLC hLB hP0 hR
+  obtain ⟨W, -, hW, hWf⟩ := M.lemma_A7_2 hLC hLB hP0 hR
   have hR' : M.rhoHi Cmin < 1 := hR
   have hK : ((1 - M.rhoHi Cmin) • M.P0).PosDef := hP0.smul (by linarith)
   have hπ := M.isProbabilityMeasure_piGamma (M.piGammaU_ne_zero hLC)
@@ -104,8 +105,8 @@ theorem postMoments (hE1 : Literature.SaumardWellner2014.Theorem38) (hLC : M.LC)
       rw [gibbsDens_eq, hnorm, inv_one, mul_one]
     rw [hg]
     exact integrable_dot hK hW 0 b
-  · obtain ⟨γs, hmode⟩ := M.exists_mode hE1 hLC hLB hP0 hR
-    have hadm := M.mode_admissible hE1 hLC hLB hP0 hR hmode
+  · obtain ⟨γs, hmode⟩ := M.exists_mode hLC hLB hP0 hR
+    have hadm := M.mode_admissible hLC hLB hP0 hR hmode
     have hq : ∀ c : Fin p → ℝ, Continuous fun y : Fin p → ℝ => (y - c) ⬝ᵥ (M.P0 *ᵥ (y - c)) :=
       fun c => (continuous_id.sub continuous_const).dotProduct
         (continuous_const.matrix_mulVec (continuous_id.sub continuous_const))
@@ -129,12 +130,12 @@ theorem P0_transpose : M.P0ᵀ = M.P0 := by
   simpa [conjTranspose_eq_transpose_of_trivial] using M.P0_posSemidef.isHermitian.eq
 
 /-- **Bias–variance:** `E_π‖γ̃ - c‖²_{P₀} = E_π‖γ̃ - m‖²_{P₀} + ‖c - m‖²_{P₀}`. -/
-theorem integral_quad_sub (hE1 : Literature.SaumardWellner2014.Theorem38) (hLC : M.LC)
+theorem integral_quad_sub (hLC : M.LC)
     (hLB : M.LB Cmin) (hP0 : M.P0.PosDef) (hR : M.ConditionR Cmin) (c : Fin p → ℝ) :
     ∫ y, (y - c) ⬝ᵥ (M.P0 *ᵥ (y - c)) ∂M.piGamma
       = ∫ y, (y - M.postMean) ⬝ᵥ (M.P0 *ᵥ (y - M.postMean)) ∂M.piGamma
         + (c - M.postMean) ⬝ᵥ (M.P0 *ᵥ (c - M.postMean)) := by
-  obtain ⟨hπ, hlin, hqint⟩ := M.postMoments hE1 hLC hLB hP0 hR
+  obtain ⟨hπ, hlin, hqint⟩ := M.postMoments hLC hLB hP0 hR
   set m := M.postMean with hm
   set d := c - m with hd
   have hmean : ∀ b : Fin p → ℝ, ∫ x, b ⬝ᵥ x ∂M.piGamma = b ⬝ᵥ m := by
@@ -166,13 +167,13 @@ theorem integral_quad_sub (hE1 : Literature.SaumardWellner2014.Theorem38) (hLC :
 /-- **Definition 2.14, ellipsoid form.** `c` is admissible iff
 `‖c - m‖²_{P₀} ≤ p/(1 - ρ_hi) - E_π‖γ̃ - m‖²_{P₀}`: a closed `P₀`-ellipsoid
 centred at the posterior mean. -/
-theorem admissible_iff (hE1 : Literature.SaumardWellner2014.Theorem38) (hLC : M.LC)
+theorem admissible_iff (hLC : M.LC)
     (hLB : M.LB Cmin) (hP0 : M.P0.PosDef) (hR : M.ConditionR Cmin) (c : Fin p → ℝ) :
     M.admissible Cmin c ↔
       (c - M.postMean) ⬝ᵥ (M.P0 *ᵥ (c - M.postMean))
         ≤ p / (1 - M.rhoHi Cmin)
           - ∫ y, (y - M.postMean) ⬝ᵥ (M.P0 *ᵥ (y - M.postMean)) ∂M.piGamma := by
-  obtain ⟨hπ, -, hqint⟩ := M.postMoments hE1 hLC hLB hP0 hR
+  obtain ⟨hπ, -, hqint⟩ := M.postMoments hLC hLB hP0 hR
   have hR' : M.rhoHi Cmin < 1 := hR
   have hB : 0 ≤ (p : ℝ) / (1 - M.rhoHi Cmin) := div_nonneg (Nat.cast_nonneg p) (by linarith)
   have hq0 : ∀ y : Fin p → ℝ, 0 ≤ (y - c) ⬝ᵥ (M.P0 *ᵥ (y - c)) := fun y => by
@@ -181,19 +182,19 @@ theorem admissible_iff (hE1 : Literature.SaumardWellner2014.Theorem38) (hLC : M.
     exact h
   unfold admissible
   rw [← ofReal_integral_eq_lintegral_ofReal (hqint c) (ae_of_all _ hq0),
-    ENNReal.ofReal_le_ofReal_iff hB, M.integral_quad_sub hE1 hLC hLB hP0 hR c]
+    ENNReal.ofReal_le_ofReal_iff hB, M.integral_quad_sub hLC hLB hP0 hR c]
   constructor <;> intro h <;> linarith
 
-/-- **Core 29, Lemma A.8.** Under LC, LB, `P₀ ≻ 0` and Condition R, with E1,
+/-- **Core 29, Lemma A.8.** Under LC, LB, `P₀ ≻ 0` and Condition R,
 every point of the segment from the posterior mean `m` to a mode `γ⋆` of `π_γ`
 is admissible. -/
-theorem lemma_A8 (hE1 : Literature.SaumardWellner2014.Theorem38) (hLC : M.LC)
+theorem lemma_A8 (hLC : M.LC)
     (hLB : M.LB Cmin) (hP0 : M.P0.PosDef) (hR : M.ConditionR Cmin) {γs : Fin p → ℝ}
     (hmode : ∀ γ, M.margDens γ ≤ M.margDens γs) {s : ℝ} (hs0 : 0 ≤ s) (hs1 : s ≤ 1) :
     M.admissible Cmin (M.postMean + s • (γs - M.postMean)) := by
-  have hγs := (M.admissible_iff hE1 hLC hLB hP0 hR γs).1
-    (M.mode_admissible hE1 hLC hLB hP0 hR hmode)
-  rw [M.admissible_iff hE1 hLC hLB hP0 hR, add_sub_cancel_left, mulVec_smul, dotProduct_smul,
+  have hγs := (M.admissible_iff hLC hLB hP0 hR γs).1
+    (M.mode_admissible hLC hLB hP0 hR hmode)
+  rw [M.admissible_iff hLC hLB hP0 hR, add_sub_cancel_left, mulVec_smul, dotProduct_smul,
     smul_dotProduct, smul_eq_mul, smul_eq_mul]
   have hd0 : 0 ≤ (γs - M.postMean) ⬝ᵥ (M.P0 *ᵥ (γs - M.postMean)) := by
     have h := M.P0_posSemidef.dotProduct_mulVec_nonneg (γs - M.postMean)
@@ -207,11 +208,11 @@ theorem lemma_A8 (hE1 : Literature.SaumardWellner2014.Theorem38) (hLC : M.LC)
   linarith
 
 /-- The posterior mean is admissible (Lemma A.8 at `s = 0`). -/
-theorem mean_admissible (hE1 : Literature.SaumardWellner2014.Theorem38) (hLC : M.LC)
+theorem mean_admissible (hLC : M.LC)
     (hLB : M.LB Cmin) (hP0 : M.P0.PosDef) (hR : M.ConditionR Cmin) :
     M.admissible Cmin M.postMean := by
-  obtain ⟨γs, hmode⟩ := M.exists_mode hE1 hLC hLB hP0 hR
-  have h := M.lemma_A8 hE1 hLC hLB hP0 hR hmode le_rfl zero_le_one
+  obtain ⟨γs, hmode⟩ := M.exists_mode hLC hLB hP0 hR
+  have h := M.lemma_A8 hLC hLB hP0 hR hmode le_rfl zero_le_one
   rwa [zero_smul, add_zero] at h
 
 end Model

@@ -23,7 +23,7 @@ The Markovian coupling of Core 29's Theorem 3.1(1), for any design.
 Together (`theorem3_1_1`): `E‖γ' - γ̃'‖²_{P₀} ≤ ρ_hi² ‖γ - γ̃‖²_{P₀}`, the
 mean-square form of Theorem 3.1(1).
 
-Uses E1, E2, E3, E4 as hypotheses.
+Uses E2, E3, E4 as hypotheses.
 -/
 
 @[expose] public section
@@ -244,13 +244,13 @@ theorem condLaw_eq_gibbs (hLC : M.LC) (i : Fin J) (γ : Fin p → ℝ) :
 
 /-- **Lemma A.4(ii) for one group**:
 `W_{2,K_i^lo}(fᵢ(·|γ), fᵢ(·|γ̃))² ≤ ‖Aᵢ(γ - γ̃)‖²_{(K_i^lo)⁻¹}`. -/
-theorem optCost_condLaw_le (hE1 : Literature.SaumardWellner2014.Theorem38)
+theorem optCost_condLaw_le
     (hE2 : Literature.BobkovLedoux2000.Proposition42) (hLC : M.LC)
     {Cmin : Fin J → Matrix (Fin q) (Fin q) ℝ} (hLB : M.LB Cmin) (i : Fin J) (x y : Fin p → ℝ) :
     optCost (costK (M.Klo Cmin i)) (M.condLaw i x) (M.condLaw i y)
       ≤ ENNReal.ofReal ((M.A i *ᵥ (x - y)) ⬝ᵥ ((M.Klo Cmin i)⁻¹ *ᵥ (M.A i *ᵥ (x - y)))) := by
   rw [M.condLaw_eq_gibbs hLC i x, M.condLaw_eq_gibbs hLC i y, mulVec_sub]
-  exact lemma_A4_ii hE1 hE2 (M.Klo_posDef hLB i) (M.Vpot_strongConvex hLC hLB i) _ _
+  exact lemma_A4_ii hE2 (M.Klo_posDef hLB i) (M.Vpot_strongConvex hLC hLB i) _ _
 
 /-- The separable cost `Σᵢ ‖βᵢ - β̃ᵢ‖²_{K_i^lo}`. -/
 noncomputable def sepCost (Cmin : Fin J → Matrix (Fin q) (Fin q) ℝ)
@@ -268,7 +268,7 @@ theorem continuous_sepCost (Cmin : Fin J → Matrix (Fin q) (Fin q) ℝ) :
     exact h
 
 /-- **Block 1's optimal cost**: `W_{sep}(block1 γ, block1 γ̃) ≤ ‖γ - γ̃‖²_{M(C_min)}`. -/
-theorem optCost_block1_le (hE1 : Literature.SaumardWellner2014.Theorem38)
+theorem optCost_block1_le
     (hE2 : Literature.BobkovLedoux2000.Proposition42) (hE3 : Literature.Villani2009.Theorem41)
     (hLC : M.LC) {Cmin : Fin J → Matrix (Fin q) (Fin q) ℝ} (hLB : M.LB Cmin)
     (x y : Fin p → ℝ) :
@@ -289,7 +289,7 @@ theorem optCost_block1_le (hE1 : Literature.SaumardWellner2014.Theorem38)
   rw [hqm, ENNReal.ofReal_sum_of_nonneg fun i _ => hq0 i]
   refine Finset.sum_le_sum fun i _ => ?_
   rw [hopt i]
-  exact M.optCost_condLaw_le hE1 hE2 hLC hLB i x y
+  exact M.optCost_condLaw_le hE2 hLC hLB i x y
 
 /-! ### The block-1 coupling -/
 
@@ -298,7 +298,7 @@ theorem optCost_block1_le (hE1 : Literature.SaumardWellner2014.Theorem38)
 `E‖mean₂β - mean₂β̃‖²_{P₀} ≤ ρ_hi²‖γ - γ̃‖²_{P₀}`: an optimal coupling for the
 separable cost, chosen measurably (E4), with `optCost_block1_le` and
 `general_contraction`. -/
-theorem exists_block1_coupling (hE1 : Literature.SaumardWellner2014.Theorem38)
+theorem exists_block1_coupling
     (hE2 : Literature.BobkovLedoux2000.Proposition42) (hE3 : Literature.Villani2009.Theorem41)
     (hE4 : Literature.Villani2009.Corollary522) (hLC : M.LC)
     {Cmin : Fin J → Matrix (Fin q) (Fin q) ℝ} (hLB : M.LB Cmin) (hP0 : M.P0.PosDef) :
@@ -369,7 +369,7 @@ theorem exists_block1_coupling (hE1 : Literature.SaumardWellner2014.Theorem38)
         rw [lintegral_const_mul _ hsep, (hη (x, y)).2, Kernel.comap_apply, Kernel.comap_apply]
     _ ≤ ENNReal.ofReal (M.rhoHi Cmin) * ENNReal.ofReal ((x - y) ⬝ᵥ (M.Mmat Cmin *ᵥ (x - y))) := by
         gcongr
-        exact M.optCost_block1_le hE1 hE2 hE3 hLC hLB x y
+        exact M.optCost_block1_le hE2 hE3 hLC hLB x y
     _ ≤ ENNReal.ofReal (M.rhoHi Cmin)
           * ENNReal.ofReal (M.rhoHi Cmin * ((x - y) ⬝ᵥ (M.P0 *ᵥ (x - y)))) := by
         gcongr
@@ -462,10 +462,10 @@ theorem lintegral_pairKernel (ω : (Fin p → ℝ) × (Fin p → ℝ)) :
   rw [e1, ← lintegral_map hφ measurable_fst, Measure.map_fst_prod, measure_univ, one_smul]
 
 /-- **Core 29, Theorem 3.1(1)** (mean-square form, general `Aᵢ`). Under LC,
-LB and `P₀ ≻ 0`, with E1–E4, there is a Markovian coupling of the γ-chain —
+LB and `P₀ ≻ 0`, with E2–E4, there is a Markovian coupling of the γ-chain —
 a kernel on pairs with marginals `K(γ, ·)` and `K(γ̃, ·)` — with
 `E‖γ' - γ̃'‖²_{P₀} ≤ ρ_hi² ‖γ - γ̃‖²_{P₀}`. -/
-theorem theorem3_1_1 (hE1 : Literature.SaumardWellner2014.Theorem38)
+theorem theorem3_1_1
     (hE2 : Literature.BobkovLedoux2000.Proposition42) (hE3 : Literature.Villani2009.Theorem41)
     (hE4 : Literature.Villani2009.Corollary522) (hLC : M.LC)
     {Cmin : Fin J → Matrix (Fin q) (Fin q) ℝ} (hLB : M.LB Cmin) (hP0 : M.P0.PosDef) :
@@ -474,7 +474,7 @@ theorem theorem3_1_1 (hE1 : Literature.SaumardWellner2014.Theorem38)
       (∀ x y, (K2 (x, y)).map Prod.snd = M.gammaKernel y) ∧
       ∀ x y, ∫⁻ z, ENNReal.ofReal ((z.1 - z.2) ⬝ᵥ (M.P0 *ᵥ (z.1 - z.2))) ∂K2 (x, y)
         ≤ ENNReal.ofReal (M.rhoHi Cmin ^ 2 * ((x - y) ⬝ᵥ (M.P0 *ᵥ (x - y)))) := by
-  obtain ⟨η, hη1, hfst, hsnd, hbd⟩ := M.exists_block1_coupling hE1 hE2 hE3 hE4 hLC hLB hP0
+  obtain ⟨η, hη1, hfst, hsnd, hbd⟩ := M.exists_block1_coupling hE2 hE3 hE4 hLC hLB hP0
   exact ⟨M.pairKernel η, fun x y => M.pairKernel_fst η (hfst x y),
     fun x y => M.pairKernel_snd η (hsnd x y),
     fun x y => (M.lintegral_pairKernel η (x, y)).trans_le (hbd x y)⟩

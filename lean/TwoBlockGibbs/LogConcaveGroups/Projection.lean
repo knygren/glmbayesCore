@@ -15,8 +15,8 @@ on `ℝ`, with `κ_a = (aᵀK⁻¹a)⁻¹` (`lemma_A1`). If the density of `X` i
 under `p₀` (`lemma_A1_tilt`).
 
 **Source.** The first part uses Saumard and Wellner (2014), Theorem 3.8
-(`Literature.SaumardWellner2014.Theorem38`, Core 29's E1), taken as an
-explicit hypothesis.
+(`Literature.SaumardWellner2014.Theorem38`, Core 29's E1), proved in
+`StatFoundations/Analysis/SLCMarginal.lean` from the Prékopa–Leindler inequality.
 
 **Proof, as in Core 29-S01.** Pick `j` with `a_j ≠ 0` and let `L` be the
 identity with row `j` replaced by `aᵀ` (`projMat`), so `(LX)_j = aᵀX` and
@@ -86,7 +86,7 @@ density `p ∈ SLC K`, `K ≻ 0`, and `a ≠ 0`, then `W = aᵀX` has a density 
 that is `(aᵀK⁻¹a)⁻¹`-strongly log-concave, and vanishes nowhere if `p` does.
 Uses Saumard and Wellner (2014),
 Theorem 3.8. -/
-theorem lemma_A1 (hE1 : Literature.SaumardWellner2014.Theorem38) {K : Matrix ι ι ℝ}
+theorem lemma_A1 {K : Matrix ι ι ℝ}
     (hK : K.PosDef) {p : (ι → ℝ) → ℝ≥0∞} (hp : Measurable p) (h1 : ∫⁻ x, p x = 1)
     (hslc : SLC K p) {a : ι → ℝ} (ha : a ≠ 0) :
     ∃ f : ℝ → ℝ≥0∞, Measurable f ∧
@@ -160,7 +160,7 @@ theorem lemma_A1 (hE1 : Literature.SaumardWellner2014.Theorem38) {K : Matrix ι 
     simp only [piCongrLeft_const_apply] at h
     rw [h, hq1]
   have hrslc := hqslc.comp_equiv (splitEquiv j)
-  have h38 := (hE1 Unit {k // k ≠ j} _ _ hPD hrm hr1 hrslc).toSLC1
+  have h38 := (Literature.SaumardWellner2014.theorem38 Unit {k // k ≠ j} _ _ hPD hrm hr1 hrslc).toSLC1
   -- the precision of the marginal
   have hP'inv : ((L⁻¹)ᵀ * K * L⁻¹)⁻¹ = L * K⁻¹ * Lᵀ := by
     apply Matrix.inv_eq_left_inv

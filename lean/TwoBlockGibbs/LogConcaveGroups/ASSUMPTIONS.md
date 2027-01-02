@@ -215,7 +215,7 @@ header only), and the proof itself is a candidate contribution.
 | 7 | Section 5: Proposition 5.2, Theorem 5.3 | as above | low–medium |
 | 8 | Lemma A.4 and Theorem 3.1(1) for general Aᵢ | E2–E4 (assumed) | medium given the assumptions |
 | 9 | Lemma 2.8, UB results, Theorem 3.1(3)–(4), F.3, Corollaries 4.7–4.8 | E5–E7 | medium |
-| 10 | Prove E1 from Prékopa–Leindler (and E6–E7) | — | medium |
+| 10 | Prove E1 from Prékopa–Leindler (and E6–E7) | — | medium; **E1 done (Round 10a)**, E6–E7 not needed |
 | — | Appendix E (families) | none | low; can be done any time |
 
 Rounds 1–7 with q = 1 give a complete, assumption-free certificate for

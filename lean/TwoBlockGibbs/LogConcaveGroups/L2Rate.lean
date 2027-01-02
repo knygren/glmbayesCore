@@ -18,7 +18,7 @@ public import Literature.Ollivier2009
   `f ∈ L²(π_γ)`, `‖Kf‖ ≤ ρ_hi ‖f‖`, so `ρ⋆ ≤ ρ_hi` (Definition 2.5). By
   Ollivier's Proposition 29 (E5) with `d = ‖·‖_{P₀}` and `κ = 1 - ρ_hi`.
 
-Uses E1–E5 as hypotheses.
+Uses E2–E5 as hypotheses.
 -/
 
 @[expose] public section
@@ -164,11 +164,11 @@ theorem measurable_quadP0 (c : Fin p → ℝ) :
   ENNReal.measurable_ofReal.comp ((continuous_id.sub continuous_const).dotProduct
     (continuous_const.matrix_mulVec (continuous_id.sub continuous_const))).measurable
 
-theorem lintegral_quad_piGamma_lt_top (hE1 : Literature.SaumardWellner2014.Theorem38)
+theorem lintegral_quad_piGamma_lt_top
     (hLC : M.LC) (hLB : M.LB Cmin) (hP0 : M.P0.PosDef) (hR : M.ConditionR Cmin)
     (c : Fin p → ℝ) :
     ∫⁻ y, ENNReal.ofReal ((y - c) ⬝ᵥ (M.P0 *ᵥ (y - c))) ∂M.piGamma < ⊤ := by
-  obtain ⟨-, -, hqint⟩ := M.postMoments hE1 hLC hLB hP0 hR
+  obtain ⟨-, -, hqint⟩ := M.postMoments hLC hLB hP0 hR
   exact (hqint c).lintegral_lt_top
 
 /-- Invariance in integral form: `∫∫ g dK(x) dπ_γ(x) = ∫ g dπ_γ`. -/
@@ -180,14 +180,14 @@ theorem lintegral_lintegral_gammaKernel (hLC : M.LC) (hLB : M.LB Cmin) (hP0 : M.
 
 /-- **W₁ contraction** (from Theorem 3.1(1)):
 `W_{1,P₀}(K(x), K(y)) ≤ ρ_hi ‖x - y‖_{P₀}`. -/
-theorem W1_contraction (hE1 : Literature.SaumardWellner2014.Theorem38)
+theorem W1_contraction
     (hE2 : Literature.BobkovLedoux2000.Proposition42) (hE3 : Literature.Villani2009.Theorem41)
     (hE4 : Literature.Villani2009.Corollary522) (hLC : M.LC) (hLB : M.LB Cmin)
     (hP0 : M.P0.PosDef) (x y : Fin p → ℝ) :
     optCost (distK M.P0) (M.gammaKernel x) (M.gammaKernel y)
       ≤ ENNReal.ofReal (M.rhoHi Cmin * (distK M.P0 x y).toReal) := by
   have hK := M.isMarkovKernel_gammaKernel hLC hLB
-  obtain ⟨K2, hfst, hsnd, hbd⟩ := M.theorem3_1_1 hE1 hE2 hE3 hE4 hLC hLB hP0
+  obtain ⟨K2, hfst, hsnd, hbd⟩ := M.theorem3_1_1 hE2 hE3 hE4 hLC hLB hP0
   have hρ0 : 0 ≤ M.rhoHi Cmin := M.rhoG_nonneg Cmin
   have hprob : IsProbabilityMeasure (K2 (x, y)) := by
     have h1 : (K2 (x, y)) univ = (M.gammaKernel x) univ := by
@@ -219,7 +219,7 @@ theorem W1_contraction (hE1 : Literature.SaumardWellner2014.Theorem38)
           Real.sqrt_sq hρ0]
 
 /-- **Finite first moments**: `∫ ‖x - y‖_{P₀} dK(x)(y) < ∞` for every `x`. -/
-theorem lintegral_dist_lt_top (hE1 : Literature.SaumardWellner2014.Theorem38)
+theorem lintegral_dist_lt_top
     (hE2 : Literature.BobkovLedoux2000.Proposition42) (hE3 : Literature.Villani2009.Theorem41)
     (hE4 : Literature.Villani2009.Corollary522) (hLC : M.LC) (hLB : M.LB Cmin)
     (hP0 : M.P0.PosDef) (hR : M.ConditionR Cmin) (x : Fin p → ℝ) :
@@ -234,11 +234,11 @@ theorem lintegral_dist_lt_top (hE1 : Literature.SaumardWellner2014.Theorem38)
   have hfin : ∫⁻ y, ∫⁻ y', ENNReal.ofReal ((y' - x) ⬝ᵥ (M.P0 *ᵥ (y' - x))) ∂M.gammaKernel y
       ∂M.piGamma < ⊤ := by
     rw [M.lintegral_lintegral_gammaKernel hLC hLB hP0 (M.measurable_quadP0 x)]
-    exact M.lintegral_quad_piGamma_lt_top hE1 hLC hLB hP0 hR x
+    exact M.lintegral_quad_piGamma_lt_top hLC hLB hP0 hR x
   have : (ae M.piGamma).NeBot := ae_neBot.2 (IsProbabilityMeasure.ne_zero _)
   obtain ⟨y0, hy0⟩ := (ae_lt_top hmeas hfin.ne).exists
   -- couple the steps from `x` and `y₀`
-  obtain ⟨K2, hfst, hsnd, hbd⟩ := M.theorem3_1_1 hE1 hE2 hE3 hE4 hLC hLB hP0
+  obtain ⟨K2, hfst, hsnd, hbd⟩ := M.theorem3_1_1 hE2 hE3 hE4 hLC hLB hP0
   have hq2 : ∫⁻ y, ENNReal.ofReal ((y - x) ⬝ᵥ (M.P0 *ᵥ (y - x))) ∂M.gammaKernel x < ⊤ := by
     have hm1 : Measurable fun z : (Fin p → ℝ) × (Fin p → ℝ) =>
         ENNReal.ofReal ((z.1 - z.2) ⬝ᵥ (M.P0 *ᵥ (z.1 - z.2))) :=
@@ -284,7 +284,7 @@ theorem lintegral_dist_lt_top (hE1 : Literature.SaumardWellner2014.Theorem38)
     _ < ⊤ := ENNReal.add_lt_top.2 ⟨ENNReal.one_lt_top, hq2⟩
 
 /-- **Finite average spread**: `∫∫∫ ‖y - z‖²_{P₀} dK(x)(y) dK(x)(z) dπ_γ(x) < ∞`. -/
-theorem spread_lt_top (hE1 : Literature.SaumardWellner2014.Theorem38) (hLC : M.LC)
+theorem spread_lt_top (hLC : M.LC)
     (hLB : M.LB Cmin) (hP0 : M.P0.PosDef) (hR : M.ConditionR Cmin) :
     ∫⁻ x, ∫⁻ y, ∫⁻ z, distK M.P0 y z ^ 2 ∂M.gammaKernel x ∂M.gammaKernel x ∂M.piGamma < ⊤ := by
   have hK := M.isMarkovKernel_gammaKernel hLC hLB
@@ -317,13 +317,13 @@ theorem spread_lt_top (hE1 : Literature.SaumardWellner2014.Theorem38) (hLC : M.L
         rw [lintegral_const_mul _ hQm.lintegral_kernel,
           M.lintegral_lintegral_gammaKernel hLC hLB hP0 hQm]
     _ < ⊤ := ENNReal.mul_lt_top ENNReal.ofNat_lt_top
-        (M.lintegral_quad_piGamma_lt_top hE1 hLC hLB hP0 hR 0)
+        (M.lintegral_quad_piGamma_lt_top hLC hLB hP0 hR 0)
 
 /-! ### Theorem 3.1(3) -/
 
 /-- **Core 29, Theorem 3.1(3).** Under LC, LB, `P₀ ≻ 0` and Condition R, with
-E1–E5: for every mean-zero `f ∈ L²(π_γ)`, `‖Kf‖_{L²(π_γ)} ≤ ρ_hi ‖f‖_{L²(π_γ)}`. -/
-theorem theorem3_1_3 (hE1 : Literature.SaumardWellner2014.Theorem38)
+E2–E5: for every mean-zero `f ∈ L²(π_γ)`, `‖Kf‖_{L²(π_γ)} ≤ ρ_hi ‖f‖_{L²(π_γ)}`. -/
+theorem theorem3_1_3
     (hE2 : Literature.BobkovLedoux2000.Proposition42) (hE3 : Literature.Villani2009.Theorem41)
     (hE4 : Literature.Villani2009.Corollary522) (hE5 : Literature.Ollivier2009.Proposition29)
     (hLC : M.LC) (hLB : M.LB Cmin) (hP0 : M.P0.PosDef) (hR : M.ConditionR Cmin)
@@ -335,21 +335,21 @@ theorem theorem3_1_3 (hE1 : Literature.SaumardWellner2014.Theorem38)
   have hπ := M.isProbabilityMeasure_piGamma (M.piGammaU_ne_zero hLC) hZt
   have hR' : M.rhoHi Cmin < 1 := hR
   have h := hE5 p M.P0 hP0 M.gammaKernel M.piGamma (M.gammaKernel_reversible hLC hLB hP0 hZt)
-    (M.lintegral_dist_lt_top hE1 hE2 hE3 hE4 hLC hLB hP0 hR) (1 - M.rhoHi Cmin)
+    (M.lintegral_dist_lt_top hE2 hE3 hE4 hLC hLB hP0 hR) (1 - M.rhoHi Cmin)
     (by linarith) (fun x y => by
       rw [sub_sub_cancel]
-      exact M.W1_contraction hE1 hE2 hE3 hE4 hLC hLB hP0 x y)
-    (M.spread_lt_top hE1 hLC hLB hP0 hR) f hf hf0
+      exact M.W1_contraction hE2 hE3 hE4 hLC hLB hP0 x y)
+    (M.spread_lt_top hLC hLB hP0 hR) f hf hf0
   rwa [sub_sub_cancel] at h
 
 /-- **Core 29, Theorem 3.1(3)**: `ρ⋆ ≤ ρ_hi` (Definition 2.5). -/
-theorem theorem3_1_3_rate (hE1 : Literature.SaumardWellner2014.Theorem38)
+theorem theorem3_1_3_rate
     (hE2 : Literature.BobkovLedoux2000.Proposition42) (hE3 : Literature.Villani2009.Theorem41)
     (hE4 : Literature.Villani2009.Corollary522) (hE5 : Literature.Ollivier2009.Proposition29)
     (hLC : M.LC) (hLB : M.LB Cmin) (hP0 : M.P0.PosDef) (hR : M.ConditionR Cmin) :
     l2Rate M.gammaKernel M.piGamma ≤ M.rhoHi Cmin :=
   l2Rate_le (M.rhoG_nonneg Cmin) fun f hf hf0 =>
-    M.theorem3_1_3 hE1 hE2 hE3 hE4 hE5 hLC hLB hP0 hR f hf hf0
+    M.theorem3_1_3 hE2 hE3 hE4 hE5 hLC hLB hP0 hR f hf hf0
 
 end Model
 

@@ -41,6 +41,7 @@ public import StatFoundations.Probability.MarkovRate
 public import StatFoundations.Probability.MarkovRateLower
 public import StatFoundations.Analysis.ConvexSmooth
 public import StatFoundations.Analysis.LogPartitionLower
+public import StatFoundations.Analysis.SLCMarginal
 public import StatFoundations.Analysis.LineTaylor
 
 /-!

@@ -59,12 +59,12 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι]
 `p ∈ SLC K` (`K ≻ 0`) that vanishes nowhere and `a ≠ 0`, some `c` has
 `∫ (aᵀx - c)² p(x) dx ≤ aᵀK⁻¹a`. Uses Saumard and Wellner (2014),
 Theorem 3.8, through Lemma A.1. -/
-theorem lemma_A2_iii (hE1 : Literature.SaumardWellner2014.Theorem38) {K : Matrix ι ι ℝ}
+theorem lemma_A2_iii {K : Matrix ι ι ℝ}
     (hK : K.PosDef) {p : (ι → ℝ) → ℝ≥0∞} (hp : Measurable p) (h1 : ∫⁻ x, p x = 1)
     (hslc : SLC K p) (hpos : ∀ x, p x ≠ 0) {a : ι → ℝ} (ha : a ≠ 0) :
     ∃ c : ℝ, ∫⁻ x, ENNReal.ofReal ((a ⬝ᵥ x - c) ^ 2) * p x
       ≤ ENNReal.ofReal (a ⬝ᵥ (K⁻¹ *ᵥ a)) := by
-  obtain ⟨f, hfm, hmap, hslc1, hfpos⟩ := lemma_A1 hE1 hK hp h1 hslc ha
+  obtain ⟨f, hfm, hmap, hslc1, hfpos⟩ := lemma_A1 hK hp h1 hslc ha
   have hs : 0 < a ⬝ᵥ (K⁻¹ *ᵥ a) := by simpa using hK.inv.dotProduct_mulVec_pos ha
   obtain ⟨V, hV, hW, hfV⟩ := hslc1.exists_potential (inv_nonneg.2 hs.le) (hfpos hpos)
   obtain ⟨m, hm⟩ := moment_bound_1d (inv_pos.2 hs) hV hW
@@ -97,14 +97,14 @@ theorem lemma_A2_iii (hE1 : Literature.SaumardWellner2014.Theorem38) {K : Matrix
 
 /-- **Lemma A.2(iii), variance form.** Under the hypotheses of
 `lemma_A2_iii`, `Var(aᵀX) ≤ aᵀK⁻¹a` for `X ~ p`. -/
-theorem lemma_A2_iii_variance (hE1 : Literature.SaumardWellner2014.Theorem38)
+theorem lemma_A2_iii_variance
     {K : Matrix ι ι ℝ} (hK : K.PosDef) {p : (ι → ℝ) → ℝ≥0∞} (hp : Measurable p)
     (h1 : ∫⁻ x, p x = 1) (hslc : SLC K p) (hpos : ∀ x, p x ≠ 0) {a : ι → ℝ} (ha : a ≠ 0) :
     ProbabilityTheory.variance (fun x => a ⬝ᵥ x) (volume.withDensity p)
       ≤ a ⬝ᵥ (K⁻¹ *ᵥ a) := by
   have : IsProbabilityMeasure (volume.withDensity p) :=
     ⟨by rw [withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ]; exact h1⟩
-  obtain ⟨c, hc⟩ := lemma_A2_iii hE1 hK hp h1 hslc hpos ha
+  obtain ⟨c, hc⟩ := lemma_A2_iii hK hp h1 hslc hpos ha
   have hs : 0 < a ⬝ᵥ (K⁻¹ *ᵥ a) := by simpa using hK.inv.dotProduct_mulVec_pos ha
   have hΦ : Measurable fun x : ι → ℝ => a ⬝ᵥ x :=
     (continuous_const.dotProduct continuous_id).measurable
@@ -200,23 +200,23 @@ theorem condDens_facts (hLC : M.LC) {Cmin : Fin J → Matrix (Fin q) (Fin q) ℝ
 /-- **Lemma A.6(1) (covariance upper bound).** Under LC and LB, for every
 `γ` and `a ≠ 0`, some `c` has `E[(aᵀβᵢ - c)² | γ] ≤ aᵀ(K_i^lo)⁻¹a`, that is,
 `Cov(βᵢ | γ) ⪯ (K_i^lo)⁻¹`. Uses Saumard and Wellner (2014), Theorem 3.8. -/
-theorem lemma_A6_1 (hE1 : Literature.SaumardWellner2014.Theorem38) (hLC : M.LC)
+theorem lemma_A6_1 (hLC : M.LC)
     {Cmin : Fin J → Matrix (Fin q) (Fin q) ℝ} (hLB : M.LB Cmin) (i : Fin J) (γ : Fin p → ℝ)
     {a : Fin q → ℝ} (ha : a ≠ 0) :
     ∃ c : ℝ, ∫⁻ b, ENNReal.ofReal ((a ⬝ᵥ b - c) ^ 2) * (M.condDensU i γ b / M.condNorm i γ)
       ≤ ENNReal.ofReal (a ⬝ᵥ ((M.Klo Cmin i)⁻¹ *ᵥ a)) := by
   obtain ⟨hmeas, h1, hslc, hpos⟩ := M.condDens_facts hLC hLB i γ
-  exact lemma_A2_iii hE1 (M.Klo_posDef hLB i) hmeas h1 hslc hpos ha
+  exact lemma_A2_iii (M.Klo_posDef hLB i) hmeas h1 hslc hpos ha
 
 /-- **Lemma A.6(1), variance form.** `Var(aᵀβᵢ | γ) ≤ aᵀ(K_i^lo)⁻¹a`. -/
-theorem lemma_A6_1_variance (hE1 : Literature.SaumardWellner2014.Theorem38) (hLC : M.LC)
+theorem lemma_A6_1_variance (hLC : M.LC)
     {Cmin : Fin J → Matrix (Fin q) (Fin q) ℝ} (hLB : M.LB Cmin) (i : Fin J) (γ : Fin p → ℝ)
     {a : Fin q → ℝ} (ha : a ≠ 0) :
     ProbabilityTheory.variance (fun b => a ⬝ᵥ b)
         (volume.withDensity fun b => M.condDensU i γ b / M.condNorm i γ)
       ≤ a ⬝ᵥ ((M.Klo Cmin i)⁻¹ *ᵥ a) := by
   obtain ⟨hmeas, h1, hslc, hpos⟩ := M.condDens_facts hLC hLB i γ
-  exact lemma_A2_iii_variance hE1 (M.Klo_posDef hLB i) hmeas h1 hslc hpos ha
+  exact lemma_A2_iii_variance (M.Klo_posDef hLB i) hmeas h1 hslc hpos ha
 
 end Model
 

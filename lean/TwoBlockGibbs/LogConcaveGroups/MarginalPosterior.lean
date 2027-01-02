@@ -19,7 +19,8 @@ public import TwoBlockGibbs.LogConcaveGroups.JointSLC
 Core 29 proves Lemma A.7 by differentiating under the integral (Tweedie);
 here it comes from E1 directly, without derivatives.
 
-Uses E1 as a hypothesis.
+Uses E1 (Saumard and Wellner 2014, Theorem 3.8), which is proved
+(`Literature.SaumardWellner2014.theorem38`).
 -/
 
 @[expose] public section
@@ -189,10 +190,10 @@ theorem quad_schurQ_ge (hLB : M.LB Cmin) (hdet : IsUnit (M.Q22 Cmin).det) (x : F
   rw [sub_mulVec, dotProduct_sub]
   linarith
 
-/-- **Core 29, Lemma A.7(2).** Under LC, LB, `P₀ ≻ 0` and Condition R, with E1,
+/-- **Core 29, Lemma A.7(2).** Under LC, LB, `P₀ ≻ 0` and Condition R,
 the density of `π_γ` is `e^{-W}` with `W` `(P₀ - R_hi)`-strongly convex,
 `R_hi = M(C_min)`, and also `(1 - ρ_hi)P₀`-strongly convex. -/
-theorem lemma_A7_2 (hE1 : Literature.SaumardWellner2014.Theorem38) (hLC : M.LC)
+theorem lemma_A7_2 (hLC : M.LC)
     (hLB : M.LB Cmin) (hP0 : M.P0.PosDef) (hR : M.ConditionR Cmin) :
     ∃ W : (Fin p → ℝ) → ℝ, StrongConvexWith (M.P0 - M.Mmat Cmin) W ∧
       StrongConvexWith ((1 - M.rhoHi Cmin) • M.P0) W ∧
@@ -202,7 +203,7 @@ theorem lemma_A7_2 (hE1 : Literature.SaumardWellner2014.Theorem38) (hLC : M.LC)
   have hZ : gibbsNorm M.jointPot = M.piGammaU univ := by
     rw [← M.lintegral_jointDens hLC hLB, gibbsNorm]
     simp_rw [M.jointDens_gam_bet]
-  have h38 := hE1 (Fin p) (Fin J × Fin q) (M.jointPrec Cmin) (gibbsDens M.jointPot) hQ
+  have h38 := Literature.SaumardWellner2014.theorem38 (Fin p) (Fin J × Fin q) (M.jointPrec Cmin) (gibbsDens M.jointPot) hQ
     (measurable_gibbsDens hU.continuous.measurable) (lintegral_gibbsDens hQ hU) (slc_gibbsDens hU)
   -- the marginal of the joint density is `margDens / Z`
   have hmarg : (fun x : Fin p → ℝ => ∫⁻ y : Fin J × Fin q → ℝ, gibbsDens M.jointPot (Sum.elim x y))

@@ -23,7 +23,7 @@ whenever `E_π‖γ̃ - c‖²_{P₀} ≤ B` (`theorem3_1_2_of_le`). With Defini
 admissible set it is Corollary 4.1(2).
 
 `piGamma` is assumed normalizable (`0 < ∫ margDens < ∞`); round 5d proves this
-under Condition R. Uses E1–E4 (through part (1)) as hypotheses.
+under Condition R. Uses E2–E4 (through part (1)) as hypotheses.
 -/
 
 @[expose] public section
@@ -388,7 +388,7 @@ theorem lintegral_start_le (hP0 : M.P0.PosDef) [IsProbabilityMeasure M.piGamma]
 pairs with `L(γ⁽ᵏ⁾) = ∫ block2(β) λ(dβ, dβ̃)`, `π_γ = ∫ block2(β̃) λ(dβ, dβ̃)`, and
 `E_λ‖mean₂β - mean₂β̃‖_{P₀} ≤ ρ_hi^k (‖γ⁽⁰⁾ - c‖_{P₀} + √B)` whenever
 `E_π‖γ̃ - c‖²_{P₀} ≤ B`. -/
-theorem exists_final_coupling (hE1 : Literature.SaumardWellner2014.Theorem38)
+theorem exists_final_coupling
     (hE2 : Literature.BobkovLedoux2000.Proposition42) (hE3 : Literature.Villani2009.Theorem41)
     (hE4 : Literature.Villani2009.Corollary522) (hLC : M.LC) (hLB : M.LB Cmin)
     (hP0 : M.P0.PosDef) (hZ0 : M.piGammaU univ ≠ 0) (hZt : M.piGammaU univ ≠ ⊤)
@@ -400,7 +400,7 @@ theorem exists_final_coupling (hE1 : Literature.SaumardWellner2014.Theorem38)
       M.piGamma = M.block2Snd ∘ₘ lam ∧ Integrable (fun w => √(M.meanQ w)) lam ∧
       ∫ w, √(M.meanQ w) ∂lam
         ≤ M.rhoHi Cmin ^ k * (√((γ0 - c) ⬝ᵥ (M.P0 *ᵥ (γ0 - c))) + √B) := by
-  obtain ⟨η, hη1, hfst, hsnd, hbd⟩ := M.exists_block1_coupling hE1 hE2 hE3 hE4 hLC hLB hP0
+  obtain ⟨η, hη1, hfst, hsnd, hbd⟩ := M.exists_block1_coupling hE2 hE3 hE4 hLC hLB hP0
   have hπ := M.isProbabilityMeasure_piGamma hZ0 hZt
   have hK2 := M.isMarkovKernel_pairKernel η
   have hB1 := M.isMarkovKernel_block2Fst
@@ -462,7 +462,7 @@ theorem exists_final_coupling (hE1 : Literature.SaumardWellner2014.Theorem38)
 /-- **Core 29, Theorem 3.1(2)**, with the reference point's spread as a
 parameter: if `E_{π_γ}‖γ̃ - c‖²_{P₀} ≤ B`, then for every `k ≥ 1`
 `TV(L(γ⁽ᵏ⁾), π_γ) ≤ ρ_hi^k/√(2π) · (‖γ⁽⁰⁾ - c‖_{P₀} + √B)`. -/
-theorem theorem3_1_2_of_le (hE1 : Literature.SaumardWellner2014.Theorem38)
+theorem theorem3_1_2_of_le
     (hE2 : Literature.BobkovLedoux2000.Proposition42) (hE3 : Literature.Villani2009.Theorem41)
     (hE4 : Literature.Villani2009.Corollary522) (hLC : M.LC) (hLB : M.LB Cmin)
     (hP0 : M.P0.PosDef) (hZ0 : M.piGammaU univ ≠ 0) (hZt : M.piGammaU univ ≠ ⊤)
@@ -472,7 +472,7 @@ theorem theorem3_1_2_of_le (hE1 : Literature.SaumardWellner2014.Theorem38)
     tv (M.chainLaw (Measure.dirac γ0) k) M.piGamma
       ≤ M.rhoHi Cmin ^ k / √(2 * π) * (√((γ0 - c) ⬝ᵥ (M.P0 *ᵥ (γ0 - c))) + √B) := by
   obtain ⟨lam, hlam, hL, hPi, hint, hE⟩ :=
-    M.exists_final_coupling hE1 hE2 hE3 hE4 hLC hLB hP0 hZ0 hZt γ0 c hB hc hk
+    M.exists_final_coupling hE2 hE3 hE4 hLC hLB hP0 hZ0 hZt γ0 c hB hc hk
   have hB1 := M.isMarkovKernel_block2Fst
   have hB2 := M.isMarkovKernel_block2Snd
   rw [hL, hPi]
@@ -489,7 +489,7 @@ theorem theorem3_1_2_of_le (hE1 : Literature.SaumardWellner2014.Theorem38)
 `theorem3_1_2_of_le`, `TV(L(γ⁽ᵏ⁾), π_γ) ≤ 2Φ(½ρ_hi^k (‖γ⁽⁰⁾ - c‖_{P₀} + √B)) - 1`.
 By Lemma A.9 in exact form, Jensen for the concave `2Φ(x/2) - 1`, and its
 monotonicity. -/
-theorem theorem3_1_2_bounded_of_le (hE1 : Literature.SaumardWellner2014.Theorem38)
+theorem theorem3_1_2_bounded_of_le
     (hE2 : Literature.BobkovLedoux2000.Proposition42) (hE3 : Literature.Villani2009.Theorem41)
     (hE4 : Literature.Villani2009.Corollary522) (hLC : M.LC) (hLB : M.LB Cmin)
     (hP0 : M.P0.PosDef) (hZ0 : M.piGammaU univ ≠ 0) (hZt : M.piGammaU univ ≠ ⊤)
@@ -499,7 +499,7 @@ theorem theorem3_1_2_bounded_of_le (hE1 : Literature.SaumardWellner2014.Theorem3
     tv (M.chainLaw (Measure.dirac γ0) k) M.piGamma
       ≤ tvShape (M.rhoHi Cmin ^ k * (√((γ0 - c) ⬝ᵥ (M.P0 *ᵥ (γ0 - c))) + √B)) := by
   obtain ⟨lam, hlam, hL, hPi, hint, hE⟩ :=
-    M.exists_final_coupling hE1 hE2 hE3 hE4 hLC hLB hP0 hZ0 hZt γ0 c hB hc hk
+    M.exists_final_coupling hE2 hE3 hE4 hLC hLB hP0 hZ0 hZt γ0 c hB hc hk
   have hB1 := M.isMarkovKernel_block2Fst
   have hB2 := M.isMarkovKernel_block2Snd
   have hint' : Integrable (fun w => tvShape √(M.meanQ w)) lam := by
@@ -520,10 +520,10 @@ theorem theorem3_1_2_bounded_of_le (hE1 : Literature.SaumardWellner2014.Theorem3
     _ ≤ _ := tvShape_mono hE
 
 /-- **Core 29, Theorem 3.1(2).** Under LC, LB, `P₀ ≻ 0` and Condition R, with
-E1–E4 and `π_γ` normalizable: for every start `γ⁽⁰⁾`, every `k ≥ 1` and every
+E2–E4 and `π_γ` normalizable: for every start `γ⁽⁰⁾`, every `k ≥ 1` and every
 admissible `c` (Definition 2.14),
 `TV(L(γ⁽ᵏ⁾), π_γ) ≤ ρ_hi^k/√(2π) · (‖γ⁽⁰⁾ - c‖_{P₀} + √(p/(1 - ρ_hi)))`. -/
-theorem theorem3_1_2_of_normalizable (hE1 : Literature.SaumardWellner2014.Theorem38)
+theorem theorem3_1_2_of_normalizable
     (hE2 : Literature.BobkovLedoux2000.Proposition42) (hE3 : Literature.Villani2009.Theorem41)
     (hE4 : Literature.Villani2009.Corollary522) (hLC : M.LC) (hLB : M.LB Cmin)
     (hP0 : M.P0.PosDef) (hR : M.ConditionR Cmin) (hZ0 : M.piGammaU univ ≠ 0)
@@ -532,12 +532,12 @@ theorem theorem3_1_2_of_normalizable (hE1 : Literature.SaumardWellner2014.Theore
     tv (M.chainLaw (Measure.dirac γ0) k) M.piGamma
       ≤ M.rhoHi Cmin ^ k / √(2 * π)
         * (√((γ0 - c) ⬝ᵥ (M.P0 *ᵥ (γ0 - c))) + √(p / (1 - M.rhoHi Cmin))) :=
-  M.theorem3_1_2_of_le hE1 hE2 hE3 hE4 hLC hLB hP0 hZ0 hZt γ0 c
+  M.theorem3_1_2_of_le hE2 hE3 hE4 hLC hLB hP0 hZ0 hZt γ0 c
     (div_nonneg (Nat.cast_nonneg p) (sub_nonneg.2 (le_of_lt hR))) hc hk
 
 /-- **Core 29, Corollary 4.1(2).** From an admissible start,
 `TV(L(γ⁽ᵏ⁾), π_γ) ≤ ρ_hi^k √(p/(2π(1 - ρ_hi)))` for `k ≥ 1`. -/
-theorem corollary4_1_2_of_normalizable (hE1 : Literature.SaumardWellner2014.Theorem38)
+theorem corollary4_1_2_of_normalizable
     (hE2 : Literature.BobkovLedoux2000.Proposition42) (hE3 : Literature.Villani2009.Theorem41)
     (hE4 : Literature.Villani2009.Corollary522) (hLC : M.LC) (hLB : M.LB Cmin)
     (hP0 : M.P0.PosDef) (hR : M.ConditionR Cmin) (hZ0 : M.piGammaU univ ≠ 0)
@@ -545,7 +545,7 @@ theorem corollary4_1_2_of_normalizable (hE1 : Literature.SaumardWellner2014.Theo
     {k : ℕ} (hk : 1 ≤ k) :
     tv (M.chainLaw (Measure.dirac γ0) k) M.piGamma
       ≤ M.rhoHi Cmin ^ k * √(p / (2 * π * (1 - M.rhoHi Cmin))) := by
-  have h := M.theorem3_1_2_of_normalizable hE1 hE2 hE3 hE4 hLC hLB hP0 hR hZ0 hZt γ0 γ0 hγ0 hk
+  have h := M.theorem3_1_2_of_normalizable hE2 hE3 hE4 hLC hLB hP0 hR hZ0 hZt γ0 γ0 hγ0 hk
   rw [sub_self, zero_dotProduct, Real.sqrt_zero, zero_add] at h
   have hd : p / (2 * π * (1 - M.rhoHi Cmin)) = p / (1 - M.rhoHi Cmin) / (2 * π) := by
     rw [div_div, mul_comm]

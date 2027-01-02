@@ -71,3 +71,17 @@ The patched copies are in `patches/StatLean/ComputationalStatistics/`.
 
     Copy-Item patches\StatLean\ComputationalStatistics\Core\Defs.lean .lake\packages\StatLean\StatLean\ComputationalStatistics\Core\ -Force
     Copy-Item patches\StatLean\ComputationalStatistics\MonteCarlo\RejectionSampling.lean .lake\packages\StatLean\StatLean\ComputationalStatistics\MonteCarlo\ -Force
+
+## Stat-Lean: module header for Prékopa–Leindler (applied 2 Jan 2027)
+
+Core 29's E1 (`StatFoundations/Analysis/SLCMarginal.lean`) is proved from
+Stat-Lean's Prékopa–Leindler inequality. The file imports only Mathlib, so
+it alone is converted to a module, in the same way (header only):
+
+- `.lake/packages/StatLean/StatLean/AsymptoticStatistics/ForMathlib/PrekopaLeindler.lean`
+
+The patched copy is in `patches/StatLean/AsymptoticStatistics/ForMathlib/`.
+
+**Re-applying.** After `lake update`:
+
+    Copy-Item patches\StatLean\AsymptoticStatistics\ForMathlib\PrekopaLeindler.lean .lake\packages\StatLean\StatLean\AsymptoticStatistics\ForMathlib\ -Force

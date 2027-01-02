@@ -19,7 +19,7 @@ For a `K`-strongly convex `V` (`K ≻ 0`) and `θ ∈ ℝ^ι`, let
 Along the way: exponential moments of `μ_θ` (`lintegral_exp_dot`,
 `integral_exp_dot`) and integrability of linear functionals.
 
-Uses E1 (through `subGaussian_of_slc`) and E2 as hypotheses.
+Uses E1 (through `subGaussian_of_slc`; proved) and E2 (a hypothesis).
 -/
 
 @[expose] public section
@@ -98,7 +98,7 @@ theorem integrable_dot (hK : K.PosDef) (hV : StrongConvexWith K V) (θ b : ι �
 
 /-- **Lemma A.4(ii).** For a `K`-strongly convex `V` (`K ≻ 0`), the tilts
 `μ_θ ∝ e^{θᵀx - V(x)}` satisfy `W_{2,K}(μ_θ, μ_θ')² ≤ ‖θ - θ'‖²_{K⁻¹}`. -/
-theorem lemma_A4_ii (hE1 : Literature.SaumardWellner2014.Theorem38)
+theorem lemma_A4_ii
     (hE2 : Literature.BobkovLedoux2000.Proposition42) (hK : K.PosDef)
     (hV : StrongConvexWith K V) (θ θ' : ι → ℝ) :
     optCost (costK K) (gibbs (tiltPot V θ)) (gibbs (tiltPot V θ'))
@@ -181,7 +181,7 @@ theorem lemma_A4_ii (hE1 : Literature.SaumardWellner2014.Theorem38)
     have hsg : Real.log (∫ x, Real.exp ((θ' - θ) ⬝ᵥ x) ∂gibbs (tiltPot V θ))
         - ∫ x, (θ' - θ) ⬝ᵥ x ∂gibbs (tiltPot V θ)
         ≤ 1 / 2 * ((θ' - θ) ⬝ᵥ (K⁻¹ *ᵥ (θ' - θ))) :=
-      subGaussian_of_slc hE1 hK (measurable_gibbsDens (measurable_tiltPot hV θ))
+      subGaussian_of_slc hK (measurable_gibbsDens (measurable_tiltPot hV θ))
         (lintegral_gibbsDens hK hU) (slc_gibbsDens hU) (gibbsDens_ne_zero hK hU) (θ' - θ)
     have hθ : θ + (θ' - θ) = θ' := by abel
     have hneg : θ' - θ = -(θ - θ') := (neg_sub θ θ').symm

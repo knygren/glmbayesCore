@@ -18,7 +18,7 @@ gives `2Φ(½ρ_hi^k √B) - 1`; Jensen for the concave `2Φ(·/2) - 1` and for 
 moves the average inside, and Lemma A.8's bound at the mode,
 `tr(P₀ Cov) + ‖γ⋆ - γ̄‖²_{P₀} ≤ p/(1 - ρ_hi)`, finishes.
 
-Uses E1–E4 as hypotheses.
+Uses E2–E4 as hypotheses.
 -/
 
 @[expose] public section
@@ -75,10 +75,10 @@ namespace Model
 variable {J p q : ℕ} (M : Model J p q) {Cmin : Fin J → Matrix (Fin q) (Fin q) ℝ}
 
 /-- **Core 29, Proposition A.11 (random start).** Under LC, LB, `P₀ ≻ 0` and
-Condition R, with E1–E4: for a start law `μ₀` with
+Condition R, with E2–E4: for a start law `μ₀` with
 `E_{μ₀}‖γ⁽⁰⁾ - γ̄‖²_{P₀} < ∞`, any mode `γ⋆` of `π_γ` and `k ≥ 1`,
 `TV(L(γ⁽ᵏ⁾), π_γ) ≤ 2Φ(½ρ_hi^k (E_{μ₀}‖γ⁽⁰⁾ - γ̄‖²_{P₀} + p/(1 - ρ_hi) - ‖γ⋆ - γ̄‖²_{P₀})^{1/2}) - 1`. -/
-theorem propositionA11 (hE1 : Literature.SaumardWellner2014.Theorem38)
+theorem propositionA11
     (hE2 : Literature.BobkovLedoux2000.Proposition42) (hE3 : Literature.Villani2009.Theorem41)
     (hE4 : Literature.Villani2009.Corollary522) (hLC : M.LC) (hLB : M.LB Cmin)
     (hP0 : M.P0.PosDef) (hR : M.ConditionR Cmin) (μ0 : Measure (Fin p → ℝ))
@@ -93,7 +93,7 @@ theorem propositionA11 (hE1 : Literature.SaumardWellner2014.Theorem38)
   have hρ0 : 0 ≤ M.rhoHi Cmin := M.rhoG_nonneg Cmin
   have hZ0 := M.piGammaU_ne_zero hLC
   have hZt := M.piGammaU_ne_top hLC hLB hP0 hR
-  obtain ⟨hπ, -, hqint⟩ := M.postMoments hE1 hLC hLB hP0 hR
+  obtain ⟨hπ, -, hqint⟩ := M.postMoments hLC hLB hP0 hR
   set m := M.postMean with hm
   have hq0 : ∀ y c : Fin p → ℝ, 0 ≤ (y - c) ⬝ᵥ (M.P0 *ᵥ (y - c)) := fun y c => by
     have h := M.P0_posSemidef.dotProduct_mulVec_nonneg (y - c)
@@ -105,11 +105,11 @@ theorem propositionA11 (hE1 : Literature.SaumardWellner2014.Theorem38)
   have hV0 : 0 ≤ V := integral_nonneg fun y => hq0 y m
   -- the bound at the mode: `V + ‖γ⋆ - γ̄‖² ≤ p/(1 - ρ)`
   have hVle : V + (γs - m) ⬝ᵥ (M.P0 *ᵥ (γs - m)) ≤ p / (1 - M.rhoHi Cmin) := by
-    have hadm := M.mode_admissible hE1 hLC hLB hP0 hR hmode
+    have hadm := M.mode_admissible hLC hLB hP0 hR hmode
     unfold admissible at hadm
     rw [← ofReal_integral_eq_lintegral_ofReal (hqint γs) (ae_of_all _ fun y => hq0 y γs),
       ENNReal.ofReal_le_ofReal_iff (div_nonneg (Nat.cast_nonneg p) hρ1.le)] at hadm
-    rw [M.integral_quad_sub hE1 hLC hLB hP0 hR γs] at hadm
+    rw [M.integral_quad_sub hLC hLB hP0 hR γs] at hadm
     exact hadm
   -- fixed starts
   set B : (Fin p → ℝ) → ℝ := fun x => (x - m) ⬝ᵥ (M.P0 *ᵥ (x - m)) + V with hB
@@ -120,8 +120,8 @@ theorem propositionA11 (hE1 : Literature.SaumardWellner2014.Theorem38)
     have hc : ∫⁻ y, ENNReal.ofReal ((y - x) ⬝ᵥ (M.P0 *ᵥ (y - x))) ∂M.piGamma
         ≤ ENNReal.ofReal (B x) := by
       rw [← ofReal_integral_eq_lintegral_ofReal (hqint x) (ae_of_all _ fun y => hq0 y x),
-        M.integral_quad_sub hE1 hLC hLB hP0 hR x, add_comm]
-    have h := M.theorem3_1_2_bounded_of_le hE1 hE2 hE3 hE4 hLC hLB hP0 hZ0 hZt x x (hB0 x) hc hk
+        M.integral_quad_sub hLC hLB hP0 hR x, add_comm]
+    have h := M.theorem3_1_2_bounded_of_le hE2 hE3 hE4 hLC hLB hP0 hZ0 hZt x x (hB0 x) hc hk
     rwa [sub_self, zero_dotProduct, Real.sqrt_zero, zero_add] at h
   -- mix over the start
   have hK : IsMarkovKernel M.gammaKernel := by

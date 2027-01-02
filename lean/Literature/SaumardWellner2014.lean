@@ -1,6 +1,7 @@
 module
 
 public import StatFoundations.Analysis.LogConcave
+public import StatFoundations.Analysis.SLCMarginal
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Data.Matrix.Block
@@ -32,9 +33,10 @@ D.1). The review labels the marginal's dimension inconsistently; the version
 here, with `Σ₁₁` the block of the kept coordinates, is the one its proof
 supports.
 
-**Status:** assumed (Core 29's E1). Expected to follow from the
-Prékopa–Leindler inequality (Stat-Lean,
-`AsymptoticStatistics/ForMathlib/PrekopaLeindler.lean`).
+**Status:** proved (`theorem38`), from the Prékopa–Leindler inequality
+(Stat-Lean, `AsymptoticStatistics/ForMathlib/PrekopaLeindler.lean`); see
+`StatFoundations/Analysis/SLCMarginal.lean`. It was Core 29's E1, a cited
+result, until 2 Jan 2027.
 
 **Used in:** Core 29, Lemma A.1 (one-dimensional projections), hence
 Lemmas A.2(iii), A.4, A.6, A.7(2), A.8 and Theorem 3.1.
@@ -55,5 +57,10 @@ def Theorem38 : Prop :=
     (P : Matrix (ι ⊕ κ) (ι ⊕ κ) ℝ) (p : ((ι ⊕ κ) → ℝ) → ℝ≥0∞),
     P.PosDef → Measurable p → ∫⁻ z, p z = 1 → SLC P p →
     SLC ((P⁻¹).toBlocks₁₁)⁻¹ fun x : ι → ℝ => ∫⁻ y : κ → ℝ, p (Sum.elim x y)
+
+/-- **Theorem 3.8 holds** (`StatFoundations.slc_marginal`). -/
+theorem theorem38 : Theorem38 := by
+  intro ι κ _ _ _ _ P p hP hp h1 hslc
+  exact StatFoundations.slc_marginal hP hp h1 hslc
 
 end Literature.SaumardWellner2014

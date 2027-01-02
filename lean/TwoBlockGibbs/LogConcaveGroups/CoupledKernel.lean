@@ -9,7 +9,7 @@ public import StatFoundations.MeasureTheory.PiDensity
 Round 4c.
 
 **Theorem 3.1(1), rank-one case** (`theorem3_1_1_rankOne`). Under LC, LB,
-`P₀ ≻ 0` and E1, if every `Aᵢ = aᵢvᵢᵀ` with `aᵢ ≠ 0` (automatic when
+`P₀ ≻ 0`, if every `Aᵢ = aᵢvᵢᵀ` with `aᵢ ≠ 0` (automatic when
 `q = 1` or `p = 1`, for groups that are not empty), there is a Markovian
 coupling `K̄` of the γ-chain (Definition 2.4): a kernel on pairs whose two
 marginals at `(γ, γ̃)` are `K(γ, ·)` and `K(γ̃, ·)` (the `gammaKernel` of
@@ -34,7 +34,7 @@ iteration of the sampler has the law of `sampler γ (U, Z)`
 (`quantile_increment`; `Dᵢ = 0` when `Uᵢ ∉ (0,1)`), and the common noise
 cancels; `rankOne_contraction` finishes, for every value of the randomness.
 
-E1 is a hypothesis (Lemma A.1).
+E1 (Lemma A.1) is proved (`Literature.SaumardWellner2014.theorem38`).
 -/
 
 @[expose] public section
@@ -367,10 +367,10 @@ theorem coupledKernel_ae (hP0 : M.P0.PosDef) {Cmin : Fin J → Matrix (Fin q) (F
   exact ae_of_all _ fun ω => M.sampler_contraction hP0 hLB hA hκ hW x y ω
 
 /-- **Core 29, Theorem 3.1(1), rank-one case.** Under LC, LB and `P₀ ≻ 0`,
-with E1, if every `Aᵢ = aᵢvᵢᵀ` with `aᵢ ≠ 0`, there is a Markovian coupling of
+if every `Aᵢ = aᵢvᵢᵀ` with `aᵢ ≠ 0`, there is a Markovian coupling of
 the γ-chain — a kernel on pairs with marginals `K(γ, ·)` and `K(γ̃, ·)` —
 under which `‖γ' - γ̃'‖²_{P₀} ≤ ρ_hi² ‖γ - γ̃‖²_{P₀}` almost surely. -/
-theorem theorem3_1_1_rankOne (hE1 : Literature.SaumardWellner2014.Theorem38) (hLC : M.LC)
+theorem theorem3_1_1_rankOne (hLC : M.LC)
     {Cmin : Fin J → Matrix (Fin q) (Fin q) ℝ} (hLB : M.LB Cmin) (hP0 : M.P0.PosDef)
     {a : Fin J → Fin q → ℝ} {v : Fin J → Fin p → ℝ}
     (hA : ∀ i, M.A i = vecMulVec (a i) (v i)) (ha : ∀ i, a i ≠ 0) :
@@ -380,7 +380,7 @@ theorem theorem3_1_1_rankOne (hE1 : Literature.SaumardWellner2014.Theorem38) (hL
       ∀ x y, ∀ᵐ z ∂K2 (x, y),
         (z.1 - z.2) ⬝ᵥ (M.P0 *ᵥ (z.1 - z.2))
           ≤ M.rhoHi Cmin ^ 2 * ((x - y) ⬝ᵥ (M.P0 *ᵥ (x - y))) := by
-  choose W hW hWm hlaw using fun i => M.law_proj_quantile hE1 hLC hLB i (hA i) (ha i)
+  choose W hW hWm hlaw using fun i => M.law_proj_quantile hLC hLB i (hA i) (ha i)
   have hκ : ∀ i, 0 < (a i ⬝ᵥ ((M.Klo Cmin i)⁻¹ *ᵥ a i))⁻¹ := fun i => by
     refine inv_pos.2 ?_
     simpa using (M.Klo_posDef hLB i).inv.dotProduct_mulVec_pos (ha i)

@@ -23,7 +23,8 @@ gives, by Lemma A.3, `wᵢ - w̃ᵢ = Dᵢ vᵢᵀ(γ - γ̃)` with
 `0 ≤ Dᵢ ≤ aᵀ(K_i^lo)⁻¹a` (`quantile_increment`), the hypothesis of
 `Model.rankOne_step`. Round 4c assembles the coupled kernel.
 
-Uses E1 (through Lemma A.1) as a hypothesis.
+Uses E1 (through Lemma A.1), which is proved
+(`Literature.SaumardWellner2014.theorem38`).
 -/
 
 @[expose] public section
@@ -52,7 +53,7 @@ lemma condDensU_rankOne {i : Fin J} {a : Fin q → ℝ} {v : Fin p → ℝ}
 /-- **The law of `aᵀβᵢ` given `γ`, rank-one case.** One potential `W`, with
 `W - κw²/2` convex and `κ = (aᵀ(K_i^lo)⁻¹a)⁻¹`, serves every `γ`: the law of
 `aᵀβᵢ` under `fᵢ(· | γ)` is the normalized tilt `g_{vᵀγ} ∝ e^{(vᵀγ)w - W(w)}`. -/
-theorem law_proj_rankOne (hE1 : Literature.SaumardWellner2014.Theorem38) (hLC : M.LC)
+theorem law_proj_rankOne (hLC : M.LC)
     {Cmin : Fin J → Matrix (Fin q) (Fin q) ℝ} (hLB : M.LB Cmin) (i : Fin J)
     {a : Fin q → ℝ} {v : Fin p → ℝ} (hA : M.A i = vecMulVec a v) (ha : a ≠ 0) :
     ∃ W : ℝ → ℝ,
@@ -62,7 +63,7 @@ theorem law_proj_rankOne (hE1 : Literature.SaumardWellner2014.Theorem38) (hLC : 
           = (∫⁻ w, tiltDens W (v ⬝ᵥ γ) w)⁻¹ • volume.withDensity (tiltDens W (v ⬝ᵥ γ)) := by
   obtain ⟨hm0, h10, hslc0, hpos0⟩ := M.condDens_facts hLC hLB i 0
   obtain ⟨f, hfm, hmap, hslc1, hfpos⟩ :=
-    lemma_A1 hE1 (M.Klo_posDef hLB i) hm0 h10 hslc0 ha
+    lemma_A1 (M.Klo_posDef hLB i) hm0 h10 hslc0 ha
   have hκpos : 0 < a ⬝ᵥ ((M.Klo Cmin i)⁻¹ *ᵥ a) := by
     simpa using (M.Klo_posDef hLB i).inv.dotProduct_mulVec_pos ha
   obtain ⟨W, -, hW, hfW⟩ := SLC1.exists_potential (inv_nonneg.2 hκpos.le) hslc1 (hfpos hpos0)
@@ -126,7 +127,7 @@ theorem law_proj_rankOne (hE1 : Literature.SaumardWellner2014.Theorem38) (hLC : 
 `law_proj_rankOne`, for `U ~ Unif(0,1)` the quantile `w_U(vᵀγ)` has the law of
 `aᵀβᵢ` under `fᵢ(· | γ)`, for every `γ`; and `(s, u) ↦ w_u(s)` is jointly
 measurable. -/
-theorem law_proj_quantile (hE1 : Literature.SaumardWellner2014.Theorem38) (hLC : M.LC)
+theorem law_proj_quantile (hLC : M.LC)
     {Cmin : Fin J → Matrix (Fin q) (Fin q) ℝ} (hLB : M.LB Cmin) (i : Fin J)
     {a : Fin q → ℝ} {v : Fin p → ℝ} (hA : M.A i = vecMulVec a v) (ha : a ≠ 0) :
     ∃ W : ℝ → ℝ,
@@ -136,7 +137,7 @@ theorem law_proj_quantile (hE1 : Literature.SaumardWellner2014.Theorem38) (hLC :
         (volume.restrict (Ioo (0 : ℝ) 1)).map (tiltQuantile W (v ⬝ᵥ γ))
           = (volume.withDensity fun b => M.condDensU i γ b / M.condNorm i γ).map
               (fun b => a ⬝ᵥ b) := by
-  obtain ⟨W, hW, hlaw⟩ := M.law_proj_rankOne hE1 hLC hLB i hA ha
+  obtain ⟨W, hW, hlaw⟩ := M.law_proj_rankOne hLC hLB i hA ha
   have hκ : 0 < (a ⬝ᵥ ((M.Klo Cmin i)⁻¹ *ᵥ a))⁻¹ := by
     refine inv_pos.2 ?_
     simpa using (M.Klo_posDef hLB i).inv.dotProduct_mulVec_pos ha

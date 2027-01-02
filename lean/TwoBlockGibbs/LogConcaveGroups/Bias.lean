@@ -24,7 +24,7 @@ so the joint ridge posterior is the exponential tilt of the true joint posterior
   Triangle inequality, Corollary 4.1(2) for the ridge model (LC and LB by
   Lemma 2.9), and `ρ_hi ≤ ρ^G(ωC^Q)`.
 
-Theorem 5.3 uses E1–E4 as hypotheses; Proposition 5.2 assumes nothing.
+Theorem 5.3 uses E2–E4 as hypotheses; Proposition 5.2 assumes nothing.
 -/
 
 @[expose] public section
@@ -219,10 +219,10 @@ theorem proposition5_2_b (hLC : M.LC) (hNLC : (M.ridge ω m g CQ).LC)
 
 /-- **Core 29, Theorem 5.3 (end-to-end bound; LC only).** Suppose LC, `P₀ ≻ 0`,
 the true posterior is proper, `ω ∈ [0, 1]`, `C_i^Q ⪰ 0` and
-`ρ^G(ωC^Q) < 1`, with E1–E4. For the ridge sampler started at `γ⁽⁰⁾` in the
+`ρ^G(ωC^Q) < 1`, with E2–E4. For the ridge sampler started at `γ⁽⁰⁾` in the
 admissible set of the ridge model (floors `ωC_i^Q`) and `k ≥ 1`,
 `TV(L^ω(γ⁽ᵏ⁾), π_γ) ≤ ρ^G(ωC^Q)^k √(p/(2π(1 - ρ^G(ωC^Q)))) + TV(π^ω_γ, π_γ)`. -/
-theorem theorem5_3 (hE1 : Literature.SaumardWellner2014.Theorem38)
+theorem theorem5_3
     (hE2 : Literature.BobkovLedoux2000.Proposition42) (hE3 : Literature.Villani2009.Theorem41)
     (hE4 : Literature.Villani2009.Corollary522) (hLC : M.LC) (hP0 : M.P0.PosDef)
     (hZt : M.piGammaU univ ≠ ⊤) {ω : ℝ} (hω0 : 0 ≤ ω) (hω1 : ω ≤ 1)
@@ -240,7 +240,7 @@ theorem theorem5_3 (hE1 : Literature.SaumardWellner2014.Theorem38)
     M.lemma2_9_rhoHi hω0 hω1 (fun _ => PosSemidef.zero) m g hCQ
   have hNR : N.ConditionR (ridgeFloor ω 0 CQ) := lt_of_le_of_lt hρ hRG
   have hNP0 : N.P0.PosDef := hP0
-  have h1 := N.corollary4_1_2 hE1 hE2 hE3 hE4 hNLC hNLB hNP0 hNR γ0 hγ0 hk
+  have h1 := N.corollary4_1_2 hE2 hE3 hE4 hNLC hNLB hNP0 hNR γ0 hγ0 hk
   have hρ0 : 0 ≤ N.rhoHi (ridgeFloor ω 0 CQ) := N.rhoG_nonneg _
   have hden : 0 < 2 * π * (1 - M.rhoG fun i => ω • CQ i) := by
     have := Real.pi_pos

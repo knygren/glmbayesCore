@@ -6,7 +6,7 @@ public import TwoBlockGibbs.LogConcaveGroups.PropositionF3
 # Core 29, Corollaries 4.7 (general offsets) and 4.8
 
 **Corollary 4.7 with general offsets** (`corollary4_7_offsets`). Under LC, LB,
-`P₀ ≻ 0` and Condition R, with E1–E4: at any `γ̂`, with `β̂ᵢ` the mode of
+`P₀ ≻ 0` and Condition R, with E2–E4: at any `γ̂`, with `β̂ᵢ` the mode of
 `fᵢ(· | γ̂)` and any `bᵢ ≥ ‖δᵢ‖_{K_i^lo}` (`δᵢ = E[βᵢ | γ̂] - β̂ᵢ`),
 `‖L(γ^{(k)}) - π_γ‖_TV ≤ 2Φ(½ρ_hi^k D) - 1` with `D` built from
 `Ḡ = (‖r‖_{P₀⁻¹} + (ρ_hi Σᵢ bᵢ²)^{1/2})/√(1 - ρ_hi)`.
@@ -62,7 +62,7 @@ theorem Gcert_le_GbarOff (hLB : M.LB Cmin) (hP0 : M.P0.PosDef) (hR : M.Condition
     (mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i _ => hb i) (M.rhoG_nonneg Cmin))
 
 /-- **Core 29, Corollary 4.7, with any admissible offsets `bᵢ`.** -/
-theorem corollary4_7_offsets (hE1 : Literature.SaumardWellner2014.Theorem38)
+theorem corollary4_7_offsets
     (hE2 : Literature.BobkovLedoux2000.Proposition42) (hE3 : Literature.Villani2009.Theorem41)
     (hE4 : Literature.Villani2009.Corollary522) (hLC : M.LC) (hLB : M.LB Cmin)
     (hP0 : M.P0.PosDef) (hR : M.ConditionR Cmin) {γh : Fin p → ℝ} {βh : Fin J → Fin q → ℝ}
@@ -72,7 +72,7 @@ theorem corollary4_7_offsets (hE1 : Literature.SaumardWellner2014.Theorem38)
     {k : ℕ} (hk : 1 ≤ k) :
     tv (M.chainLaw (Measure.dirac γh) k) M.piGamma
       ≤ tvShape (M.rhoHi Cmin ^ k * (tfun p (M.GbarOff Cmin γh βh b) / √(1 - M.rhoHi Cmin))) := by
-  refine (M.corollary4_6 hE1 hE2 hE3 hE4 hLC hLB hP0 hR γh hk).trans (tvShape_mono ?_)
+  refine (M.corollary4_6 hE2 hE3 hE4 hLC hLB hP0 hR γh hk).trans (tvShape_mono ?_)
   refine mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_right ?_ (Real.sqrt_nonneg _))
     (pow_nonneg (M.rhoG_nonneg Cmin) k)
   exact tfun_mono (Real.sqrt_nonneg _) (M.Gcert_le_GbarOff hLB hP0 hR hb)
@@ -131,7 +131,7 @@ theorem offset_min {x a b : ℝ} (h1 : x ≤ a ^ 2) (h2 : x ≤ b ^ 2) :
 
 /-- **Core 29, Corollary 4.8.** Under the hypotheses of Corollary 4.7, if in
 addition UB holds, each offset may be taken as `bᵢ = min(√q, ϑᵢ√(cᵢq))`. -/
-theorem corollary4_8 (hE1 : Literature.SaumardWellner2014.Theorem38)
+theorem corollary4_8
     (hE2 : Literature.BobkovLedoux2000.Proposition42) (hE3 : Literature.Villani2009.Theorem41)
     (hE4 : Literature.Villani2009.Corollary522) (hLC : M.LC) (hLB : M.LB Cmin)
     (hP0 : M.P0.PosDef) (hR : M.ConditionR Cmin) {γh : Fin p → ℝ} {βh : Fin J → Fin q → ℝ}
@@ -145,7 +145,7 @@ theorem corollary4_8 (hE1 : Literature.SaumardWellner2014.Theorem38)
     tv (M.chainLaw (Measure.dirac γh) k) M.piGamma
       ≤ tvShape (M.rhoHi Cmin ^ k * (tfun p (M.GbarOff Cmin γh βh
           (fun i => min (√(q : ℝ)) (ϑ i * √(c i * q)))) / √(1 - M.rhoHi Cmin))) := by
-  refine M.corollary4_7_offsets hE1 hE2 hE3 hE4 hLC hLB hP0 hR (fun i => ?_) hk
+  refine M.corollary4_7_offsets hE2 hE3 hE4 hLC hLB hP0 hR (fun i => ?_) hk
   refine offset_min ?_ (M.offset_F3a hLC hLB hUB i γh (hmode i) (hϑ0 i) (hc0 i) (hϑ i) (hc i))
   rw [Real.sq_sqrt (Nat.cast_nonneg q)]
   exact M.offset_le hLC hLB i γh (hmode i)
@@ -242,7 +242,7 @@ theorem Gcert_le_GbarMin (hLB : M.LB Cmin) (hP0 : M.P0.PosDef) (hR : M.Condition
   exact h.trans (add_le_add le_rfl (M.sqrt_drift_le hLB hP0 hb0 hb hn0 hn))
 
 /-- **Core 29, Corollary 4.7, with both branches of `ḡ`.** -/
-theorem corollary4_7_min (hE1 : Literature.SaumardWellner2014.Theorem38)
+theorem corollary4_7_min
     (hE2 : Literature.BobkovLedoux2000.Proposition42) (hE3 : Literature.Villani2009.Theorem41)
     (hE4 : Literature.Villani2009.Corollary522) (hLC : M.LC) (hLB : M.LB Cmin)
     (hP0 : M.P0.PosDef) (hR : M.ConditionR Cmin) {γh : Fin p → ℝ} {βh : Fin J → Fin q → ℝ}
@@ -255,7 +255,7 @@ theorem corollary4_7_min (hE1 : Literature.SaumardWellner2014.Theorem38)
     tv (M.chainLaw (Measure.dirac γh) k) M.piGamma
       ≤ tvShape (M.rhoHi Cmin ^ k
           * (tfun p (M.GbarMin Cmin γh βh b n) / √(1 - M.rhoHi Cmin))) := by
-  refine (M.corollary4_6 hE1 hE2 hE3 hE4 hLC hLB hP0 hR γh hk).trans (tvShape_mono ?_)
+  refine (M.corollary4_6 hE2 hE3 hE4 hLC hLB hP0 hR γh hk).trans (tvShape_mono ?_)
   refine mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_right ?_ (Real.sqrt_nonneg _))
     (pow_nonneg (M.rhoG_nonneg Cmin) k)
   exact tfun_mono (Real.sqrt_nonneg _) (M.Gcert_le_GbarMin hLB hP0 hR hb0 hb hn0 hn)
@@ -263,7 +263,7 @@ theorem corollary4_7_min (hE1 : Literature.SaumardWellner2014.Theorem38)
 /-- **Core 29, Corollary 4.8, as computed by the GLMM sampler** (without the
 TD offset of Proposition F.3(b)): offsets `bᵢ = min(√q, ϑᵢ√(cᵢq/c_{i,min}))`
 and `ḡ = min((ρ_hi Σᵢ bᵢ²)^{1/2}, Σᵢ nᵢbᵢ)`. -/
-theorem corollary4_8_sharp (hE1 : Literature.SaumardWellner2014.Theorem38)
+theorem corollary4_8_sharp
     (hE2 : Literature.BobkovLedoux2000.Proposition42) (hE3 : Literature.Villani2009.Theorem41)
     (hE4 : Literature.Villani2009.Corollary522) (hLC : M.LC) (hLB : M.LB Cmin)
     (hP0 : M.P0.PosDef) (hR : M.ConditionR Cmin) {γh : Fin p → ℝ} {βh : Fin J → Fin q → ℝ}
@@ -283,7 +283,7 @@ theorem corollary4_8_sharp (hE1 : Literature.SaumardWellner2014.Theorem38)
     tv (M.chainLaw (Measure.dirac γh) k) M.piGamma
       ≤ tvShape (M.rhoHi Cmin ^ k * (tfun p (M.GbarMin Cmin γh βh
           (fun i => min (√(q : ℝ)) (ϑ i * √(c i * q / cmin i))) n) / √(1 - M.rhoHi Cmin))) := by
-  refine M.corollary4_7_min hE1 hE2 hE3 hE4 hLC hLB hP0 hR
+  refine M.corollary4_7_min hE2 hE3 hE4 hLC hLB hP0 hR
     (fun i => le_min (Real.sqrt_nonneg _) (mul_nonneg (hϑ0 i) (Real.sqrt_nonneg _)))
     (fun i => ?_) hn0 hn hk
   refine offset_min ?_ (M.offset_F3a_sharp hLC hLB hUB i γh (hmode i) (hϑ0 i) (hc0 i)

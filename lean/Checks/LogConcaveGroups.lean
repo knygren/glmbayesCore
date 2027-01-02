@@ -64,7 +64,7 @@ here as an axiom.
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.Vpot_strongConvex
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.condDensU_slc
 
--- Round 3b: Lemma A.1 (E1 is a hypothesis, so it is not an axiom here)
+-- Round 3b: Lemma A.1 (E1 is proved in Round 10a)
 #print axioms TwoBlockGibbs.LogConcaveGroups.lemma_A1
 #print axioms TwoBlockGibbs.LogConcaveGroups.lemma_A1_tilt
 
@@ -106,7 +106,7 @@ here as an axiom.
 #print axioms StatFoundations.tilt_mgf_le
 #print axioms TwoBlockGibbs.LogConcaveGroups.subGaussian_of_slc
 
--- Round G2a: couplings, Gibbs laws, Lemma A.4(ii) (uses E1, E2)
+-- Round G2a: couplings, Gibbs laws, Lemma A.4(ii) (uses E2)
 #print axioms StatFoundations.optCost_le
 #print axioms StatFoundations.lintegral_gibbs
 #print axioms StatFoundations.isProbabilityMeasure_gibbs
@@ -115,7 +115,7 @@ here as an axiom.
 #print axioms TwoBlockGibbs.LogConcaveGroups.integrable_dot
 #print axioms TwoBlockGibbs.LogConcaveGroups.lemma_A4_ii
 
--- Round G3: Theorem 3.1(1) for general Aᵢ, mean-square form (uses E1–E4)
+-- Round G3: Theorem 3.1(1) for general Aᵢ, mean-square form (uses E2–E4)
 #print axioms TwoBlockGibbs.LogConcaveGroups.two_dot_le
 #print axioms TwoBlockGibbs.LogConcaveGroups.optCost_pi_le
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.quad_Mmat_le
@@ -142,7 +142,7 @@ here as an axiom.
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.block2_comp
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.gammaKernel_invariant
 
--- Round 5c: Theorem 3.1(2), Definition 2.14, Corollary 4.1(2) (uses E1–E4)
+-- Round 5c: Theorem 3.1(2), Definition 2.14, Corollary 4.1(2) (uses E2–E4)
 #print axioms TwoBlockGibbs.LogConcaveGroups.sq_integral_le
 #print axioms TwoBlockGibbs.LogConcaveGroups.sqrt_quad_sub_le
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.map_fst_comp_mix
@@ -153,7 +153,7 @@ here as an axiom.
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.corollary4_1_2_of_normalizable
 
 -- Round 5d: joint strong log-concavity, normalizability, Lemma A.7(2) (E1), Lemma A.8 at
--- the mode; Theorem 3.1(2) and Corollary 4.1(2) without extra hypotheses (E1–E4)
+-- the mode; Theorem 3.1(2) and Corollary 4.1(2) without extra hypotheses (E2–E4)
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.quad_jointPrec
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.jointPrec_posDef
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.strongConvexWith_jointPot
@@ -305,3 +305,10 @@ here as an axiom.
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.offset_F3b
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.corollary4_7_TD
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.corollary4_8_full
+
+/-! ### Round 10a: E1 (Saumard and Wellner 2014, Theorem 3.8) proved -/
+
+#print axioms StatFoundations.logConcaveFun_marginal
+#print axioms StatFoundations.quad_toBlocks_inv_le
+#print axioms StatFoundations.slc_marginal
+#print axioms Literature.SaumardWellner2014.theorem38

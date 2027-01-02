@@ -23,7 +23,8 @@ is done where E2 uses it (round G2).
 `U ~ Unif(0,1)`; `StatFoundations.tilt_mgf_le` bounds the one-dimensional
 log-MGF by `1/(2κ)`.
 
-Uses E1 (through Lemma A.1) as a hypothesis.
+Uses E1 (through Lemma A.1), which is proved
+(`Literature.SaumardWellner2014.theorem38`).
 -/
 
 @[expose] public section
@@ -38,7 +39,7 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι]
 /-- **Strongly log-concave laws are sub-Gaussian.** For a probability density
 `p ∈ SLC K` (`K ≻ 0`) vanishing nowhere and any `a`:
 `log E e^{aᵀX} - E aᵀX ≤ ½ aᵀK⁻¹a`. -/
-theorem subGaussian_of_slc (hE1 : Literature.SaumardWellner2014.Theorem38)
+theorem subGaussian_of_slc
     {K : Matrix ι ι ℝ} (hK : K.PosDef) {p : (ι → ℝ) → ℝ≥0∞} (hp : Measurable p)
     (h1 : ∫⁻ x, p x = 1) (hslc : SLC K p) (hpos : ∀ x, p x ≠ 0) (a : ι → ℝ) :
     Real.log (∫ x, Real.exp (a ⬝ᵥ x) ∂volume.withDensity p)
@@ -48,7 +49,7 @@ theorem subGaussian_of_slc (hE1 : Literature.SaumardWellner2014.Theorem38)
   by_cases ha : a = 0
   · subst ha
     simp
-  obtain ⟨f, hfm, hmap, hslc1, hfpos⟩ := lemma_A1 hE1 hK hp h1 hslc ha
+  obtain ⟨f, hfm, hmap, hslc1, hfpos⟩ := lemma_A1 hK hp h1 hslc ha
   have hx : 0 < a ⬝ᵥ (K⁻¹ *ᵥ a) := by simpa using hK.inv.dotProduct_mulVec_pos ha
   have hκ : 0 < (a ⬝ᵥ (K⁻¹ *ᵥ a))⁻¹ := inv_pos.2 hx
   obtain ⟨W, -, hW, hfW⟩ := SLC1.exists_potential hκ.le hslc1 (hfpos hpos)

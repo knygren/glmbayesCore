@@ -9,7 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Pi
 # Core 29, Theorem 3.1(4): `ρ⋆ ≥ ρ_lo`
 
 **Theorem 3.1(4)** (`theorem3_1_4`). Under the assumptions already in force
-for parts (1)–(3) (LC, LB, `P₀ ≻ 0`, Condition R, and E1, which gives
+for parts (1)–(3) (LC, LB, `P₀ ≻ 0`, Condition R, which gives
 `π_γ` its second moments), if in addition Assumption UB holds and `p > 0`,
 then `ρ_lo ≤ ρ⋆ = l2Rate K π_γ`.
 
@@ -27,7 +27,7 @@ the set whose supremum is `ρ_lo`. `StatFoundations.rate_lower_of_drift` then
 gives `ρ ≤ l2Rate`.
 
 **The additional hypotheses.** Only UB and `p > 0` are new relative to
-parts (1)–(3). LB, Condition R and E1 are used here only to make `π_γ` a
+parts (1)–(3). LB and Condition R are used here only to make `π_γ` a
 probability measure with finite second moments (Lemma A.7(2)). `p > 0`
 excludes the one-point parameter space.
 -/
@@ -201,10 +201,10 @@ theorem piGamma_singleton (hp : 0 < p) (x : Fin p → ℝ) : M.piGamma {x} = 0 :
   rw [piGamma, smul_apply, piGammaU, withDensity_apply _ (measurableSet_singleton x),
     Measure.restrict_eq_zero.mpr (measure_singleton x), lintegral_zero_measure, smul_zero]
 
-theorem memLp_dot_piGamma (hE1 : Literature.SaumardWellner2014.Theorem38) (hLC : M.LC)
+theorem memLp_dot_piGamma (hLC : M.LC)
     (hLB : M.LB Cmin) (hP0 : M.P0.PosDef) (hR : M.ConditionR Cmin) (w : Fin p → ℝ) :
     MemLp (fun x => w ⬝ᵥ x) 2 M.piGamma := by
-  obtain ⟨-, -, hq⟩ := M.postMoments hE1 hLC hLB hP0 hR
+  obtain ⟨-, -, hq⟩ := M.postMoments hLC hLB hP0 hR
   have h0 : Integrable (fun y => y ⬝ᵥ (M.P0 *ᵥ y)) M.piGamma := by
     simpa only [sub_zero] using hq 0
   have hc : Continuous fun x : Fin p → ℝ => w ⬝ᵥ x := continuous_const.dotProduct continuous_id
@@ -217,9 +217,9 @@ theorem memLp_dot_piGamma (hE1 : Literature.SaumardWellner2014.Theorem38) (hLC :
 /-! ### Theorem 3.1(4) -/
 
 /-- **Core 29, Theorem 3.1(4).** Under the assumptions of parts (1)–(3)
-(LC, LB, `P₀ ≻ 0`, Condition R, E1), if in addition UB holds and `p > 0`,
+(LC, LB, `P₀ ≻ 0`, Condition R), if in addition UB holds and `p > 0`,
 then `ρ_lo ≤ ρ⋆`. -/
-theorem theorem3_1_4 (hE1 : Literature.SaumardWellner2014.Theorem38) (hLC : M.LC)
+theorem theorem3_1_4 (hLC : M.LC)
     (hLB : M.LB Cmin) (hP0 : M.P0.PosDef) (hR : M.ConditionR Cmin)
     (hUB : M.UB Cmin Cmax) (hp : 0 < p) : M.rhoLo Cmax ≤ l2Rate M.gammaKernel M.piGamma := by
   have := M.isMarkovKernel_gammaKernel hLC hLB
@@ -229,7 +229,7 @@ theorem theorem3_1_4 (hE1 : Literature.SaumardWellner2014.Theorem38) (hLC : M.LC
   refine Real.sSup_le (fun ρ hρ => ?_) (l2Rate_nonneg M.gammaKernel)
   obtain ⟨hρ0, hρP⟩ := hρ
   exact rate_lower_of_drift M.gammaKernel (M.gammaKernel_invariant hLC hLB hP0)
-    (M.memLp_dot_piGamma hE1 hLC hLB hP0 hR) (M.piGamma_singleton hp) M.drift
+    (M.memLp_dot_piGamma hLC hLB hP0 hR) (M.piGamma_singleton hp) M.drift
     (fun x w => (M.gammaKernel_dot hLC hLB x w).1) (fun x w => (M.gammaKernel_dot hLC hLB x w).2)
     hP0 hρ0 (M.drift_mono hLC hUB hP0 hρP)
 
