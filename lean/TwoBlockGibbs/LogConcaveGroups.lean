@@ -20,6 +20,9 @@ public import TwoBlockGibbs.LogConcaveGroups.MarginalPosterior
 public import TwoBlockGibbs.LogConcaveGroups.AdmissibleSet
 public import TwoBlockGibbs.LogConcaveGroups.LemmaA8
 public import TwoBlockGibbs.LogConcaveGroups.Corollary41
+public import TwoBlockGibbs.LogConcaveGroups.Certificate
+public import TwoBlockGibbs.LogConcaveGroups.JointMode
+public import TwoBlockGibbs.LogConcaveGroups.RandomStart
 
 /-!
 # Two-block Gibbs samplers with log-concave group likelihoods (Core 29)

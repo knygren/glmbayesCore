@@ -189,3 +189,32 @@ here as an axiom.
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.theorem3_1_2_joint
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.corollary4_1_1
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.corollary4_1_3
+
+-- Round 6: starting values (Lemma A.7(1) gradient, Lemma 4.5, Corollaries 4.6–4.7,
+-- Propositions F.2 and A.11, Lemma F.1)
+#print axioms StatFoundations.hasFDerivAt_quad
+#print axioms StatFoundations.hasFDerivAt_partZ
+#print axioms StatFoundations.hasFDerivAt_logPart
+#print axioms StatFoundations.integral_gibbs_tilt_coord
+#print axioms StatFoundations.dirDeriv_ge_grad
+#print axioms StatFoundations.score_certificate
+#print axioms TwoBlockGibbs.LogConcaveGroups.dot_sq_le
+#print axioms TwoBlockGibbs.LogConcaveGroups.le_root_of_sq_le
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.margDens_eq_exp
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.hasFDerivAt_Wexp
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.hasFDerivAt_W
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.lemma4_5
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.corollary4_6
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.gradLogPi_eq_residual
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.offset_le
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.quad_sum_le
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.propositionF2
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.Gcert_le_Gbar
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.corollary4_7
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.jointExp_update
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.hasFDerivAt_jointExp
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.lemmaF1
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.corollary4_7_jointMode
+#print axioms TwoBlockGibbs.LogConcaveGroups.iterComp_eq
+#print axioms TwoBlockGibbs.LogConcaveGroups.iterComp_dirac
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.propositionA11
