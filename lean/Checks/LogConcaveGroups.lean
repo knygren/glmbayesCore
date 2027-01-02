@@ -258,3 +258,20 @@ here as an axiom.
 #print axioms StatFoundations.ae_differentiableAt_of_lipschitz_sq
 #print axioms TwoBlockGibbs.LogConcaveGroups.smooth_of_ceiling
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.lemma2_8
+
+/-! ### Round 9c: Lemmas A.6(2), A.7(3) and Theorem 3.1(4) -/
+
+#print axioms StatFoundations.convexOn_logPart_sub_quad
+#print axioms StatFoundations.tmean_sub_dot_ge
+#print axioms StatFoundations.integrable_dot_gibbs
+#print axioms StatFoundations.markov_sq_le'
+#print axioms StatFoundations.le_l2Rate
+#print axioms StatFoundations.pair_integral
+#print axioms StatFoundations.exists_factor
+#print axioms StatFoundations.rate_lower_of_drift
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.lemma_A6_2
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.lemma_A7_3
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.gammaKernel_dot
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.drift_mono
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.memLp_dot_piGamma
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.theorem3_1_4

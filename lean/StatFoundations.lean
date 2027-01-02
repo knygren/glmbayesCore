@@ -38,7 +38,9 @@ public import StatFoundations.Probability.Gaussian.TVShape
 public import StatFoundations.Analysis.LogPartition
 public import StatFoundations.Probability.TotalVariation.Tilt
 public import StatFoundations.Probability.MarkovRate
+public import StatFoundations.Probability.MarkovRateLower
 public import StatFoundations.Analysis.ConvexSmooth
+public import StatFoundations.Analysis.LogPartitionLower
 
 /-!
 # StatFoundations
