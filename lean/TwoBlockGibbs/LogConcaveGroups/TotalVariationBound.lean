@@ -3,6 +3,7 @@ module
 public import TwoBlockGibbs.LogConcaveGroups.Stationary
 public import TwoBlockGibbs.LogConcaveGroups.GeneralCoupling
 public import Mathlib.Probability.Moments.Variance
+public import StatFoundations.Probability.Gaussian.TVShape
 
 /-!
 # Theorem 3.1(2) and Corollary 4.1: total variation after `k` iterations
@@ -260,6 +261,7 @@ theorem map_snd_comp_mix (ν : Measure ((Fin p → ℝ) × (Fin p → ℝ))) :
 
 variable {Cmin : Fin J → Matrix (Fin q) (Fin q) ℝ}
 
+omit [IsMarkovKernel η] in
 theorem lintegral_meanQ_le
     (hbd : ∀ x y, ∫⁻ w, ENNReal.ofReal ((M.mean2 w.1 - M.mean2 w.2)
           ⬝ᵥ (M.P0 *ᵥ (M.mean2 w.1 - M.mean2 w.2))) ∂η (x, y)
@@ -382,18 +384,22 @@ theorem lintegral_start_le (hP0 : M.P0.PosDef) [IsProbabilityMeasure M.piGamma]
   have h2 := mul_le_mul_of_nonneg_left hr (by positivity : (0 : ℝ) ≤ 2 * a)
   nlinarith
 
-/-- **Core 29, Theorem 3.1(2)**, with the reference point's spread as a
-parameter: if `E_{π_γ}‖γ̃ - c‖²_{P₀} ≤ B`, then for every `k ≥ 1`
-`TV(L(γ⁽ᵏ⁾), π_γ) ≤ ρ_hi^k/√(2π) · (‖γ⁽⁰⁾ - c‖_{P₀} + √B)`. -/
-theorem theorem3_1_2_of_le (hE1 : Literature.SaumardWellner2014.Theorem38)
+/-- **The last step of the coupled chain.** There is a probability `λ` on block-1
+pairs with `L(γ⁽ᵏ⁾) = ∫ block2(β) λ(dβ, dβ̃)`, `π_γ = ∫ block2(β̃) λ(dβ, dβ̃)`, and
+`E_λ‖mean₂β - mean₂β̃‖_{P₀} ≤ ρ_hi^k (‖γ⁽⁰⁾ - c‖_{P₀} + √B)` whenever
+`E_π‖γ̃ - c‖²_{P₀} ≤ B`. -/
+theorem exists_final_coupling (hE1 : Literature.SaumardWellner2014.Theorem38)
     (hE2 : Literature.BobkovLedoux2000.Proposition42) (hE3 : Literature.Villani2009.Theorem41)
     (hE4 : Literature.Villani2009.Corollary522) (hLC : M.LC) (hLB : M.LB Cmin)
     (hP0 : M.P0.PosDef) (hZ0 : M.piGammaU univ ≠ 0) (hZt : M.piGammaU univ ≠ ⊤)
     (γ0 c : Fin p → ℝ) {B : ℝ} (hB : 0 ≤ B)
     (hc : ∫⁻ y, ENNReal.ofReal ((y - c) ⬝ᵥ (M.P0 *ᵥ (y - c))) ∂M.piGamma ≤ ENNReal.ofReal B)
     {k : ℕ} (hk : 1 ≤ k) :
-    tv (M.chainLaw (Measure.dirac γ0) k) M.piGamma
-      ≤ M.rhoHi Cmin ^ k / √(2 * π) * (√((γ0 - c) ⬝ᵥ (M.P0 *ᵥ (γ0 - c))) + √B) := by
+    ∃ lam : Measure ((Fin J → Fin q → ℝ) × (Fin J → Fin q → ℝ)), IsProbabilityMeasure lam ∧
+      M.chainLaw (Measure.dirac γ0) k = M.block2Fst ∘ₘ lam ∧
+      M.piGamma = M.block2Snd ∘ₘ lam ∧ Integrable (fun w => √(M.meanQ w)) lam ∧
+      ∫ w, √(M.meanQ w) ∂lam
+        ≤ M.rhoHi Cmin ^ k * (√((γ0 - c) ⬝ᵥ (M.P0 *ᵥ (γ0 - c))) + √B) := by
   obtain ⟨η, hη1, hfst, hsnd, hbd⟩ := M.exists_block1_coupling hE1 hE2 hE3 hE4 hLC hLB hP0
   have hπ := M.isProbabilityMeasure_piGamma hZ0 hZt
   have hK2 := M.isMarkovKernel_pairKernel η
@@ -415,7 +421,8 @@ theorem theorem3_1_2_of_le (hE1 : Literature.SaumardWellner2014.Theorem38)
     rw [M.map_snd_comp_pairKernel η hsnd, M.iterComp_map_snd η hsnd ν0 j, hsnd0, chainLaw,
       iterComp_invariant _ (M.gammaKernel_invariant hLC hLB hP0),
       M.gammaKernel_invariant hLC hLB hP0]
-  rw [hL, hPi, M.map_fst_comp_mix η, M.map_snd_comp_mix η]
+  rw [M.map_fst_comp_mix η] at hL
+  rw [M.map_snd_comp_mix η] at hPi
   set lam := η ∘ₘ iterComp (M.pairKernel η) ν0 j with hlam
   set a := √((γ0 - c) ⬝ᵥ (M.P0 *ᵥ (γ0 - c))) with ha
   have hE0 := M.lintegral_start_le hP0 γ0 c hB hc
@@ -447,15 +454,70 @@ theorem theorem3_1_2_of_le (hE1 : Literature.SaumardWellner2014.Theorem38)
         = (M.rhoHi Cmin ^ (j + 1) * (a + √B)) ^ 2 by ring,
       Real.sqrt_sq (mul_nonneg (pow_nonneg hρ0 _)
         (add_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)))]
+  refine ⟨lam, by rw [hlam]; infer_instance, hL, hPi, hint, ?_⟩
+  calc ∫ w, √(M.meanQ w) ∂lam ≤ √(∫ w, M.meanQ w ∂lam) := hjen
+    _ ≤ √(M.rhoHi Cmin ^ (2 * (j + 1)) * (a + √B) ^ 2) := Real.sqrt_le_sqrt hreal
+    _ = _ := hsq
+
+/-- **Core 29, Theorem 3.1(2)**, with the reference point's spread as a
+parameter: if `E_{π_γ}‖γ̃ - c‖²_{P₀} ≤ B`, then for every `k ≥ 1`
+`TV(L(γ⁽ᵏ⁾), π_γ) ≤ ρ_hi^k/√(2π) · (‖γ⁽⁰⁾ - c‖_{P₀} + √B)`. -/
+theorem theorem3_1_2_of_le (hE1 : Literature.SaumardWellner2014.Theorem38)
+    (hE2 : Literature.BobkovLedoux2000.Proposition42) (hE3 : Literature.Villani2009.Theorem41)
+    (hE4 : Literature.Villani2009.Corollary522) (hLC : M.LC) (hLB : M.LB Cmin)
+    (hP0 : M.P0.PosDef) (hZ0 : M.piGammaU univ ≠ 0) (hZt : M.piGammaU univ ≠ ⊤)
+    (γ0 c : Fin p → ℝ) {B : ℝ} (hB : 0 ≤ B)
+    (hc : ∫⁻ y, ENNReal.ofReal ((y - c) ⬝ᵥ (M.P0 *ᵥ (y - c))) ∂M.piGamma ≤ ENNReal.ofReal B)
+    {k : ℕ} (hk : 1 ≤ k) :
+    tv (M.chainLaw (Measure.dirac γ0) k) M.piGamma
+      ≤ M.rhoHi Cmin ^ k / √(2 * π) * (√((γ0 - c) ⬝ᵥ (M.P0 *ᵥ (γ0 - c))) + √B) := by
+  obtain ⟨lam, hlam, hL, hPi, hint, hE⟩ :=
+    M.exists_final_coupling hE1 hE2 hE3 hE4 hLC hLB hP0 hZ0 hZt γ0 c hB hc hk
+  have hB1 := M.isMarkovKernel_block2Fst
+  have hB2 := M.isMarkovKernel_block2Snd
+  rw [hL, hPi]
   calc tv (M.block2Fst ∘ₘ lam) (M.block2Snd ∘ₘ lam)
       ≤ ∫ w, √(M.meanQ w) / √(2 * π) ∂lam :=
         tv_bind_le lam _ _ (hint.div_const _) fun w => by
           simp only [block2Fst, block2Snd, Kernel.comap_apply]
           exact M.lemma_A9 hP0 w.1 w.2
     _ = (∫ w, √(M.meanQ w) ∂lam) / √(2 * π) := integral_div _ _
-    _ ≤ √(∫ w, M.meanQ w ∂lam) / √(2 * π) := by gcongr
-    _ ≤ √(M.rhoHi Cmin ^ (2 * (j + 1)) * (a + √B) ^ 2) / √(2 * π) := by gcongr
-    _ = M.rhoHi Cmin ^ (j + 1) / √(2 * π) * (a + √B) := by rw [hsq]; ring
+    _ ≤ M.rhoHi Cmin ^ k * (√((γ0 - c) ⬝ᵥ (M.P0 *ᵥ (γ0 - c))) + √B) / √(2 * π) := by gcongr
+    _ = _ := by ring
+
+/-- **Theorem 3.1(2), bounded form**: under the hypotheses of
+`theorem3_1_2_of_le`, `TV(L(γ⁽ᵏ⁾), π_γ) ≤ 2Φ(½ρ_hi^k (‖γ⁽⁰⁾ - c‖_{P₀} + √B)) - 1`.
+By Lemma A.9 in exact form, Jensen for the concave `2Φ(x/2) - 1`, and its
+monotonicity. -/
+theorem theorem3_1_2_bounded_of_le (hE1 : Literature.SaumardWellner2014.Theorem38)
+    (hE2 : Literature.BobkovLedoux2000.Proposition42) (hE3 : Literature.Villani2009.Theorem41)
+    (hE4 : Literature.Villani2009.Corollary522) (hLC : M.LC) (hLB : M.LB Cmin)
+    (hP0 : M.P0.PosDef) (hZ0 : M.piGammaU univ ≠ 0) (hZt : M.piGammaU univ ≠ ⊤)
+    (γ0 c : Fin p → ℝ) {B : ℝ} (hB : 0 ≤ B)
+    (hc : ∫⁻ y, ENNReal.ofReal ((y - c) ⬝ᵥ (M.P0 *ᵥ (y - c))) ∂M.piGamma ≤ ENNReal.ofReal B)
+    {k : ℕ} (hk : 1 ≤ k) :
+    tv (M.chainLaw (Measure.dirac γ0) k) M.piGamma
+      ≤ tvShape (M.rhoHi Cmin ^ k * (√((γ0 - c) ⬝ᵥ (M.P0 *ᵥ (γ0 - c))) + √B)) := by
+  obtain ⟨lam, hlam, hL, hPi, hint, hE⟩ :=
+    M.exists_final_coupling hE1 hE2 hE3 hE4 hLC hLB hP0 hZ0 hZt γ0 c hB hc hk
+  have hB1 := M.isMarkovKernel_block2Fst
+  have hB2 := M.isMarkovKernel_block2Snd
+  have hint' : Integrable (fun w => tvShape √(M.meanQ w)) lam := by
+    refine (hint.div_const √(2 * π)).mono'
+      (measurable_tvShape.comp M.measurable_meanQ.sqrt).aestronglyMeasurable
+      (ae_of_all _ fun w => ?_)
+    rw [Real.norm_eq_abs, abs_of_nonneg (tvShape_nonneg (Real.sqrt_nonneg _))]
+    exact two_Phi_half_sub_one_le (Real.sqrt_nonneg _)
+  rw [hL, hPi]
+  calc tv (M.block2Fst ∘ₘ lam) (M.block2Snd ∘ₘ lam)
+      ≤ ∫ w, tvShape √(M.meanQ w) ∂lam :=
+        tv_bind_le lam _ _ hint' fun w => by
+          simp only [block2Fst, block2Snd, Kernel.comap_apply]
+          exact M.lemma_A9_shape hP0 w.1 w.2
+    _ ≤ tvShape (∫ w, √(M.meanQ w) ∂lam) :=
+        concaveOn_tvShape.le_map_integral continuousOn_tvShape isClosed_Ici
+          (ae_of_all _ fun w => Real.sqrt_nonneg _) hint hint'
+    _ ≤ _ := tvShape_mono hE
 
 /-- **Core 29, Theorem 3.1(2).** Under LC, LB, `P₀ ≻ 0` and Condition R, with
 E1–E4 and `π_γ` normalizable: for every start `γ⁽⁰⁾`, every `k ≥ 1` and every

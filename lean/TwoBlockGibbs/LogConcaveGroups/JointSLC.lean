@@ -147,7 +147,7 @@ theorem Q22_conjTranspose {Cmin : Fin J → Matrix (Fin q) (Fin q) ℝ} (hLB : M
   · subst h
     have hs : (M.Klo Cmin i)ᵀ = M.Klo Cmin i := by
       simpa [conjTranspose_eq_transpose_of_trivial] using (M.Klo_posDef hLB i).isHermitian.eq
-    simp only [if_true]
+    simp only [ite_true]
     exact congrFun (congrFun hs j) j'
   · simp [h, Ne.symm h]
 
@@ -203,7 +203,7 @@ theorem jointPrec_posDef (hP0 : M.P0.PosDef) {Cmin : Fin J → Matrix (Fin q) (F
   · -- then some `βᵢ ≠ 0`
     have hb : ∃ i, bet z i ≠ 0 := by
       by_contra hcon
-      push_neg at hcon
+      push Not at hcon
       apply hz
       funext k
       cases k with
@@ -227,7 +227,7 @@ theorem jointPrec_posDef (hP0 : M.P0.PosDef) {Cmin : Fin J → Matrix (Fin q) (F
 noncomputable def jointPot (z : JIdx J p q → ℝ) : ℝ := -M.jointExp (gam z) (bet z)
 
 /-- **The joint posterior is `Q`-strongly log-concave** (under LC and LB). -/
-theorem strongConvexWith_jointPot (hLC : M.LC) {Cmin : Fin J → Matrix (Fin q) (Fin q) ℝ}
+theorem strongConvexWith_jointPot (_hLC : M.LC) {Cmin : Fin J → Matrix (Fin q) (Fin q) ℝ}
     (hLB : M.LB Cmin) (hQ : (M.jointPrec Cmin).PosSemidef) :
     StrongConvexWith (M.jointPrec Cmin) M.jointPot := by
   -- `U - ½zᵀQz` is affine in `γ` plus a sum of convex functions of the `βᵢ`
@@ -238,8 +238,7 @@ theorem strongConvexWith_jointPot (hLC : M.LC) {Cmin : Fin J → Matrix (Fin q) 
     rw [jointPot, M.jointExp_quad, M.quad_jointPrec]
     simp only [dotProduct_add, dotProduct_sum, M.dot_A, Vpot, Klo, add_mulVec, dotProduct_add]
     rw [dotProduct_comm (gam z) (M.Lam *ᵥ M.muGamma)]
-    simp only [Finset.sum_neg_distrib, Finset.sum_add_distrib, Finset.sum_sub_distrib,
-      ← Finset.mul_sum, ← Finset.sum_mul]
+    simp only [Finset.sum_neg_distrib, Finset.sum_add_distrib, ← Finset.mul_sum]
     ring
   have hconv : ConvexOn ℝ univ fun z => M.jointPot z - 1 / 2 * (z ⬝ᵥ (M.jointPrec Cmin *ᵥ z)) := by
     refine (ConvexOn.add ?_ ?_).congr fun z _ => (e z).symm

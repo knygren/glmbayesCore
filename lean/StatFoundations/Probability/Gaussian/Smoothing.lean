@@ -49,12 +49,15 @@ lemma map_ofLp_translate (S : Matrix ι ι ℝ) (c : ι → ℝ) :
     Measure.map_map (WithLp.measurable_ofLp 2 _) (measurable_const_add _)]
   congr 1
 
-/-- **Gaussian smoothing.** For `S ≻ 0`,
-`TV(a + N(0, S), b + N(0, S)) ≤ ‖a - b‖_{S⁻¹}/√(2π)`. -/
-theorem tv_gaussian_translate_le {S : Matrix ι ι ℝ} (hS : S.PosDef) (a b : ι → ℝ) :
+/-- `x ↦ 2Φ(x/2) - 1`: the TV between `N(0, 1)` and `N(x, 1)`. -/
+noncomputable def tvShape (x : ℝ) : ℝ := 2 * Phi (x / 2) - 1
+
+/-- **Gaussian smoothing, exact shape.** For `S ≻ 0`,
+`TV(a + N(0, S), b + N(0, S)) ≤ 2Φ(½‖a - b‖_{S⁻¹}) - 1`. -/
+theorem tv_gaussian_translate_le_shape {S : Matrix ι ι ℝ} (hS : S.PosDef) (a b : ι → ℝ) :
     tv (((multivariateGaussian 0 S).map ofLp).map (fun z => a + z))
         (((multivariateGaussian 0 S).map ofLp).map (fun z => b + z))
-      ≤ √((a - b) ⬝ᵥ (S⁻¹ *ᵥ (a - b))) / √(2 * π) := by
+      ≤ tvShape √((a - b) ⬝ᵥ (S⁻¹ *ᵥ (a - b))) := by
   obtain ⟨W, V, hVW, hW⟩ := exists_whitening hS
   rw [map_ofLp_translate, map_ofLp_translate]
   refine (tv_map_le _ _ (WithLp.measurable_ofLp 2 _)).trans ?_
@@ -67,6 +70,14 @@ theorem tv_gaussian_translate_le {S : Matrix ι ι ℝ} (hS : S.PosDef) (a b : �
     simp only [WithLp.ofLp_sub]
     rw [hba, mulVec_neg, neg_dotProduct, dotProduct_neg, neg_neg]
   rw [hn]
-  exact two_Phi_half_sub_one_le (Real.sqrt_nonneg _)
+  rfl
+
+/-- **Gaussian smoothing.** For `S ≻ 0`,
+`TV(a + N(0, S), b + N(0, S)) ≤ ‖a - b‖_{S⁻¹}/√(2π)`. -/
+theorem tv_gaussian_translate_le {S : Matrix ι ι ℝ} (hS : S.PosDef) (a b : ι → ℝ) :
+    tv (((multivariateGaussian 0 S).map ofLp).map (fun z => a + z))
+        (((multivariateGaussian 0 S).map ofLp).map (fun z => b + z))
+      ≤ √((a - b) ⬝ᵥ (S⁻¹ *ᵥ (a - b))) / √(2 * π) :=
+  (tv_gaussian_translate_le_shape hS a b).trans (two_Phi_half_sub_one_le (Real.sqrt_nonneg _))
 
 end StatFoundations

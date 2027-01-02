@@ -176,3 +176,16 @@ here as an axiom.
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.admissible_iff
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.lemma_A8
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.mean_admissible
+
+-- Round 5f: bounded form of Theorem 3.1(2), joint law, Corollary 4.1(1) and 4.1(3)
+#print axioms StatFoundations.tv_gaussian_translate_le_shape
+#print axioms StatFoundations.concaveOn_tvShape
+#print axioms StatFoundations.tvShape_mono
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.lemma_A9_shape
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.exists_final_coupling
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.theorem3_1_2_of_le
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.theorem3_1_2_bounded_of_le
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.theorem3_1_2_bounded
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.theorem3_1_2_joint
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.corollary4_1_1
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.corollary4_1_3

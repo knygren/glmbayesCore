@@ -34,6 +34,7 @@ public import StatFoundations.Probability.Gibbs
 public import StatFoundations.Probability.TotalVariation.Mixture
 public import StatFoundations.Probability.Gaussian.Smoothing
 public import StatFoundations.Probability.Gaussian.Density
+public import StatFoundations.Probability.Gaussian.TVShape
 
 /-!
 # StatFoundations
