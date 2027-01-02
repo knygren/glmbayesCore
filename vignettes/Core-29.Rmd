@@ -564,9 +564,9 @@ with $\|\cdot\|$ the spectral norm. Then $\|\nabla\log\pi_\gamma(\hat\gamma)\|_{
 *Proof.* See Appendix A.7. $\square$
 
 **Corollary 4.8 (total-variation bound from a priori offsets, with UB).** Suppose, in addition to the hypotheses of Corollary 4.7, that Assumption UB holds. Then the conclusion of Corollary 4.7 holds with the further admissible choice
-- $b_i=\theta_i\sqrt{c_iq}$, from Proposition F.3(a),
+- $b_i=\theta_i\sqrt{c_iq/\underline c_i}$, from Proposition F.3(a),
 
-with $\theta_i$ and $c_i$ defined under "Use at the ICM point" in Appendix F.3, so that each $b_i$ may be the smallest of the three bounds whose hypotheses hold.
+with $\theta_i$, $c_i$ and $\underline c_i\ge1$ defined under "Use at the ICM point" in Appendix F.3, so that each $b_i$ may be the smallest of the three bounds whose hypotheses hold.
 
 *Proof.* See Appendix A.7. $\square$
 
