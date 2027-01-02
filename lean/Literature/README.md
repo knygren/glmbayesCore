@@ -14,8 +14,9 @@ definitions). Result libraries import `Literature`, never the reverse.
 | Lean name | Source | Used in | Checked against | Status |
 |---|---|---|---|---|
 | `Literature.SaumardWellner2014.Theorem38` | Saumard and Wellner (2014), Theorem 3.8 (marginals of strongly log-concave densities) | Core 29 (E1): Lemma A.1, hence Lemmas A.2(iii), A.4, A.6, A.7(2), A.8, Theorem 3.1 | arXiv:1404.5886 (Core 29-S01, Appendix D.1) | assumed; to prove from Stat-Lean's Prékopa–Leindler |
+| `Literature.BobkovLedoux2000.Proposition42` | Bobkov and Ledoux (2000), Proposition 4.2 (transportation inequality) | Core 29 (E2): Lemma A.4(ii), Theorem 3.1(1) for general `Aᵢ` | Core 29-S01, Appendix D | assumed |
+| `Literature.Villani2009.Theorem41`, `Corollary522` | Villani (2009), Theorem 4.1 and Corollary 5.22 (optimal couplings; measurable selection) | Core 29 (E3, E4): Lemma A.4(iii), Theorem 3.1(1) | Core 29-S01, Appendix D | assumed |
+| `Literature.Ollivier2009.Proposition29` | Ollivier (2009), Proposition 29 (spectral radius from coarse Ricci curvature), on `(ℝⁿ, ‖·‖_K)` and in operator-norm form for reversible walks | Core 29 (E5): Lemma A.10, Theorem 3.1(3) | arXiv:math/0701886v4 (Core 29-S01, Lemma A.10) | assumed |
 
-Planned (Core 29, later rounds): Bobkov and Ledoux (2000), Proposition 4.2
-(E2); Villani (2009), Theorem 4.1 and Corollary 5.22 (E3, E4); Ollivier
-(2009), Proposition 29 (E5); Rockafellar (1970), Corollary 25.5.1 (E6);
+Planned (Core 29, later rounds): Rockafellar (1970), Corollary 25.5.1 (E6);
 Nesterov (2004), Theorem 2.1.5 (E7).

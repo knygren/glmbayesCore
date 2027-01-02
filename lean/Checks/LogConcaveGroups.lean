@@ -236,3 +236,13 @@ here as an axiom.
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.proposition5_2_a
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.proposition5_2_b
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.theorem5_3
+
+-- Round 9a: Theorem 3.1(3), the L² rate (Lemma A.10 via E5)
+#print axioms StatFoundations.l2Rate_le
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.compProd_rect
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.gammaKernel_reversible
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.W1_contraction
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.lintegral_dist_lt_top
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.spread_lt_top
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.theorem3_1_3
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.theorem3_1_3_rate

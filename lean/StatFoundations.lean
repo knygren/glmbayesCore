@@ -37,6 +37,7 @@ public import StatFoundations.Probability.Gaussian.Density
 public import StatFoundations.Probability.Gaussian.TVShape
 public import StatFoundations.Analysis.LogPartition
 public import StatFoundations.Probability.TotalVariation.Tilt
+public import StatFoundations.Probability.MarkovRate
 
 /-!
 # StatFoundations
