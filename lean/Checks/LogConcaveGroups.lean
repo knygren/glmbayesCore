@@ -275,3 +275,13 @@ here as an axiom.
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.drift_mono
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.memLp_dot_piGamma
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.theorem3_1_4
+
+/-! ### Round 9d: Proposition F.3(a), Corollaries 4.7 (general offsets) and 4.8 -/
+
+#print axioms StatFoundations.cocoercive_S
+#print axioms StatFoundations.lipschitzWith_of_lipschitz_sq
+#print axioms TwoBlockGibbs.LogConcaveGroups.propositionF3a
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.Gcert_le_GbarOff
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.corollary4_7_offsets
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.offset_F3a
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.corollary4_8

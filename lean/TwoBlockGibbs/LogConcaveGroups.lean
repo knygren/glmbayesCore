@@ -28,6 +28,7 @@ public import TwoBlockGibbs.LogConcaveGroups.L2Rate
 public import TwoBlockGibbs.LogConcaveGroups.Smoothness
 public import TwoBlockGibbs.LogConcaveGroups.CramerRao
 public import TwoBlockGibbs.LogConcaveGroups.RateLower
+public import TwoBlockGibbs.LogConcaveGroups.Corollary48
 
 /-!
 # Two-block Gibbs samplers with log-concave group likelihoods (Core 29)

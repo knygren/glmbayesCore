@@ -445,4 +445,129 @@ theorem ae_differentiableAt_of_lipschitz_sq {G : (ι → ℝ) → ι → ℝ} {L
           ring
   exact hlip.ae_differentiableAt
 
+/-! ### Cocoercivity in a general geometry -/
+
+/-- The descent step of `descent_step` in the geometry of `S ≻ 0`. -/
+theorem descent_step_S {f : (ι → ℝ) → ℝ} {C S : Matrix ι ι ℝ} {G : (ι → ℝ) → ι → ℝ} {L : ℝ}
+    [DecidableEq ι] (hSpd : S.PosDef)
+    (hS : ∀ x d, G x ⬝ᵥ d ≤ f (x + d) - f x ∧ f (x + d) - f x - G x ⬝ᵥ d ≤ qf C d)
+    (hL : ∀ d, d ⬝ᵥ (C *ᵥ d) ≤ L * (d ⬝ᵥ (S *ᵥ d))) (x y : ι → ℝ) (t : ℝ) :
+    f x + G x ⬝ᵥ (y - x) + (t - L * t ^ 2 / 2) * ((G y - G x) ⬝ᵥ (S⁻¹ *ᵥ (G y - G x)))
+      ≤ f y := by
+  set w := G y - G x with hw
+  set u := S⁻¹ *ᵥ w with hu
+  set z := y + -(t • u) with hz
+  have h1 := (hS x (z - x)).1
+  rw [add_sub_cancel] at h1
+  have h2 := (hS y (-(t • u))).2
+  rw [← hz, qf_neg, qf_smul] at h2
+  have hSu : S *ᵥ u = w := by
+    rw [hu, mulVec_mulVec, mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).1 hSpd.isUnit),
+      one_mulVec]
+  have hq : qf C u ≤ L / 2 * (w ⬝ᵥ u) := by
+    have h := hL u
+    rw [hSu, dotProduct_comm u w] at h
+    simp only [qf]; linarith
+  have e1 : G x ⬝ᵥ (z - x) = G x ⬝ᵥ (y - x) - t * (G x ⬝ᵥ u) := by
+    rw [hz, show y + -(t • u) - x = (y - x) - t • u by abel, dotProduct_sub, dotProduct_smul,
+      smul_eq_mul]
+  have e2 : G y ⬝ᵥ -(t • u) = -(t * (G y ⬝ᵥ u)) := by
+    rw [dotProduct_neg, dotProduct_smul, smul_eq_mul]
+  have e3 : w ⬝ᵥ u = G y ⬝ᵥ u - G x ⬝ᵥ u := by rw [← sub_dotProduct, hw]
+  rw [e1] at h1
+  rw [e2] at h2
+  have ht2 : t ^ 2 * qf C u ≤ t ^ 2 * (L / 2 * (w ⬝ᵥ u)) :=
+    mul_le_mul_of_nonneg_left hq (sq_nonneg t)
+  have : (t - L * t ^ 2 / 2) * (w ⬝ᵥ u)
+      = t * (G y ⬝ᵥ u - G x ⬝ᵥ u) - t ^ 2 * (L / 2 * (w ⬝ᵥ u)) := by rw [← e3]; ring
+  linarith
+
+/-- **Cocoercivity in the geometry of `S`.** Under the sandwich inequality
+and `C ⪯ L S`, `‖G y - G x‖²_{S⁻¹} ≤ L ⟨G y - G x, y - x⟩`. -/
+theorem cocoercive_S {f : (ι → ℝ) → ℝ} {C S : Matrix ι ι ℝ} {G : (ι → ℝ) → ι → ℝ} {L : ℝ}
+    [DecidableEq ι] (hSpd : S.PosDef) (hL0 : 0 ≤ L)
+    (hS : ∀ x d, G x ⬝ᵥ d ≤ f (x + d) - f x ∧ f (x + d) - f x - G x ⬝ᵥ d ≤ qf C d)
+    (hL : ∀ d, d ⬝ᵥ (C *ᵥ d) ≤ L * (d ⬝ᵥ (S *ᵥ d))) (x y : ι → ℝ) :
+    (G y - G x) ⬝ᵥ (S⁻¹ *ᵥ (G y - G x)) ≤ L * ((G y - G x) ⬝ᵥ (y - x)) := by
+  obtain ⟨A, hA⟩ : ∃ A, A = (G y - G x) ⬝ᵥ (S⁻¹ *ᵥ (G y - G x)) := ⟨_, rfl⟩
+  obtain ⟨B, hB⟩ : ∃ B, B = (G y - G x) ⬝ᵥ (y - x) := ⟨_, rfl⟩
+  rw [← hA, ← hB]
+  have hA0 : 0 ≤ A := by
+    rw [hA]; simpa using hSpd.inv.posSemidef.dotProduct_mulVec_nonneg (G y - G x)
+  have key : ∀ t : ℝ, (2 * t - L * t ^ 2) * A ≤ B := by
+    intro t
+    have h1 := descent_step_S hSpd hS hL x y t
+    have h2 := descent_step_S hSpd hS hL y x t
+    have eA : (G x - G y) ⬝ᵥ (S⁻¹ *ᵥ (G x - G y)) = A := by
+      rw [hA, ← neg_sub (G y) (G x), mulVec_neg, neg_dotProduct, dotProduct_neg, neg_neg]
+    rw [← hA] at h1
+    rw [eA] at h2
+    have eB : B = G y ⬝ᵥ (y - x) - G x ⬝ᵥ (y - x) := by rw [hB, sub_dotProduct]
+    have eyx : G y ⬝ᵥ (x - y) = -(G y ⬝ᵥ (y - x)) := by
+      rw [← neg_sub y x, dotProduct_neg]
+    rw [eyx] at h2
+    nlinarith
+  rcases hL0.eq_or_lt with hL' | hLp
+  · subst hL'
+    have hA00 : A = 0 := by
+      by_contra hne
+      have hApos : 0 < A := lt_of_le_of_ne hA0 (Ne.symm hne)
+      have h := key ((|B| + 1) / A)
+      have e : (2 * ((|B| + 1) / A) - 0 * ((|B| + 1) / A) ^ 2) * A = 2 * (|B| + 1) := by
+        rw [zero_mul, sub_zero, mul_assoc, div_mul_cancel₀ _ hApos.ne']
+      rw [e] at h
+      have := le_abs_self B
+      linarith [abs_nonneg B]
+    rw [hA00]; simp
+  · have h := key (1 / L)
+    have e0 : L * (1 / L) ^ 2 = 1 / L := by
+      rw [sq, ← mul_assoc, mul_one_div_cancel hLp.ne', one_mul]
+    have e : (2 * (1 / L) - L * (1 / L) ^ 2) * A = A / L := by rw [e0]; ring
+    rw [e, div_le_iff₀ hLp] at h
+    linarith
+
+/-- The Euclidean bound `dᵀCd ≤ (Σᵢⱼ |Cᵢⱼ|) dᵀd`. -/
+theorem quad_le_sum_abs_mul_dot (C : Matrix ι ι ℝ) (d : ι → ℝ) :
+    d ⬝ᵥ (C *ᵥ d) ≤ (∑ i, ∑ j, |C i j|) * (d ⬝ᵥ d) := by
+  have h1 := (le_abs_self _).trans (abs_quad_le C d)
+  have h2 : ‖d‖ ^ 2 ≤ d ⬝ᵥ d := by
+    calc ‖d‖ ^ 2 ≤ Real.sqrt (d ⬝ᵥ d) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) (norm_sq_le_dot d) 2
+      _ = d ⬝ᵥ d := Real.sq_sqrt (dot_self_nonneg' d)
+  exact h1.trans (mul_le_mul_of_nonneg_left h2 (by positivity))
+
+/-- A map with `‖G y - G x‖² ≤ L²‖y - x‖²` is Lipschitz. -/
+theorem lipschitzWith_of_lipschitz_sq {G : (ι → ℝ) → ι → ℝ} {L : ℝ} (hL0 : 0 ≤ L)
+    (h : ∀ x y, (G y - G x) ⬝ᵥ (G y - G x) ≤ L ^ 2 * ((y - x) ⬝ᵥ (y - x))) :
+    LipschitzWith (Real.toNNReal (L * Real.sqrt (Fintype.card ι))) G := by
+  have hK0 : 0 ≤ L * Real.sqrt (Fintype.card ι) := mul_nonneg hL0 (Real.sqrt_nonneg _)
+  refine LipschitzWith.of_dist_le_mul fun y x => ?_
+  rw [dist_eq_norm, dist_eq_norm, Real.coe_toNNReal _ hK0]
+  refine (norm_sq_le_dot _).trans ?_
+  calc Real.sqrt ((G y - G x) ⬝ᵥ (G y - G x))
+      ≤ Real.sqrt (L ^ 2 * ((y - x) ⬝ᵥ (y - x))) := Real.sqrt_le_sqrt (h x y)
+    _ ≤ Real.sqrt (L ^ 2 * (Fintype.card ι * ‖y - x‖ ^ 2)) :=
+        Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_left (dot_le_card_mul_norm_sq _) (sq_nonneg L))
+    _ = L * Real.sqrt (Fintype.card ι) * ‖y - x‖ := by
+        rw [show L ^ 2 * (Fintype.card ι * ‖y - x‖ ^ 2)
+            = (L * ‖y - x‖) ^ 2 * Fintype.card ι by ring,
+          Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (mul_nonneg hL0 (norm_nonneg _))]
+        ring
+
+/-- If `a ≤ t b` for every `t ∈ (0, 1]`, then `a ≤ 0`. -/
+theorem le_zero_of_forall_small {a b : ℝ} (h : ∀ t : ℝ, 0 < t → t ≤ 1 → a ≤ t * b) : a ≤ 0 := by
+  by_contra ha
+  push Not at ha
+  set t := min 1 (a / (2 * (|b| + 1))) with ht
+  have hb1 : 0 < |b| + 1 := by positivity
+  have ht0 : 0 < t := lt_min one_pos (div_pos ha (by positivity))
+  have ht1 : t ≤ 1 := min_le_left _ _
+  have ht2 : t ≤ a / (2 * (|b| + 1)) := min_le_right _ _
+  have h1 := h t ht0 ht1
+  have h2 : t * b ≤ t * (|b| + 1) := mul_le_mul_of_nonneg_left (by linarith [le_abs_self b]) ht0.le
+  have h3 : t * (|b| + 1) ≤ a / 2 := by
+    calc t * (|b| + 1) ≤ a / (2 * (|b| + 1)) * (|b| + 1) :=
+          mul_le_mul_of_nonneg_right ht2 hb1.le
+      _ = a / 2 := by rw [div_mul_eq_mul_div, mul_div_mul_right _ _ hb1.ne']
+  linarith
+
 end StatFoundations
