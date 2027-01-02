@@ -23,3 +23,10 @@ Theorem 2.1.5 (E7). Lemma 2.8 is proved without them
 (`StatFoundations/Analysis/ConvexSmooth.lean`): the Lipschitz gradient comes
 from the sandwich inequality at every point, which gives cocoercivity
 directly.
+
+Assumption TD (Core 29, Proposition F.3(b)) is a model assumption, not a cited
+result, so it has no entry here. It is passed to `propositionF3b` and the
+`CorollaryTD.lean` results as two explicit hypotheses on the Hessian `H` of
+`ℓᵢ`: the third-derivative bound `|hᵀ(H(y+h) − H(y))v| ≤ Lᵢ‖h‖²‖v‖_A` and a
+Lipschitz Hessian (constant `L_H`, which does not enter any bound). Both
+follow from `ℓᵢ ∈ C³` with a bounded third derivative.

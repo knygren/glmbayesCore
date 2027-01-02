@@ -293,3 +293,15 @@ here as an axiom.
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.sqrt_drift_le
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.corollary4_7_min
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.corollary4_8_sharp
+
+/-! ### Round 9f: Proposition F.3(b) and the TD offsets -/
+
+#print axioms StatFoundations.sub_le_of_hasDerivAt_le
+#print axioms StatFoundations.taylor2_upper
+#print axioms StatFoundations.taylor2_lower
+#print axioms StatFoundations.taylor3_upper
+#print axioms TwoBlockGibbs.LogConcaveGroups.quad_le_hess
+#print axioms TwoBlockGibbs.LogConcaveGroups.propositionF3b
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.offset_F3b
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.corollary4_7_TD
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.corollary4_8_full
