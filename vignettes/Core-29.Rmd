@@ -31,7 +31,7 @@ directly. Core 30 shows how `rglmerb()` computes the quantities defined here.
 
 | Part of the theory | Vignette |
 |---|---|
-| Sections 1–7: model, assumptions, main theorem, starting values, distance to the true posterior, families, example | Core 29 (this vignette) |
+| Sections 1–8: model, assumptions, main theorem, starting values, distance to the true posterior, families, example, formal verification | Core 29 (this vignette) |
 | Appendix A: supporting lemmas and all proofs; Appendix B.2–B.3: proof lineage; Appendices C–D: the external results used | Core 29-S01 |
 | Appendix F: starting values at the ICM point (joint mode, a priori offsets, Monte Carlo certificate, Newton step) | Core 29-S02 |
 | Appendix E: assumptions and constants for the logit, Poisson, probit, complementary log-log and Gamma families | Core 29-S03 |
@@ -842,6 +842,101 @@ par(op)
 ```
 
 
+## 8. Formal verification
+
+The results of Sections 2–5 and Appendices A and F on which the package's
+convergence bounds rest have been proved in the Lean 4 proof assistant, against the Mathlib
+library, in the form stated in these vignettes. The proofs are in the
+[`lean/` folder](https://github.com/knygren/glmbayesCore/blob/main/lean) of
+the package's source repository, which is not part of the installed package,
+mostly in
+[`lean/TwoBlockGibbs/LogConcaveGroups/`](https://github.com/knygren/glmbayesCore/blob/main/lean/TwoBlockGibbs/LogConcaveGroups).
+Every Lean theorem depends only on Lean's three standard axioms.
+
+Five results from the literature (Appendix C) are cited rather than proved.
+Each is stated in
+[`lean/Literature/`](https://github.com/knygren/glmbayesCore/blob/main/lean/Literature)
+and passed as an explicit hypothesis to every theorem that uses it, so each
+Lean statement shows which of them it rests on:
+
+| | Cited result | Enters through | Needed for |
+|---|---|---|---|
+| E1 | Saumard and Wellner (2014), Theorem 3.8 | Lemma A.1 | Lemmas A.2(iii), A.4, A.6(1), A.7(2), A.8, 4.5; Theorem 3.1 and everything after it |
+| E2 | Bobkov and Ledoux (2000), Proposition 4.2 | Lemma A.4(ii) | Theorem 3.1(1) for general $A_i$, and the total-variation bounds built on it |
+| E3, E4 | Villani (2009), Theorem 4.1 and Corollary 5.22 | Lemma A.4(iii) | as E2 |
+| E5 | Ollivier (2009), Proposition 29 | Lemma A.10 | Theorem 3.1(3) only |
+
+The total-variation bounds (Theorem 3.1(2) and the results of §4.1, §4.3
+and §5) are proved through the general coupling, so in Lean they use E1–E4
+even when every $A_i$ has rank one, where the proof in the text needs only
+E1. The results cited in Appendix C for Lemma 2.8 (Rockafellar 1970;
+Nesterov 2004) and for the convergence of ICM (Tseng 2001) are not used.
+
+| Core 29 | Lean theorem | File |
+|---|---|---|
+| Lemma 2.8 | `lemma2_8` | [`Smoothness.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/TwoBlockGibbs/LogConcaveGroups/Smoothness.lean) |
+| Lemma 2.9 | `lemma2_9_floor`, `lemma2_9_ceiling`, `lemma2_9_rhoHi` | [`StrongLogConcave.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/TwoBlockGibbs/LogConcaveGroups/StrongLogConcave.lean) |
+| Lemma 2.11; Corollaries 4.2–4.4 | `lemma2_11`, `corollary4_2`, `rhoG_zero_lt_one`, `corollary4_4` | [`Rate.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/TwoBlockGibbs/LogConcaveGroups/Rate.lean) |
+| Theorem 3.1(1) | `theorem3_1_1` (general $A_i$), `theorem3_1_1_rankOne` (pathwise) | [`GeneralCoupling.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/TwoBlockGibbs/LogConcaveGroups/GeneralCoupling.lean), [`CoupledKernel.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/TwoBlockGibbs/LogConcaveGroups/CoupledKernel.lean) |
+| Theorem 3.1(2) | `theorem3_1_2`, `theorem3_1_2_bounded`, `theorem3_1_2_joint` | [`AdmissibleSet.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/TwoBlockGibbs/LogConcaveGroups/AdmissibleSet.lean), [`Corollary41.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/TwoBlockGibbs/LogConcaveGroups/Corollary41.lean) |
+| Theorem 3.1(3) | `theorem3_1_3`, `theorem3_1_3_rate` | [`L2Rate.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/TwoBlockGibbs/LogConcaveGroups/L2Rate.lean) |
+| Theorem 3.1(4) | `theorem3_1_4` | [`RateLower.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/TwoBlockGibbs/LogConcaveGroups/RateLower.lean) |
+| Definition 2.14; Lemma A.8; Corollary 4.1 | `admissible_iff`, `lemma_A8`, `corollary4_1_1`, `corollary4_1_2`, `corollary4_1_3` | [`LemmaA8.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/TwoBlockGibbs/LogConcaveGroups/LemmaA8.lean), [`AdmissibleSet.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/TwoBlockGibbs/LogConcaveGroups/AdmissibleSet.lean), [`Corollary41.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/TwoBlockGibbs/LogConcaveGroups/Corollary41.lean) |
+| Lemma 4.5; Corollaries 4.6, 4.7 ($b_i=\sqrt q$); Proposition F.2 | `lemma4_5`, `corollary4_6`, `corollary4_7`, `propositionF2` | [`Certificate.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/TwoBlockGibbs/LogConcaveGroups/Certificate.lean) |
+| Lemma F.1 | `lemmaF1`, `corollary4_7_jointMode` | [`JointMode.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/TwoBlockGibbs/LogConcaveGroups/JointMode.lean) |
+| Proposition F.3(a) | `propositionF3a`, `offset_F3a_sharp` | [`PropositionF3.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/TwoBlockGibbs/LogConcaveGroups/PropositionF3.lean), [`Corollary48.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/TwoBlockGibbs/LogConcaveGroups/Corollary48.lean) |
+| Proposition F.3(b) | `propositionF3b`, `offset_F3b` | [`PropositionF3b.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/TwoBlockGibbs/LogConcaveGroups/PropositionF3b.lean), [`CorollaryTD.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/TwoBlockGibbs/LogConcaveGroups/CorollaryTD.lean) |
+| Corollaries 4.7 and 4.8, all offsets, both branches of $\bar g$ | `corollary4_7_min`, `corollary4_7_TD`, `corollary4_8_sharp`, `corollary4_8_full` | [`Corollary48.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/TwoBlockGibbs/LogConcaveGroups/Corollary48.lean), [`CorollaryTD.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/TwoBlockGibbs/LogConcaveGroups/CorollaryTD.lean) |
+| Proposition A.11 | `propositionA11` | [`RandomStart.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/TwoBlockGibbs/LogConcaveGroups/RandomStart.lean) |
+| Proposition 5.2; Theorem 5.3 | `proposition5_2_marginal`, `proposition5_2_a`, `proposition5_2_b`, `theorem5_3` | [`Bias.lean`](https://github.com/knygren/glmbayesCore/blob/main/lean/TwoBlockGibbs/LogConcaveGroups/Bias.lean) |
+| Lemmas A.1–A.7, A.9, A.10 | see the item-by-item map below | |
+
+`corollary4_8_full` is the bound computed by `rglmerb()`: offsets
+$b_i=\min\bigl(\sqrt q,\ \theta_i\sqrt{c_iq/\underline c_i},\ L_iq/2\bigr)$
+(as in `.rGLMM_icm_offsets`) and
+$\bar g=\min\bigl((\rho_{\rm hi}\sum_ib_i^2)^{1/2},\ \sum_in_ib_i\bigr)$.
+
+Where the Lean statements differ in form from the text:
+
+- **Theorem 3.1(4)** is proved under the hypotheses of parts (1)–(3),
+  Condition R included, plus UB. Condition R gives the moments of
+  $\pi_\gamma$ that the $L^2$ argument needs.
+- **Lemma 2.8** is proved without Rockafellar (1970) and Nesterov (2004):
+  the curvature ceiling gives a quadratic sandwich at every point, and the
+  sandwich gives the Lipschitz gradient directly.
+- **Lemma F.1** is proved for existence and the stationarity equations,
+  under LC, LB and Condition R, in place of PP, FD or ML. The convergence of
+  ICM is not formalized. It is not needed for the bounds: Corollaries 4.7
+  and 4.8 hold at any $\hat\gamma$ at which each $\hat\beta_i$ is the mode
+  of $f_i(\cdot\mid\hat\gamma)$, which is what ICM returns at each step.
+- **Assumption TD** enters Proposition F.3(b) as two hypotheses on the
+  Hessian $H$ of $U$: $|h^\top(H(y+h)-H(y))v|\le L\|h\|^2_{K_{\rm lo}}\|v\|_A$,
+  with $L$ the constant of Proposition F.3(b), and a Lipschitz Hessian with
+  some constant that enters no bound. Both follow from $U\in C^3$ with a
+  bounded third derivative.
+- **Lemmas A.6(2) and A.7(3)** (Cramér–Rao and $R\succeq R_{\rm lo}$) are
+  proved in the integrated form along $\gamma-\gamma'$ that Theorem 3.1(4)
+  uses, and **Lemma A.2(i)** as $\le d$, which is the direction used.
+
+The formalization also changed one bound in the text. Corollary 4.8 gave
+the offset $\theta_i\sqrt{c_iq}$, while `rglmerb()` used the sharper
+$\theta_i\sqrt{c_iq/\underline c_i}$. Both are proved
+(`corollary4_8`, `corollary4_8_sharp`), and Corollary 4.8 and Appendix F.3
+now state the sharper one, so the text covers the code. It also added
+Condition R to the row for Theorem 3.1(4) in Appendix B.1, to match the
+statement of the theorem.
+
+Not formalized, and not used by any formalized result: Definition 2.12 and
+Lemma 2.13, Proposition 5.1, the sharpening of Proposition F.2 under UB
+(§A.8), Proposition F.4, Procedures 4.9 and 5.4, the example of Section 7,
+and the family constants of Appendix E (which `rglmerb()` takes as inputs,
+such as the logit TD constant $n_i/(6\sqrt3)$).
+
+The full item-by-item map, with the status of every numbered item of
+Core 29 and its supplements, is
+[`lean/TwoBlockGibbs/LogConcaveGroups/INDEX.md`](https://github.com/knygren/glmbayesCore/blob/main/lean/TwoBlockGibbs/LogConcaveGroups/INDEX.md).
+
+
 ## Appendix B.1. Which results use which assumptions
 
 
@@ -858,7 +953,7 @@ par(op)
 | Lemma A.7: lower bound $R(\gamma)\succeq R_{\rm lo}$ | ✓ | ✓ | ✓ | — | — |
 | Lemma A.8 (admissible segment) | ✓ | ✓ | — | ✓ | — |
 | **Theorem 3.1(1)–(3)**: contraction, total variation, $\rho_\star\le\rho_{\rm hi}$ | ✓ | ✓ | — | (2), (3) | — |
-| **Theorem 3.1(4)**: $\rho_\star\ge\rho_{\rm lo}$ | ✓ | ✓ | ✓ | — | — |
+| **Theorem 3.1(4)**: $\rho_\star\ge\rho_{\rm lo}$ | ✓ | ✓ | ✓ | ✓ | — |
 | Corollaries 4.1–4.6, Lemma 4.5, Proposition F.2, Proposition F.4, Proposition A.11 | ✓ | ✓ | — | ✓ (except 4.2–4.4) | — |
 | Lemma F.1 (joint mode; ICM converges) | ✓ | ✓ | — | — | PP, or strong LB with FD, or ML (Lemma 2.13) |
 | Proposition F.3(a) at the ICM point | ✓ | ✓ | ✓ | — | — |
