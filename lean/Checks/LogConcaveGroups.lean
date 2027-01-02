@@ -285,3 +285,11 @@ here as an axiom.
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.corollary4_7_offsets
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.offset_F3a
 #print axioms TwoBlockGibbs.LogConcaveGroups.Model.corollary4_8
+
+/-! ### Round 9e: the sharper F.3(a) conversion and the spectral-norm branch of `ḡ` -/
+
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.offset_F3a_sharp
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.sqrt_quad_sum_le
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.sqrt_drift_le
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.corollary4_7_min
+#print axioms TwoBlockGibbs.LogConcaveGroups.Model.corollary4_8_sharp
