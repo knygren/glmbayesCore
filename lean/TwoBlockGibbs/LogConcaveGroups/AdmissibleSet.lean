@@ -14,7 +14,7 @@ public import TwoBlockGibbs.LogConcaveGroups.MarginalPosterior
   `corollary4_1_2_mode`: started at a mode,
   `TV(L(γ⁽ᵏ⁾), π_γ) ≤ ρ_hi^k √(p/(2π(1 - ρ_hi)))`.
 
-Uses E2–E4 as hypotheses.
+Uses E2, E4 as hypotheses.
 -/
 
 @[expose] public section
@@ -97,42 +97,42 @@ theorem mode_admissible (hLC : M.LC)
           ENNReal.ofReal_natCast]
 
 /-- **Core 29, Theorem 3.1(2).** Under LC, LB, `P₀ ≻ 0` and Condition R, with
-E2–E4: for every start `γ⁽⁰⁾`, every `k ≥ 1` and every admissible `c`
+E2, E4: for every start `γ⁽⁰⁾`, every `k ≥ 1` and every admissible `c`
 (Definition 2.14),
 `TV(L(γ⁽ᵏ⁾), π_γ) ≤ ρ_hi^k/√(2π) · (‖γ⁽⁰⁾ - c‖_{P₀} + √(p/(1 - ρ_hi)))`. -/
 theorem theorem3_1_2
-    (hE2 : Literature.BobkovLedoux2000.Proposition42) (hE3 : Literature.Villani2009.Theorem41)
+    (hE2 : Literature.BobkovLedoux2000.Proposition42)
     (hE4 : Literature.Villani2009.Corollary522) (hLC : M.LC) (hLB : M.LB Cmin)
     (hP0 : M.P0.PosDef) (hR : M.ConditionR Cmin) (γ0 c : Fin p → ℝ) (hc : M.admissible Cmin c)
     {k : ℕ} (hk : 1 ≤ k) :
     tv (M.chainLaw (Measure.dirac γ0) k) M.piGamma
       ≤ M.rhoHi Cmin ^ k / √(2 * π)
         * (√((γ0 - c) ⬝ᵥ (M.P0 *ᵥ (γ0 - c))) + √(p / (1 - M.rhoHi Cmin))) :=
-  M.theorem3_1_2_of_normalizable hE2 hE3 hE4 hLC hLB hP0 hR (M.piGammaU_ne_zero hLC)
+  M.theorem3_1_2_of_normalizable hE2 hE4 hLC hLB hP0 hR (M.piGammaU_ne_zero hLC)
     (M.piGammaU_ne_top hLC hLB hP0 hR) γ0 c hc hk
 
 /-- **Core 29, Corollary 4.1(2).** From an admissible start,
 `TV(L(γ⁽ᵏ⁾), π_γ) ≤ ρ_hi^k √(p/(2π(1 - ρ_hi)))` for `k ≥ 1`. -/
 theorem corollary4_1_2
-    (hE2 : Literature.BobkovLedoux2000.Proposition42) (hE3 : Literature.Villani2009.Theorem41)
+    (hE2 : Literature.BobkovLedoux2000.Proposition42)
     (hE4 : Literature.Villani2009.Corollary522) (hLC : M.LC) (hLB : M.LB Cmin)
     (hP0 : M.P0.PosDef) (hR : M.ConditionR Cmin) (γ0 : Fin p → ℝ) (hγ0 : M.admissible Cmin γ0)
     {k : ℕ} (hk : 1 ≤ k) :
     tv (M.chainLaw (Measure.dirac γ0) k) M.piGamma
       ≤ M.rhoHi Cmin ^ k * √(p / (2 * π * (1 - M.rhoHi Cmin))) :=
-  M.corollary4_1_2_of_normalizable hE2 hE3 hE4 hLC hLB hP0 hR (M.piGammaU_ne_zero hLC)
+  M.corollary4_1_2_of_normalizable hE2 hE4 hLC hLB hP0 hR (M.piGammaU_ne_zero hLC)
     (M.piGammaU_ne_top hLC hLB hP0 hR) γ0 hγ0 hk
 
 /-- **Corollary 4.1(2) at the posterior mode.** Started at a mode `γ⋆` of `π_γ`,
 `TV(L(γ⁽ᵏ⁾), π_γ) ≤ ρ_hi^k √(p/(2π(1 - ρ_hi)))` for `k ≥ 1`. -/
 theorem corollary4_1_2_mode
-    (hE2 : Literature.BobkovLedoux2000.Proposition42) (hE3 : Literature.Villani2009.Theorem41)
+    (hE2 : Literature.BobkovLedoux2000.Proposition42)
     (hE4 : Literature.Villani2009.Corollary522) (hLC : M.LC) (hLB : M.LB Cmin)
     (hP0 : M.P0.PosDef) (hR : M.ConditionR Cmin) {γs : Fin p → ℝ}
     (hmode : ∀ γ, M.margDens γ ≤ M.margDens γs) {k : ℕ} (hk : 1 ≤ k) :
     tv (M.chainLaw (Measure.dirac γs) k) M.piGamma
       ≤ M.rhoHi Cmin ^ k * √(p / (2 * π * (1 - M.rhoHi Cmin))) :=
-  M.corollary4_1_2 hE2 hE3 hE4 hLC hLB hP0 hR γs
+  M.corollary4_1_2 hE2 hE4 hLC hLB hP0 hR γs
     (M.mode_admissible hLC hLB hP0 hR hmode) hk
 
 end Model

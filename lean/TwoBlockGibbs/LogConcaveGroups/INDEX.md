@@ -28,8 +28,10 @@ File names without a folder are in `lean/TwoBlockGibbs/LogConcaveGroups/`;
 
 **Cited results.** Five results from the literature were cited in Core 29.
 E1 is now proved (`Literature.SaumardWellner2014.theorem38`, from Stat-Lean's
-Prékopa–Leindler inequality, in `SF/Analysis/SLCMarginal.lean`). The other
-four are not proved: each is a named `Prop` in `lean/Literature/` and is
+Prékopa–Leindler inequality, in `SF/Analysis/SLCMarginal.lean`), and so is E3
+(`Literature.Villani2009.theorem41`, from Mathlib's Prokhorov and portmanteau
+theorems, in `SF/Probability/OptimalCoupling.lean`). The other three are not
+proved: each is a named `Prop` in `lean/Literature/` and is
 passed to the theorems that use it as an explicit hypothesis (never as an
 `axiom`), so `#print axioms` shows only Lean's three standard axioms and the
 dependence is visible in every statement:
@@ -38,7 +40,7 @@ dependence is visible in every statement:
 |---|---|---|
 | E1 | `Literature.SaumardWellner2014.Theorem38` | Saumard and Wellner (2014), Theorem 3.8: marginals of strongly log-concave densities. **Proved**: `theorem38`, `StatFoundations.slc_marginal` |
 | E2 | `Literature.BobkovLedoux2000.Proposition42` | Bobkov and Ledoux (2000), Proposition 4.2: transportation inequality |
-| E3 | `Literature.Villani2009.Theorem41` | Villani (2009), Theorem 4.1: existence of optimal couplings |
+| E3 | `Literature.Villani2009.Theorem41` | Villani (2009), Theorem 4.1: existence of optimal couplings. **Proved**: `theorem41`, `StatFoundations.exists_optimal_coupling` |
 | E4 | `Literature.Villani2009.Corollary522` | Villani (2009), Corollary 5.22: measurable selection of optimal plans |
 | E5 | `Literature.Ollivier2009.Proposition29` | Ollivier (2009), Proposition 29: spectral radius from coarse Ricci curvature |
 
@@ -85,34 +87,34 @@ equivalence of norms.
 
 | Core 29 | Lean | File | Status |
 |---|---|---|---|
-| Theorem 3.1(1), general `Aᵢ` (mean square) | `theorem3_1_1` | `GeneralCoupling.lean` | proved from E2–E4 |
+| Theorem 3.1(1), general `Aᵢ` (mean square) | `theorem3_1_1` | `GeneralCoupling.lean` | proved from E2, E4 |
 | Theorem 3.1(1), rank-one `Aᵢ` (pathwise) | `theorem3_1_1_rankOne` | `CoupledKernel.lean` | proved (through E1, now proved) |
-| Theorem 3.1(2) | `theorem3_1_2` | `AdmissibleSet.lean` | proved from E2–E4 |
-| Theorem 3.1(2), bounded form | `theorem3_1_2_bounded` | `Corollary41.lean` | proved from E2–E4 |
-| Theorem 3.1(2), joint law of `(γ⁽ᵏ⁾, β⁽ᵏ⁺¹⁾)` | `theorem3_1_2_joint` | `Corollary41.lean` | proved from E2–E4 |
-| Theorem 3.1(3) | `theorem3_1_3`, `theorem3_1_3_rate` | `L2Rate.lean` | proved from E2–E5 |
+| Theorem 3.1(2) | `theorem3_1_2` | `AdmissibleSet.lean` | proved from E2, E4 |
+| Theorem 3.1(2), bounded form | `theorem3_1_2_bounded` | `Corollary41.lean` | proved from E2, E4 |
+| Theorem 3.1(2), joint law of `(γ⁽ᵏ⁾, β⁽ᵏ⁺¹⁾)` | `theorem3_1_2_joint` | `Corollary41.lean` | proved from E2, E4 |
+| Theorem 3.1(3) | `theorem3_1_3`, `theorem3_1_3_rate` | `L2Rate.lean` | proved from E2, E4, E5 |
 | Theorem 3.1(4) | `theorem3_1_4` | `RateLower.lean` | proved (through E1, now proved) (under the hypotheses of parts (1)–(3), UB, and `p > 0`) |
 
 ## Section 4: corollaries
 
 | Core 29 | Lean | File | Status |
 |---|---|---|---|
-| Corollary 4.1(1) | `corollary4_1_1`, `distAdm` | `Corollary41.lean` | proved from E2–E4 |
-| Corollary 4.1(2) | `corollary4_1_2`, `corollary4_1_2_mode`, `mean_admissible` | `AdmissibleSet.lean`, `LemmaA8.lean` | proved from E2–E4 |
-| Corollary 4.1(3) | `corollary4_1_3` | `Corollary41.lean` | proved from E2–E4 (for any `z > 0` with `2Φ(z/2) − 1 ≤ τ`; `z_τ` is one such) |
+| Corollary 4.1(1) | `corollary4_1_1`, `distAdm` | `Corollary41.lean` | proved from E2, E4 |
+| Corollary 4.1(2) | `corollary4_1_2`, `corollary4_1_2_mode`, `mean_admissible` | `AdmissibleSet.lean`, `LemmaA8.lean` | proved from E2, E4 |
+| Corollary 4.1(3) | `corollary4_1_3` | `Corollary41.lean` | proved from E2, E4 (for any `z > 0` with `2Φ(z/2) − 1 ≤ τ`; `z_τ` is one such) |
 | Corollary 4.2 | `corollary4_2`, `rhoG_zero_lt_one` | `Rate.lean` | proved |
 | Corollary 4.3 | `corollary4_2` with `C = 0` | `Rate.lean` | proved (as used: `ρ_hi = ρ^G(0)`; the scalar criterion `inf(−ℓᵢ'') = 0` is about the families and is not formalized) |
 | Corollary 4.4 | `corollary4_4`, `corollary4_4_lt_one` | `Rate.lean` | proved |
 | Remark (small `ω`, scalar case) | — | — | not formalized (first-order expansion) |
 | Lemma 4.5 | `lemma4_5` | `Certificate.lean` | proved (through E1, now proved) |
-| Corollary 4.6 | `corollary4_6` | `Certificate.lean` | proved from E2–E4 |
-| Corollary 4.7, `bᵢ = √q` | `corollary4_7` | `Certificate.lean` | proved from E2–E4 |
-| Corollary 4.7, start at the joint mode | `corollary4_7_jointMode` | `JointMode.lean` | proved from E2–E4 |
-| Corollary 4.7, general offsets; both branches of `ḡ` | `corollary4_7_offsets`, `corollary4_7_min` | `Corollary48.lean` | proved from E2–E4 |
-| Corollary 4.7, `bᵢ = min(√q, Lᵢq/2)` (TD) | `corollary4_7_TD` | `CorollaryTD.lean` | proved from E2–E4 |
-| Corollary 4.8, `bᵢ = min(√q, ϑᵢ√(cᵢq))` | `corollary4_8` | `Corollary48.lean` | proved from E2–E4 |
-| Corollary 4.8, `bᵢ = min(√q, ϑᵢ√(cᵢq/c̲ᵢ))` | `corollary4_8_sharp` | `Corollary48.lean` | proved from E2–E4 |
-| Corollary 4.8, `bᵢ = min(√q, ϑᵢ√(cᵢq/c̲ᵢ), Lᵢq/2)` (UB and TD) | `corollary4_8_full` | `CorollaryTD.lean` | proved from E2–E4; these are the offsets of `.rGLMM_icm_offsets` |
+| Corollary 4.6 | `corollary4_6` | `Certificate.lean` | proved from E2, E4 |
+| Corollary 4.7, `bᵢ = √q` | `corollary4_7` | `Certificate.lean` | proved from E2, E4 |
+| Corollary 4.7, start at the joint mode | `corollary4_7_jointMode` | `JointMode.lean` | proved from E2, E4 |
+| Corollary 4.7, general offsets; both branches of `ḡ` | `corollary4_7_offsets`, `corollary4_7_min` | `Corollary48.lean` | proved from E2, E4 |
+| Corollary 4.7, `bᵢ = min(√q, Lᵢq/2)` (TD) | `corollary4_7_TD` | `CorollaryTD.lean` | proved from E2, E4 |
+| Corollary 4.8, `bᵢ = min(√q, ϑᵢ√(cᵢq))` | `corollary4_8` | `Corollary48.lean` | proved from E2, E4 |
+| Corollary 4.8, `bᵢ = min(√q, ϑᵢ√(cᵢq/c̲ᵢ))` | `corollary4_8_sharp` | `Corollary48.lean` | proved from E2, E4 |
+| Corollary 4.8, `bᵢ = min(√q, ϑᵢ√(cᵢq/c̲ᵢ), Lᵢq/2)` (UB and TD) | `corollary4_8_full` | `CorollaryTD.lean` | proved from E2, E4; these are the offsets of `.rGLMM_icm_offsets` |
 | Procedure 4.9 | — | — | not formalized (an algorithm; its steps are the results above) |
 
 ## Section 5: distance to the true posterior
@@ -122,7 +124,7 @@ equivalence of norms.
 | Proposition 5.1 (first order) | — | — | not formalized (asymptotic) |
 | Proposition 5.2, marginal inequality | `proposition5_2_marginal` | `Bias.lean` | proved |
 | Proposition 5.2(a), (b) | `proposition5_2_a`, `proposition5_2_b` | `Bias.lean`; `SF/Probability/TotalVariation/Tilt.lean` | proved |
-| Theorem 5.3 | `theorem5_3` | `Bias.lean` | proved from E2–E4 (properness of the true posterior is a hypothesis; Lemma 2.13 is not formalized) |
+| Theorem 5.3 | `theorem5_3` | `Bias.lean` | proved from E2, E4 (properness of the true posterior is a hypothesis; Lemma 2.13 is not formalized) |
 | Reweighting estimate; Procedure 5.4 | — | — | not formalized (estimators and an algorithm) |
 
 ## Sections 6–7, Appendix B, open problems
@@ -141,7 +143,7 @@ Appendix B and the open problems: not formalized.
 | Lemma A.3 | `lemma_A3`, `lemma_A3_deriv` | `Contraction.lean` | proved |
 | Lemma A.4(i) | `subGaussian_of_slc`; `SF/Analysis/TiltMGF.lean` | `SubGaussian.lean` | proved (through E1, now proved) (as used: the log-MGF bound; the KL identity is used inside `lemma_A4_ii`) |
 | Lemma A.4(ii) | `lemma_A4_ii` | `Transport.lean` | proved from E2 |
-| Lemma A.4(iii) | `optCost_condLaw_le`, `exists_block1_coupling` | `GeneralCoupling.lean` | proved from E2–E4 |
+| Lemma A.4(iii) | `optCost_condLaw_le`, `exists_block1_coupling` | `GeneralCoupling.lean` | proved from E2, E4 |
 | Lemma A.5 | `lemma_A5`, `Vpot_strongConvex_Psi`, `Vpot_strongConvex`, `condDensU_slc`, `condLaw_eq_gibbs`, `Vpot_ceiling` | `StrongLogConcave.lean`, `GeneralCoupling.lean`, `CramerRao.lean` | proved |
 | Lemma A.6(1) | `lemma_A6_1`, `lemma_A6_1_variance` | `Moments.lean` | proved (through E1, now proved) |
 | Lemma A.6(2) (Cramér–Rao) | `lemma_A6_2` | `CramerRao.lean` | proved (as used: the integrated form along `γ − γ'`, which Theorem 3.1(4) uses) |
@@ -154,13 +156,13 @@ Appendix B and the open problems: not formalized.
 | Lemma A.10 | `gammaKernel_reversible`, `W1_contraction`, `spread_lt_top`, used in `theorem3_1_3` | `L2Rate.lean` | proved from E5 (as used: for the γ-chain, `d = ‖·‖_{P₀}`, `κ = 1 − ρ_hi`) |
 | §A.5 proofs of Lemmas 2.8, 2.9, 2.11 | see Section 2 | | |
 | §A.6 rank-one coupling | `sampler`, `coupledKernel`, `sampler_contraction`, `rankOne_contraction` | `CoupledKernel.lean`, `Contraction.lean`, `Coupling.lean` | proved (through E1, now proved) |
-| §A.6 coupling for other `Aᵢ`; block 2 | `pairKernel`, `general_contraction`, `optCost_block1_le` | `GeneralCoupling.lean` | proved from E2–E4 |
+| §A.6 coupling for other `Aᵢ`; block 2 | `pairKernel`, `general_contraction`, `optCost_block1_le` | `GeneralCoupling.lean` | proved from E2, E4 |
 | §A.6 invariance of `π_γ` | `gammaKernel_invariant`, `block1_comp`, `block2_comp` | `Stationary.lean` | proved |
-| §A.6 final coupling step | `exists_final_coupling`, `theorem3_1_2_of_le` | `TotalVariationBound.lean` | proved from E2–E4 |
+| §A.6 final coupling step | `exists_final_coupling`, `theorem3_1_2_of_le` | `TotalVariationBound.lean` | proved from E2, E4 |
 | §A.6 part (4): the drift on linear functions | `drift`, `drift_mono`, `rate_lower_of_drift` | `RateLower.lean`, `SF/Probability/MarkovRateLower.lean` | proved |
 | §A.7 proofs for Section 4 and Appendix F | see Section 4 and Appendix F | | |
 | §A.8 sharpening of Proposition F.2 under UB | — | — | not formalized |
-| Proposition A.11 | `propositionA11` | `RandomStart.lean` | proved from E2–E4 |
+| Proposition A.11 | `propositionA11` | `RandomStart.lean` | proved from E2, E4 |
 
 ## Appendices C–D (Core 29-S01)
 

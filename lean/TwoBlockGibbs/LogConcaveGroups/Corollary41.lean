@@ -17,7 +17,7 @@ public import StatFoundations.Probability.TotalVariation.StatlibBridge
   (for instance `z = z_τ = 2Φ⁻¹((1 + τ)/2)`) and
   `k ≥ max{1, log(√(p/(1 - ρ_hi))/z)/log(1/ρ_hi)}`, then the TV is at most `τ`.
 
-Uses E2–E4 as hypotheses.
+Uses E2, E4 as hypotheses.
 -/
 
 @[expose] public section
@@ -44,14 +44,14 @@ variable {J p q : ℕ} (M : Model J p q) {Cmin : Fin J → Matrix (Fin q) (Fin q
 
 /-- **Core 29, Theorem 3.1(2), bounded form.** -/
 theorem theorem3_1_2_bounded
-    (hE2 : Literature.BobkovLedoux2000.Proposition42) (hE3 : Literature.Villani2009.Theorem41)
+    (hE2 : Literature.BobkovLedoux2000.Proposition42)
     (hE4 : Literature.Villani2009.Corollary522) (hLC : M.LC) (hLB : M.LB Cmin)
     (hP0 : M.P0.PosDef) (hR : M.ConditionR Cmin) (γ0 c : Fin p → ℝ) (hc : M.admissible Cmin c)
     {k : ℕ} (hk : 1 ≤ k) :
     tv (M.chainLaw (Measure.dirac γ0) k) M.piGamma
       ≤ tvShape (M.rhoHi Cmin ^ k
           * (√((γ0 - c) ⬝ᵥ (M.P0 *ᵥ (γ0 - c))) + √(p / (1 - M.rhoHi Cmin)))) :=
-  M.theorem3_1_2_bounded_of_le hE2 hE3 hE4 hLC hLB hP0 (M.piGammaU_ne_zero hLC)
+  M.theorem3_1_2_bounded_of_le hE2 hE4 hLC hLB hP0 (M.piGammaU_ne_zero hLC)
     (M.piGammaU_ne_top hLC hLB hP0 hR) γ0 c
     (div_nonneg (Nat.cast_nonneg p) (sub_nonneg.2 (le_of_lt hR))) hc hk
 
@@ -86,7 +86,7 @@ noncomputable def distAdm (Cmin : Fin J → Matrix (Fin q) (Fin q) ℝ) (γ0 : F
 /-- **Core 29, Corollary 4.1(1).** For any start, the bound of Theorem 3.1(2)
 holds with `‖γ⁽⁰⁾ - c‖_{P₀}` replaced by the distance to the admissible set. -/
 theorem corollary4_1_1
-    (hE2 : Literature.BobkovLedoux2000.Proposition42) (hE3 : Literature.Villani2009.Theorem41)
+    (hE2 : Literature.BobkovLedoux2000.Proposition42)
     (hE4 : Literature.Villani2009.Corollary522) (hLC : M.LC) (hLB : M.LB Cmin)
     (hP0 : M.P0.PosDef) (hR : M.ConditionR Cmin) (γ0 : Fin p → ℝ) {k : ℕ} (hk : 1 ≤ k) :
     tv (M.chainLaw (Measure.dirac γ0) k) M.piGamma
@@ -94,7 +94,7 @@ theorem corollary4_1_1
   have hρ0 : 0 ≤ M.rhoHi Cmin := M.rhoG_nonneg Cmin
   have hA : 0 ≤ M.rhoHi Cmin ^ k / √(2 * π) := div_nonneg (pow_nonneg hρ0 _) (Real.sqrt_nonneg _)
   have hall := fun c (hc : M.admissible Cmin c) =>
-    M.theorem3_1_2 hE2 hE3 hE4 hLC hLB hP0 hR γ0 c hc hk
+    M.theorem3_1_2 hE2 hE4 hLC hLB hP0 hR γ0 c hc hk
   have hm := M.mean_admissible hLC hLB hP0 hR
   rcases hA.eq_or_lt with h0 | hApos
   · have h := hall _ hm
@@ -120,13 +120,13 @@ theorem corollary4_1_1
 `k ≥ 1`, then `TV(L(γ⁽ᵏ⁾), π_γ) ≤ τ`. (The paper takes `z = z_τ = 2Φ⁻¹((1 + τ)/2)`,
 for which `2Φ(z/2) - 1 = τ`.) -/
 theorem corollary4_1_3
-    (hE2 : Literature.BobkovLedoux2000.Proposition42) (hE3 : Literature.Villani2009.Theorem41)
+    (hE2 : Literature.BobkovLedoux2000.Proposition42)
     (hE4 : Literature.Villani2009.Corollary522) (hLC : M.LC) (hLB : M.LB Cmin)
     (hP0 : M.P0.PosDef) (hR : M.ConditionR Cmin) (γ0 : Fin p → ℝ) (hγ0 : M.admissible Cmin γ0)
     {τ z : ℝ} (hz : 0 < z) (hzτ : tvShape z ≤ τ) {k : ℕ} (hk1 : 1 ≤ k)
     (hk : Real.log (√(p / (1 - M.rhoHi Cmin)) / z) / Real.log (1 / M.rhoHi Cmin) ≤ k) :
     tv (M.chainLaw (Measure.dirac γ0) k) M.piGamma ≤ τ := by
-  have h := M.theorem3_1_2_bounded hE2 hE3 hE4 hLC hLB hP0 hR γ0 γ0 hγ0 hk1
+  have h := M.theorem3_1_2_bounded hE2 hE4 hLC hLB hP0 hR γ0 γ0 hγ0 hk1
   rw [sub_self, zero_dotProduct, Real.sqrt_zero, zero_add] at h
   refine h.trans ((tvShape_mono ?_).trans hzτ)
   have hρ0 : 0 ≤ M.rhoHi Cmin := M.rhoG_nonneg Cmin

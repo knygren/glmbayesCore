@@ -13,7 +13,7 @@ The Markovian coupling of Core 29's Theorem 3.1(1), for any design.
   optimally for the separable cost `Σᵢ ‖βᵢ - β̃ᵢ‖²_{K_i^lo}`, measurably in
   `(γ, γ̃)` (E4). Its expected cost is at most
   `Σᵢ W_{2,K_i^lo}(fᵢ(·|γ), fᵢ(·|γ̃))² ≤ Σᵢ ‖Aᵢ(γ - γ̃)‖²_{(K_i^lo)⁻¹}
-  = ‖γ - γ̃‖²_{M(C_min)}`: the product of optimal group couplings (E3) and
+  = ‖γ - γ̃‖²_{M(C_min)}`: the product of optimal group couplings (E3, proved) and
   Lemma A.4(ii) for each group (`optCost_block1_le`).
 * **Block 2.** Common noise: `γ' - γ̃' = P₀⁻¹ Σᵢ Aᵢᵀ(βᵢ - β̃ᵢ)`, and
   `‖γ' - γ̃'‖²_{P₀} ≤ ρ_hi Σᵢ ‖βᵢ - β̃ᵢ‖²_{K_i^lo}` pathwise
@@ -23,7 +23,7 @@ The Markovian coupling of Core 29's Theorem 3.1(1), for any design.
 Together (`theorem3_1_1`): `E‖γ' - γ̃'‖²_{P₀} ≤ ρ_hi² ‖γ - γ̃‖²_{P₀}`, the
 mean-square form of Theorem 3.1(1).
 
-Uses E2, E3, E4 as hypotheses.
+Uses E2 and E4 as hypotheses (E3 is proved, `Literature.Villani2009.theorem41`).
 -/
 
 @[expose] public section
@@ -269,13 +269,13 @@ theorem continuous_sepCost (Cmin : Fin J → Matrix (Fin q) (Fin q) ℝ) :
 
 /-- **Block 1's optimal cost**: `W_{sep}(block1 γ, block1 γ̃) ≤ ‖γ - γ̃‖²_{M(C_min)}`. -/
 theorem optCost_block1_le
-    (hE2 : Literature.BobkovLedoux2000.Proposition42) (hE3 : Literature.Villani2009.Theorem41)
+    (hE2 : Literature.BobkovLedoux2000.Proposition42)
     (hLC : M.LC) {Cmin : Fin J → Matrix (Fin q) (Fin q) ℝ} (hLB : M.LB Cmin)
     (x y : Fin p → ℝ) :
     optCost (M.sepCost Cmin) (M.block1 x) (M.block1 y)
       ≤ ENNReal.ofReal ((x - y) ⬝ᵥ (M.Mmat Cmin *ᵥ (x - y))) := by
   have hprob : ∀ i γ, IsProbabilityMeasure (M.condLaw i γ) := M.condLaw_isProb hLC hLB
-  choose π hπ hopt using fun i => hE3 (Fin q → ℝ) (costK (M.Klo Cmin i))
+  choose π hπ hopt using fun i => Literature.Villani2009.theorem41 (Fin q → ℝ) (costK (M.Klo Cmin i))
     (continuous_costK _).lowerSemicontinuous (M.condLaw i x) (M.condLaw i y)
   rw [M.block1_eq_pi hLC hLB x, M.block1_eq_pi hLC hLB y]
   refine (optCost_pi_le (c := fun i => costK (M.Klo Cmin i))
@@ -299,7 +299,7 @@ theorem optCost_block1_le
 separable cost, chosen measurably (E4), with `optCost_block1_le` and
 `general_contraction`. -/
 theorem exists_block1_coupling
-    (hE2 : Literature.BobkovLedoux2000.Proposition42) (hE3 : Literature.Villani2009.Theorem41)
+    (hE2 : Literature.BobkovLedoux2000.Proposition42)
     (hE4 : Literature.Villani2009.Corollary522) (hLC : M.LC)
     {Cmin : Fin J → Matrix (Fin q) (Fin q) ℝ} (hLB : M.LB Cmin) (hP0 : M.P0.PosDef) :
     ∃ η : Kernel ((Fin p → ℝ) × (Fin p → ℝ)) ((Fin J → Fin q → ℝ) × (Fin J → Fin q → ℝ)),
@@ -369,7 +369,7 @@ theorem exists_block1_coupling
         rw [lintegral_const_mul _ hsep, (hη (x, y)).2, Kernel.comap_apply, Kernel.comap_apply]
     _ ≤ ENNReal.ofReal (M.rhoHi Cmin) * ENNReal.ofReal ((x - y) ⬝ᵥ (M.Mmat Cmin *ᵥ (x - y))) := by
         gcongr
-        exact M.optCost_block1_le hE2 hE3 hLC hLB x y
+        exact M.optCost_block1_le hE2 hLC hLB x y
     _ ≤ ENNReal.ofReal (M.rhoHi Cmin)
           * ENNReal.ofReal (M.rhoHi Cmin * ((x - y) ⬝ᵥ (M.P0 *ᵥ (x - y)))) := by
         gcongr
@@ -462,11 +462,11 @@ theorem lintegral_pairKernel (ω : (Fin p → ℝ) × (Fin p → ℝ)) :
   rw [e1, ← lintegral_map hφ measurable_fst, Measure.map_fst_prod, measure_univ, one_smul]
 
 /-- **Core 29, Theorem 3.1(1)** (mean-square form, general `Aᵢ`). Under LC,
-LB and `P₀ ≻ 0`, with E2–E4, there is a Markovian coupling of the γ-chain —
+LB and `P₀ ≻ 0`, with E2, E4, there is a Markovian coupling of the γ-chain —
 a kernel on pairs with marginals `K(γ, ·)` and `K(γ̃, ·)` — with
 `E‖γ' - γ̃'‖²_{P₀} ≤ ρ_hi² ‖γ - γ̃‖²_{P₀}`. -/
 theorem theorem3_1_1
-    (hE2 : Literature.BobkovLedoux2000.Proposition42) (hE3 : Literature.Villani2009.Theorem41)
+    (hE2 : Literature.BobkovLedoux2000.Proposition42)
     (hE4 : Literature.Villani2009.Corollary522) (hLC : M.LC)
     {Cmin : Fin J → Matrix (Fin q) (Fin q) ℝ} (hLB : M.LB Cmin) (hP0 : M.P0.PosDef) :
     ∃ K2 : Kernel ((Fin p → ℝ) × (Fin p → ℝ)) ((Fin p → ℝ) × (Fin p → ℝ)),
@@ -474,7 +474,7 @@ theorem theorem3_1_1
       (∀ x y, (K2 (x, y)).map Prod.snd = M.gammaKernel y) ∧
       ∀ x y, ∫⁻ z, ENNReal.ofReal ((z.1 - z.2) ⬝ᵥ (M.P0 *ᵥ (z.1 - z.2))) ∂K2 (x, y)
         ≤ ENNReal.ofReal (M.rhoHi Cmin ^ 2 * ((x - y) ⬝ᵥ (M.P0 *ᵥ (x - y)))) := by
-  obtain ⟨η, hη1, hfst, hsnd, hbd⟩ := M.exists_block1_coupling hE2 hE3 hE4 hLC hLB hP0
+  obtain ⟨η, hη1, hfst, hsnd, hbd⟩ := M.exists_block1_coupling hE2 hE4 hLC hLB hP0
   exact ⟨M.pairKernel η, fun x y => M.pairKernel_fst η (hfst x y),
     fun x y => M.pairKernel_snd η (hsnd x y),
     fun x y => (M.lintegral_pairKernel η (x, y)).trans_le (hbd x y)⟩

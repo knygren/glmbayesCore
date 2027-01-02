@@ -1,6 +1,7 @@
 module
 
 public import StatFoundations.Probability.Coupling
+public import StatFoundations.Probability.OptimalCoupling
 public import Mathlib.Probability.Kernel.Defs
 public import Mathlib.Topology.MetricSpace.Polish
 public import Mathlib.Topology.Semicontinuity.Defs
@@ -25,7 +26,9 @@ probability measures is a Markov kernel (Mathlib's σ-algebra on measures,
 which on a Polish space is the Borel σ-algebra of the weak topology used by
 Villani); a measurable choice of couplings is a kernel into `X × X`.
 
-**Status:** assumed (Core 29's E3, E4).
+**Status:** Theorem 4.1 proved (`theorem41`, from Prokhorov's theorem and
+the portmanteau theorem in Mathlib; `StatFoundations/Probability/OptimalCoupling.lean`).
+Corollary 5.22 assumed (Core 29's E4).
 
 **Used in:** Core 29, Lemma A.4(iii), hence Theorem 3.1(1) for general `Aᵢ`.
 -/
@@ -43,6 +46,11 @@ def Theorem41 : Prop :=
     (c : X → X → ℝ≥0∞), LowerSemicontinuous (fun z : X × X => c z.1 z.2) →
     ∀ (μ ν : Measure X) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν],
       ∃ π : Measure (X × X), IsCoupling π μ ν ∧ ∫⁻ z, c z.1 z.2 ∂π = optCost c μ ν
+
+/-- **Theorem 4.1 holds** (`StatFoundations.exists_optimal_coupling`). -/
+theorem theorem41 : Theorem41 := by
+  intro X _ _ _ _ c hc μ ν _ _
+  exact StatFoundations.exists_optimal_coupling c hc μ ν
 
 /-- **Villani (2009), Corollary 5.22.** Optimal couplings can be chosen
 measurably. -/
